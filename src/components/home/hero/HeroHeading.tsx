@@ -1,5 +1,3 @@
-import React from "react"
-
 const HeroHeading = () => {
   return (
     <div className="font-bold">

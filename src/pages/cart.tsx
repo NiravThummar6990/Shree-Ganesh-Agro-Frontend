@@ -1,6 +1,5 @@
-import PageContent from "@/components/layout/PageContent"
-import { Link } from "react-router-dom"
 import { useState } from "react"
+import { Link } from "react-router-dom"
 import {
   Trash2,
   ShieldCheck,
@@ -13,47 +12,36 @@ import {
   Sparkles,
 } from "lucide-react"
 
-interface CartItem {
-  id: number
-  name: string
-  image: string
-  price: number
-  quantity: number
-}
+import PageContent from "@/components/layout/PageContent"
+import { useCart } from "@/context/CartContext"
 
-const mockCartData: CartItem[] = [
-  {
-    id: 1,
-    name: "Organic Wheat Seeds",
-    image: "/image/offer3.jpg",
-    price: 320,
-    quantity: 2,
-  },
-  {
-    id: 2,
-    name: "Hybrid Maize Seeds",
-    image: "/image/offer1.jpg",
-    price: 480,
-    quantity: 1,
-  },
-]
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 const FREE_DELIVERY_THRESHOLD = 999
 const DELIVERY_FEE = 49
 
 export default function Cart() {
-  const [cart, setCart] = useState<CartItem[]>(mockCartData)
+  const { cartItems: cart, updateQuantity, removeFromCart } = useCart()
+
+  const [productToDelete, setProductToDelete] = useState<number | null>(null)
 
   const handleQuantityChange = (id: number, qty: number) => {
-    setCart((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, quantity: Math.max(1, qty) } : item
-      )
-    )
+    updateQuantity(id, qty)
   }
 
   const handleRemove = (id: number) => {
-    setCart((prev) => prev.filter((item) => item.id !== id))
+    removeFromCart(id)
+    setProductToDelete(null)
   }
 
   const subtotal = cart.reduce(
@@ -79,14 +67,16 @@ export default function Cart() {
     <PageContent>
       <div className="min-h-screen bg-[#F3F7F2] px-4 py-10 sm:px-6 lg:px-10 lg:py-10">
         <div className="mx-auto max-w-6xl">
-          {/* ================= HEADER ================= */}
+          {/* HEADER */}
           <div className="mx-auto mb-12 max-w-2xl text-center">
             <span className="mb-3 inline-block font-['Inter'] text-xs font-semibold tracking-[0.25em] text-[#B5651D] uppercase">
               Your Shopping Cart
             </span>
+
             <h1 className="mb-4 font-['Fraunces'] text-4xl font-semibold text-[#163B22] sm:text-5xl">
               Your Cart
             </h1>
+
             <div className="mx-auto mb-5 flex items-center justify-center gap-2">
               <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
               <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
@@ -94,13 +84,14 @@ export default function Cart() {
               <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
               <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
             </div>
+
             <p className="font-['Inter'] leading-relaxed text-[#3A3229]/80">
               Check your selected agricultural products before proceeding to
               checkout.
             </p>
           </div>
 
-          {/* ================= EMPTY CART ================= */}
+          {/* EMPTY CART */}
           {cart.length === 0 ? (
             <div className="mx-auto max-w-2xl rounded-3xl border border-dashed border-[#276132]/25 bg-white px-6 py-16 text-center shadow-[0_15px_50px_rgba(22,59,34,0.08)] sm:px-10">
               <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-[#FAF3E4] ring-8 ring-[#276132]/5">
@@ -126,7 +117,7 @@ export default function Cart() {
             </div>
           ) : (
             <>
-              {/* ================= FREE DELIVERY MESSAGE ================= */}
+              {/* FREE DELIVERY MESSAGE */}
               <div className="mb-6 rounded border border-[#276132]/10 bg-white p-4 shadow-sm sm:p-5">
                 {amountToFreeDelivery > 0 ? (
                   <>
@@ -139,7 +130,7 @@ export default function Cart() {
                         <p className="font-['Inter'] text-sm text-[#3A3229]">
                           Add{" "}
                           <span className="font-bold text-[#276132]">
-                            ₹{amountToFreeDelivery.toLocaleString()}
+                            ₹{amountToFreeDelivery.toLocaleString("en-IN")}
                           </span>{" "}
                           more to unlock{" "}
                           <span className="font-semibold text-[#B5651D]">
@@ -179,11 +170,11 @@ export default function Cart() {
                 )}
               </div>
 
-              {/* ================= MAIN GRID ================= */}
+              {/* MAIN GRID */}
               <div className="grid gap-6 lg:grid-cols-[1fr_370px] lg:items-start">
-                {/* ================= PRODUCTS ================= */}
+                {/* PRODUCTS */}
                 <section className="overflow-hidden rounded border border-[#276132]/10 bg-white shadow-[0_15px_50px_rgba(22,59,34,0.08)]">
-                  {/* Card Header */}
+                  {/* CARD HEADER */}
                   <div className="flex items-center justify-between border-b border-[#194023]/10 px-5 py-5 sm:px-7">
                     <div>
                       <h2 className="font-['Fraunces'] text-xl font-bold text-[#163B22]">
@@ -201,15 +192,15 @@ export default function Cart() {
                     </span>
                   </div>
 
-                  {/* Product List */}
+                  {/* PRODUCT LIST */}
                   <div className="px-4 sm:px-6">
                     {cart.map((item) => (
                       <div
                         key={item.id}
                         className="group relative flex items-center gap-4 border-b border-[#194023]/10 py-5 last:border-b-0 sm:gap-5 sm:py-6"
                       >
-                        {/* Product Image */}
-                        <div className="relative h-40 w-40 shrink-0 sm:h-28 sm:w-28">
+                        {/* PRODUCT IMAGE */}
+                        <div className="relative h-28 w-28 shrink-0 sm:h-40 sm:w-40">
                           <div className="h-full w-full overflow-hidden rounded border border-[#276132]/10 bg-[#FAF3E4]">
                             <img
                               src={item.image}
@@ -218,13 +209,12 @@ export default function Cart() {
                             />
                           </div>
 
-                          {/* Quantity Badge */}
                           <span className="absolute -top-2 -right-2 flex h-7 min-w-7 items-center justify-center rounded-full border-2 border-white bg-[#276132] px-1.5 font-['Inter'] text-[11px] font-bold text-white shadow-md">
                             {item.quantity}
                           </span>
                         </div>
 
-                        {/* Product Details */}
+                        {/* PRODUCT DETAILS */}
                         <div className="min-w-0 flex-1">
                           <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
@@ -236,28 +226,71 @@ export default function Cart() {
                                 {item.name}
                               </h3>
 
-                              <p className="text-md mt-1.5 font-['JetBrains_Mono'] text-[#276132]">
-                                ₹{item.price.toLocaleString()}{" "}
+                              <p className="mt-1.5 font-['JetBrains_Mono'] text-[#276132]">
+                                ₹{item.price.toLocaleString("en-IN")}{" "}
                                 <span className="font-['Inter'] text-xs text-[#3A3229]/50">
-                                  / unit
+                                  / {item.unit}
                                 </span>
                               </p>
                             </div>
 
-                            {/* Remove */}
-                            <button
-                              type="button"
-                              aria-label={`Remove ${item.name}`}
-                              onClick={() => handleRemove(item.id)}
-                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#C1440E]/10 text-[#3A3229]/40 transition-all duration-200 hover:border-[#C1440E]/20 hover:bg-[#C1440E]/10 hover:text-[#C1440E] sm:h-9 sm:w-9"
+                            {/* SHADCN DELETE CONFIRMATION */}
+                            <AlertDialog
+                              onOpenChange={(open) => {
+                                if (open) {
+                                  setProductToDelete(item.id)
+                                } else {
+                                  setProductToDelete(null)
+                                }
+                              }}
                             >
-                              <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                            </button>
+                              <AlertDialogTrigger
+                                type="button"
+                                aria-label={`Remove ${item.name}`}
+                                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#C1440E]/10 text-[#3A3229]/40 transition-all duration-200 hover:border-[#C1440E]/20 hover:bg-[#C1440E]/10 hover:text-[#C1440E] sm:h-9 sm:w-9"
+                              >
+                                <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                              </AlertDialogTrigger>
+
+                              <AlertDialogContent className="border-[#276132]/20 sm:rounded-xl dark:border-[#276132]/40 dark:bg-[#19271a]">
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle className="font-['Fraunces'] text-xl text-[#163B22] dark:text-[#E3DBB0]">
+                                    Remove Product from Cart
+                                  </AlertDialogTitle>
+                                  <AlertDialogDescription className="font-['Inter'] text-sm leading-relaxed text-[#3A3229]/75 dark:text-[#cdcabe]/80">
+                                    You are about to remove{" "}
+                                    <span className="font-semibold text-[#163B22] dark:text-[#FFD700]">
+                                      {item.name}
+                                    </span>{" "}
+                                    from your cart.
+                                    <br />
+                                    This action cannot be undone. Are you sure
+                                    you wish to proceed?
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+
+                                <AlertDialogFooter className="gap-2">
+                                  <AlertDialogCancel
+                                    onClick={() => setProductToDelete(null)}
+                                    className="border-[#276132]/30 font-['Inter'] transition-colors hover:border-[#276132] hover:bg-[#E8EFE4] hover:text-[#163B22] dark:border-[#276132]/60 dark:hover:border-[#FFD700] dark:hover:bg-[#26452C] dark:hover:text-[#F3FFEC]"
+                                  >
+                                    Keep Product
+                                  </AlertDialogCancel>
+                                  <AlertDialogAction
+                                    onClick={() => handleRemove(item.id)}
+                                    className="flex items-center bg-[#C1440E] font-['Inter'] text-white transition-colors hover:bg-[#b03012] dark:bg-[#992910] dark:text-[#FDF6ED] dark:hover:bg-[#a53311]"
+                                  >
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Remove
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
                           </div>
 
-                          {/* Bottom Product Controls */}
+                          {/* BOTTOM PRODUCT CONTROLS */}
                           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 sm:mt-5">
-                            {/* Quantity */}
+                            {/* QUANTITY */}
                             <div>
                               <p className="mb-1 font-['Inter'] text-[9px] font-semibold tracking-wider text-[#3A3229]/45 uppercase sm:mb-1.5 sm:text-[10px]">
                                 Quantity
@@ -266,8 +299,8 @@ export default function Cart() {
                               <div className="flex h-9 items-center rounded-full border border-[#276132]/15 bg-[#FAF3E4]/60 p-1 sm:h-10">
                                 <button
                                   type="button"
-                                  aria-label="Decrease quantity"
-                                  disabled={item.quantity === 1}
+                                  aria-label={`Decrease ${item.name} quantity`}
+                                  disabled={item.quantity <= 1}
                                   onClick={() =>
                                     handleQuantityChange(
                                       item.id,
@@ -285,7 +318,7 @@ export default function Cart() {
 
                                 <button
                                   type="button"
-                                  aria-label="Increase quantity"
+                                  aria-label={`Increase ${item.name} quantity`}
                                   onClick={() =>
                                     handleQuantityChange(
                                       item.id,
@@ -299,14 +332,17 @@ export default function Cart() {
                               </div>
                             </div>
 
-                            {/* Item Total */}
+                            {/* ITEM TOTAL */}
                             <div className="text-right">
                               <p className="mb-1 font-['Inter'] text-[9px] font-semibold tracking-wider text-[#3A3229]/45 uppercase sm:mb-1.5 sm:text-[10px]">
                                 Item Total
                               </p>
 
                               <p className="font-['JetBrains_Mono'] text-base font-bold text-[#163B22] sm:text-lg">
-                                ₹{(item.price * item.quantity).toLocaleString()}
+                                ₹
+                                {(item.price * item.quantity).toLocaleString(
+                                  "en-IN"
+                                )}
                               </p>
                             </div>
                           </div>
@@ -315,7 +351,7 @@ export default function Cart() {
                     ))}
                   </div>
 
-                  {/* Continue Shopping */}
+                  {/* CONTINUE SHOPPING */}
                   <div className="border-t border-[#194023]/10 bg-[#FAF3E4]/40 px-5 py-4 sm:px-7">
                     <Link
                       to="/products"
@@ -327,10 +363,9 @@ export default function Cart() {
                   </div>
                 </section>
 
-                {/* ================= ORDER SUMMARY ================= */}
+                {/* ORDER SUMMARY */}
                 <aside className="lg:sticky lg:top-24">
                   <div className="overflow-hidden rounded border border-[#276132]/10 bg-[#163B22] shadow-[0_15px_50px_rgba(22,59,34,0.16)]">
-                    {/* Summary Header */}
                     <div className="border-b border-white/10 px-6 py-6 sm:px-7">
                       <p className="font-['Inter'] text-[10px] font-semibold tracking-[0.2em] text-[#D9A404] uppercase">
                         Order Summary
@@ -341,12 +376,10 @@ export default function Cart() {
                       </h2>
                     </div>
 
-                    {/* Summary Content */}
                     <div className="px-6 py-6 sm:px-7">
                       <div className="space-y-4 font-['Inter'] text-sm">
                         <div className="flex items-center justify-between text-white/65">
                           <span>Items</span>
-
                           <span className="font-semibold text-white">
                             {itemCount}
                           </span>
@@ -354,9 +387,8 @@ export default function Cart() {
 
                         <div className="flex items-center justify-between text-white/65">
                           <span>Subtotal</span>
-
                           <span className="font-['JetBrains_Mono'] text-white">
-                            ₹{subtotal.toLocaleString()}
+                            ₹{subtotal.toLocaleString("en-IN")}
                           </span>
                         </div>
 
@@ -369,16 +401,14 @@ export default function Cart() {
                             </span>
                           ) : (
                             <span className="font-['JetBrains_Mono'] text-white">
-                              ₹{deliveryFee.toLocaleString()}
+                              ₹{deliveryFee.toLocaleString("en-IN")}
                             </span>
                           )}
                         </div>
                       </div>
 
-                      {/* Divider */}
                       <div className="my-6 border-t border-dashed border-white/15" />
 
-                      {/* Total */}
                       <div className="flex items-end justify-between gap-4">
                         <div>
                           <p className="font-['Inter'] text-xs text-white/50">
@@ -391,45 +421,39 @@ export default function Cart() {
                         </div>
 
                         <span className="font-['JetBrains_Mono'] text-2xl font-bold text-[#D9A404]">
-                          ₹{total.toLocaleString()}
+                          ₹{total.toLocaleString("en-IN")}
                         </span>
                       </div>
 
-                      {/* Checkout */}
-                      <button
-                        type="button"
-                        className="mt-7 flex w-full items-center justify-center gap-2 rounded-full bg-[#D9A404] px-5 py-4 font-['Inter'] text-sm font-bold text-[#163B22] shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-xl focus:ring-2 focus:ring-[#D9A404] focus:ring-offset-2 focus:ring-offset-[#163B22] focus:outline-none"
-                        disabled={cart.length === 0}
+                      <Link
+                        to="/checkout"
+                        className="mt-7 flex w-full items-center justify-center gap-2 rounded-full bg-[#D9A404] px-5 py-4 text-sm font-bold text-[#163B22] shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-xl"
                       >
                         Proceed to Checkout
                         <ArrowRight className="h-4 w-4" />
-                      </button>
+                      </Link>
 
-                      {/* Secure text */}
                       <div className="mt-5 flex items-center justify-center gap-2 text-center">
                         <ShieldCheck className="h-4 w-4 text-[#D9A404]" />
-
                         <span className="font-['Inter'] text-[11px] text-white/50">
-                          Secure & trusted checkout
+                          Secure &amp; trusted checkout
                         </span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Benefits */}
+                  {/* BENEFITS */}
                   <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-1">
                     <div className="flex items-center gap-3 rounded border border-[#276132]/10 bg-white px-4 py-3 shadow-sm">
                       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#276132]/10">
                         <ShieldCheck className="h-4 w-4 text-[#276132]" />
                       </div>
-
                       <div>
                         <p className="font-['Inter'] text-xs font-semibold text-[#163B22]">
                           Secure Checkout
                         </p>
-
                         <p className="font-['Inter'] text-[10px] text-[#3A3229]/50">
-                          Safe & protected payment
+                          Safe &amp; protected payment
                         </p>
                       </div>
                     </div>
@@ -438,12 +462,10 @@ export default function Cart() {
                       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#276132]/10">
                         <Truck className="h-4 w-4 text-[#276132]" />
                       </div>
-
                       <div>
                         <p className="font-['Inter'] text-xs font-semibold text-[#163B22]">
                           Fast Delivery
                         </p>
-
                         <p className="font-['Inter'] text-[10px] text-[#3A3229]/50">
                           Reliable pan-India dispatch
                         </p>
@@ -454,12 +476,10 @@ export default function Cart() {
                       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#276132]/10">
                         <Leaf className="h-4 w-4 text-[#276132]" />
                       </div>
-
                       <div>
                         <p className="font-['Inter'] text-xs font-semibold text-[#163B22]">
                           Trusted Products
                         </p>
-
                         <p className="font-['Inter'] text-[10px] text-[#3A3229]/50">
                           Quality agricultural products
                         </p>

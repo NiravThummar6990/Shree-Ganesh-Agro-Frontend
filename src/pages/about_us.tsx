@@ -21,7 +21,7 @@ const AboutUs = () => {
             <span className="mb-3 inline-block font-['Inter'] text-xs font-semibold tracking-[0.25em] text-[#B5651D] uppercase">
               Our Story
             </span>
-            <h1 className="mb-4 font-['Fraunces'] text-4xl font-semibold text-[#163B22] sm:text-5xl">
+            <h1 className="mb-4 font-['Fraunces'] text-3xl font-semibold text-[#163B22] sm:text-4xl md:text-5xl">
               About Shree Ganesh Agro
             </h1>
             <div className="mx-auto flex items-center justify-center gap-2">

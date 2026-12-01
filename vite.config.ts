@@ -12,6 +12,6 @@ export default defineConfig({
     },
   },
   server: {
-    allowedHosts: ["hollywood-using-institutes-plot.trycloudflare.com"],
+    allowedHosts: ["gentleman-erp-ruled-chronicle.trycloudflare.com"],
   },
 })

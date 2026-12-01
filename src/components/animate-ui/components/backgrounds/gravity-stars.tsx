@@ -121,8 +121,8 @@ function GravityStarsBackground({
       const canvas = canvasRef.current;
       if (!canvas) return;
       const rect = canvas.getBoundingClientRect();
-      let clientX = 0;
-      let clientY = 0;
+      let clientX: number;
+      let clientY: number;
       if ('touches' in e) {
         const t = e.touches[0];
         if (!t) return;
@@ -284,16 +284,6 @@ function GravityStarsBackground({
     [dpr, glowIntensity, readColor],
   );
 
-  const animate = React.useCallback(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    updateStars();
-    drawStars(ctx);
-    animRef.current = requestAnimationFrame(animate);
-  }, [updateStars, drawStars]);
-
   React.useEffect(() => {
     resizeCanvas();
     const container = containerRef.current;
@@ -335,13 +325,23 @@ function GravityStarsBackground({
   ]);
 
   React.useEffect(() => {
+    const tick = () => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      updateStars();
+      drawStars(ctx);
+      animRef.current = requestAnimationFrame(tick);
+    };
+
     if (animRef.current) cancelAnimationFrame(animRef.current);
-    animRef.current = requestAnimationFrame(animate);
+    animRef.current = requestAnimationFrame(tick);
     return () => {
       if (animRef.current) cancelAnimationFrame(animRef.current);
       animRef.current = null;
     };
-  }, [animate]);
+  }, [updateStars, drawStars]);
 
   return (
     <div

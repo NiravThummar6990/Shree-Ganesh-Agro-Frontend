@@ -68,16 +68,6 @@ const HeroTopSellingProductCard: React.FC<TopSellingProductCardProps> = ({
             ))}
           </div>
         )}
-
-        {/* Quick add — always visible on touch devices, fades in on hover for desktop */}
-        <button
-          type="button"
-          onClick={onAddToCart}
-          aria-label={`Add ${name} to cart`}
-          className="absolute right-2 bottom-2 flex h-8 w-8 items-center justify-center rounded-full bg-[#D9A404] text-base font-bold text-[#163B22] shadow-md transition-all duration-300 sm:translate-y-2 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:hover:bg-white"
-        >
-          +
-        </button>
       </div>
 
       {/* Content */}
