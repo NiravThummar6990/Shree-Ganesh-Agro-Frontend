@@ -1,5 +1,3 @@
-import axios from "axios"
-
 import api from "@/lib/api"
 
 import type {
@@ -33,6 +31,3 @@ export const getProduct = async (
 
   return response.data.data
 }
-
-export const isNotFoundError = (error: unknown): boolean =>
-  axios.isAxiosError(error) && error.response?.status === 404

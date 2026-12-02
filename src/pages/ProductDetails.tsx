@@ -3,8 +3,8 @@ import { ArrowLeft, ShoppingCart, Package, Leaf } from "lucide-react"
 
 import PageContent from "@/components/layout/PageContent"
 import { Button } from "@/components/ui/button"
-import { isNotFoundError } from "@/features/products/product.api"
 import { useProduct } from "@/features/products/use-products"
+import { isNotFoundError } from "@/lib/errors"
 
 const ProductDetailsSkeleton = () => (
   <PageContent>

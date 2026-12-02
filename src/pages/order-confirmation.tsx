@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom"
+import { Link, useParams } from "react-router-dom"
 import {
   CheckCircle2,
   Package,
@@ -8,52 +8,60 @@ import {
   MapPin,
   ClipboardCheck,
 } from "lucide-react"
-import { useCart } from "@/context/CartContext"
-import PageContent from "@/components/layout/PageContent"
 
-type OrderDetails = {
-  orderId: string
-  customer: {
-    fullName: string
-    phone: string
-    email: string
-    address: string
-    city: string
-    state: string
-    pincode: string
-  }
-  items: {
-    id: string
-    name: string
-    image: string
-    price: number
-    quantity: number
-    unit: string
-  }[]
-  subtotal: number
-  deliveryFee: number
-  total: number
-  paymentMethod: string
+import PageContent from "@/components/layout/PageContent"
+import { Button } from "@/components/ui/button"
+import type { PaymentMethod } from "@/features/orders/order.types"
+import { useOrder } from "@/features/orders/use-orders"
+import { isNotFoundError } from "@/lib/errors"
+
+const paymentLabels: Record<PaymentMethod, string> = {
+  COD: "Cash on Delivery",
+  ONLINE: "Online Payment",
 }
 
+const OrderConfirmationSkeleton = () => (
+  <PageContent>
+    <div
+      className="min-h-[65vh] animate-pulse bg-[#F3F7F2] px-4 py-10 sm:py-16"
+      aria-busy="true"
+    >
+      <div className="mx-auto h-64 max-w-3xl rounded-lg bg-white" />
+    </div>
+  </PageContent>
+)
+
 const OrderConfirmation = () => {
-  const { clearCart } = useCart()
+  const { id } = useParams()
+  const { data: order, isPending, isError, error, refetch } = useOrder(id)
 
-  let order: OrderDetails | null = null
-
-  try {
-    const savedOrder = sessionStorage.getItem("shree-ganesh-agro-checkout")
-
-    if (savedOrder) {
-      order = JSON.parse(savedOrder) as OrderDetails
-    }
-  } catch {
-    order = null
+  if (isPending) {
+    return <OrderConfirmationSkeleton />
   }
 
-  const handleContinueShopping = () => {
-    sessionStorage.removeItem("shree-ganesh-agro-checkout")
-    clearCart()
+  // A server or network problem is not the same as "order does not exist".
+  if (isError && !isNotFoundError(error)) {
+    return (
+      <PageContent>
+        <div role="alert" className="min-h-[65vh] bg-[#F3F7F2] px-4 py-16 text-center">
+          <h1 className="font-serif text-2xl font-bold text-[#163B22] sm:text-3xl">
+            Could not load your order
+          </h1>
+
+          <p className="mt-3 text-sm text-gray-600">
+            Your order is safe. Please check your connection and try again.
+          </p>
+
+          <Button
+            type="button"
+            onClick={() => void refetch()}
+            className="mt-6 rounded-full bg-[#D9A404] px-6 font-semibold text-[#163B22] hover:bg-[#276132] hover:text-white"
+          >
+            Try again
+          </Button>
+        </div>
+      </PageContent>
+    )
   }
 
   if (!order) {
@@ -74,15 +82,15 @@ const OrderConfirmation = () => {
             </h1>
 
             <p className="mt-3 text-sm leading-6 text-gray-600">
-              Please return to your cart and complete checkout to view your
-              order details.
+              We could not find this order. You can see all your recent
+              purchases in My Orders.
             </p>
 
             <Link
-              to="/cart"
+              to="/orders"
               className="mt-7 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#D9A404] px-6 py-3.5 text-sm font-bold text-[#163B22] shadow-md transition hover:-translate-y-0.5 hover:bg-[#e7b91c] sm:w-auto"
             >
-              Return to Cart
+              View My Orders
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -91,7 +99,14 @@ const OrderConfirmation = () => {
     )
   }
 
-  const { customer, items, subtotal, deliveryFee, total, orderId } = order
+  const {
+    shippingAddress,
+    items,
+    subtotal,
+    deliveryFee,
+    totalAmount: total,
+    orderNumber,
+  } = order
 
   return (
     <PageContent>
@@ -124,7 +139,7 @@ const OrderConfirmation = () => {
               <div className="mx-auto mt-6 inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-[#276132]/10 bg-[#F3F7F2] px-4 py-3 text-sm font-bold text-[#163B22] sm:px-6">
                 <Package className="h-4 w-4 shrink-0 text-[#276132]" />
                 <span>Order ID:</span>
-                <span className="break-all">{orderId}</span>
+                <span className="break-all">{orderNumber}</span>
               </div>
             </div>
           </section>
@@ -173,7 +188,7 @@ const OrderConfirmation = () => {
                       </p>
 
                       <p className="mt-1 text-sm font-semibold text-[#276132]">
-                        ₹{(item.price * item.quantity).toLocaleString("en-IN")}
+                        ₹{item.subTotal.toLocaleString("en-IN")}
                       </p>
                     </div>
                   </div>
@@ -242,17 +257,16 @@ const OrderConfirmation = () => {
 
                   <div className="min-w-0 text-sm leading-6 break-words text-gray-600">
                     <p className="font-bold text-[#163B22]">
-                      {customer.fullName}
+                      {shippingAddress.fullName}
                     </p>
 
-                    <p>{customer.phone}</p>
+                    <p>{shippingAddress.phone}</p>
 
-                    {customer.email && <p>{customer.email}</p>}
-
-                    <p className="mt-2">{customer.address}</p>
+                    <p className="mt-2">{shippingAddress.addressLine}</p>
 
                     <p>
-                      {customer.city}, {customer.state} - {customer.pincode}
+                      {shippingAddress.city}, {shippingAddress.state} -{" "}
+                      {shippingAddress.pincode}
                     </p>
                   </div>
                 </div>
@@ -264,7 +278,7 @@ const OrderConfirmation = () => {
                 </p>
 
                 <p className="mt-2 text-sm font-bold text-[#163B22] sm:text-base">
-                  {order.paymentMethod || "Cash on Delivery"}
+                  {paymentLabels[order.paymentMethod]}
                 </p>
               </div>
 
@@ -274,11 +288,18 @@ const OrderConfirmation = () => {
 
                   <div>
                     <p className="text-sm font-bold text-[#163B22]">
-                      Order Details Saved in This Session
+                      Track Your Order
                     </p>
 
                     <p className="mt-1 text-xs leading-5 text-gray-500">
-                      Keep this page open or save your order ID for reference.
+                      You can view or cancel this order anytime from{" "}
+                      <Link
+                        to="/orders"
+                        className="font-semibold text-[#276132] underline"
+                      >
+                        My Orders
+                      </Link>
+                      .
                     </p>
                   </div>
                 </div>
@@ -298,7 +319,6 @@ const OrderConfirmation = () => {
 
             <Link
               to="/products"
-              onClick={handleContinueShopping}
               className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#D9A404] px-6 py-4 text-sm font-bold text-[#163B22] shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#e7b91c] hover:shadow-lg sm:w-auto sm:min-w-56"
             >
               Explore Products

@@ -1,0 +1,59 @@
+import api from "@/lib/api"
+
+import type {
+  CreateOrderInput,
+  Order,
+  OrderListParams,
+  OrderListResponse,
+  OrderResponse,
+} from "./order.types"
+
+// One key per checkout attempt. If the request is sent twice (double click,
+// slow network retry) the backend returns the same order instead of two.
+export const createIdempotencyKey = (): string =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
+
+export const createOrder = async (
+  input: CreateOrderInput,
+  idempotencyKey: string
+): Promise<Order> => {
+  const response = await api.post<OrderResponse>("/orders", input, {
+    headers: { "Idempotency-Key": idempotencyKey },
+  })
+
+  return response.data.data
+}
+
+export const getMyOrders = async (
+  params: OrderListParams = {},
+  signal?: AbortSignal
+): Promise<OrderListResponse> => {
+  const response = await api.get<OrderListResponse>("/orders/my", {
+    params,
+    signal,
+  })
+
+  return response.data
+}
+
+export const getOrder = async (
+  id: string,
+  signal?: AbortSignal
+): Promise<Order> => {
+  const response = await api.get<OrderResponse>(
+    `/orders/${encodeURIComponent(id)}`,
+    { signal }
+  )
+
+  return response.data.data
+}
+
+export const cancelOrder = async (id: string): Promise<Order> => {
+  const response = await api.patch<OrderResponse>(
+    `/orders/${encodeURIComponent(id)}/cancel`
+  )
+
+  return response.data.data
+}

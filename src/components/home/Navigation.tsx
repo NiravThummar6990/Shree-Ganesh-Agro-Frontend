@@ -244,11 +244,30 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
               </Link>
             </li>
           )}
+
+          {isLoggedIn && (
+            <li className="flex items-center gap-3">
+              {isActive("/orders") && (
+                <span className="h-1.5 w-1.5 rounded-full bg-white" />
+              )}
+
+              <Link
+                to="/orders"
+                className={`whitespace-nowrap transition-colors hover:text-[#D6F2C2] ${
+                  isActive("/orders")
+                    ? "font-semibold text-white"
+                    : "text-white/80"
+                }`}
+              >
+                My Orders
+              </Link>
+            </li>
+          )}
         </ul>
       </nav>
 
       {/* Desktop Search Bar */}
-      <div className="relative hidden min-w-0 flex-1 lg:block lg:max-w-[280px] xl:max-w-[320px]">
+      <div className="relative hidden min-w-0 flex-1 lg:block lg:max-w-70 xl:max-w-[320px]">
         <form
           onSubmit={handleSearchSubmit}
           className="flex items-center gap-2 rounded-full border border-white/20 bg-white px-3 py-2 shadow-sm"
@@ -309,7 +328,7 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
           title={`Cart (${cartCount})`}
           className="relative rounded-full p-2 text-white transition hover:bg-green-300/20"
         >
-          <ShoppingCart className="h-5 w-5 sm:h-[22px] sm:w-[22px]" />
+          <ShoppingCart className="h-5 w-5 sm:h-5.5 sm:w-5.5" />
 
           {cartCount > 0 && (
             <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
@@ -485,6 +504,26 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
                   }`}
                 >
                   AI Assistant
+                </Link>
+              </li>
+            )}
+
+            {isLoggedIn && (
+              <li className="flex items-center gap-3">
+                {isActive("/orders") && (
+                  <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                )}
+
+                <Link
+                  to="/orders"
+                  onClick={closeMobileMenu}
+                  className={`transition-colors hover:text-[#D6F2C2] ${
+                    isActive("/orders")
+                      ? "font-semibold text-white"
+                      : "text-white/80"
+                  }`}
+                >
+                  My Orders
                 </Link>
               </li>
             )}

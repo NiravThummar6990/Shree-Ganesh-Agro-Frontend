@@ -1,8 +1,8 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 
+import { isNotFoundError } from "@/lib/errors"
 
-
-import { getProduct, getProducts, isNotFoundError } from "./product.api"
+import { getProduct, getProducts } from "./product.api"
 import { toProduct, toProductList } from "./product.mapper"
 import type { ProductListParams } from "./product.types"
 import { useDebouncedValue } from "@/hook/use-debounced-value"

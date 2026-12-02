@@ -9,13 +9,14 @@ import { Route, Routes } from "react-router-dom"
 import Undefine from "@/pages/undefine"
 import Registration from "@/pages/registration"
 import ResetPassword from "@/pages/ResetPassword"
+import ForgotPassword from "@/pages/ForgotPassword"
 import Profile from "@/pages/profile"
 import Chat from "@/pages/chat"
 import ProductDetails from "@/pages/ProductDetails"
 import ProtectedRoute from "@/components/ProtectedRoute"
 import Checkout from "@/pages/checkout"
 import OrderConfirmation from "@/pages/order-confirmation"
-import ForgotPassword from "@/pages/ForgotPassword"
+import Orders from "@/pages/orders"
 
 const Index = () => {
   return (
@@ -32,13 +33,16 @@ const Index = () => {
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/chat" element={<Chat />} />
-        <Route path="/products" element={<Products />} />
         <Route path="/products/:id" element={<ProductDetails />} />
         <Route path="*" element={<Undefine />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/checkout" element={<Checkout />} />
+          <Route path="/orders" element={<Orders />} />
+          <Route
+            path="/order-confirmation/:id"
+            element={<OrderConfirmation />}
+          />
         </Route>
-        <Route path="/order-confirmation" element={<OrderConfirmation />} />
       </Route>
     </Routes>
   )

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import {
   ArrowLeft,
@@ -13,23 +13,31 @@ import {
 } from "lucide-react"
 
 import PageContent from "@/components/layout/PageContent"
-import { useCart } from "@/context/CartContext"
+import { useCart, type CartItem } from "@/context/CartContext"
+import { createIdempotencyKey } from "@/features/orders/order.api"
+import type { PaymentMethod } from "@/features/orders/order.types"
+import { useCreateOrder } from "@/features/orders/use-orders"
+import { getErrorMessage } from "@/lib/errors"
 
 const FREE_DELIVERY_THRESHOLD = 999
 const DELIVERY_FEE = 49
 
 export default function Checkout() {
   const navigate = useNavigate()
-  const { cartItems: cart, cartTotal } = useCart()
+  const { cartItems: cart, cartTotal, clearCart } = useCart()
+  const createOrder = useCreateOrder()
+
+  // One key for this checkout page. A double click or a retry of the same
+  // request can never create two orders.
+  const idempotencyKey = useRef(createIdempotencyKey())
 
   const [fullName, setFullName] = useState("")
   const [phone, setPhone] = useState("")
-  const [email, setEmail] = useState("")
   const [address, setAddress] = useState("")
   const [city, setCity] = useState("")
   const [state, setState] = useState("")
   const [pincode, setPincode] = useState("")
-  const [paymentMethod, setPaymentMethod] = useState("COD")
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("COD")
   const [error, setError] = useState("")
 
   const subtotal = cartTotal
@@ -39,10 +47,13 @@ export default function Checkout() {
     subtotal === 0 || subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE
 
   const total = subtotal + deliveryFee
+  const isSubmitting = createOrder.isPending
 
   const handlePlaceOrder = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setError("")
+
+    if (isSubmitting) return
 
     if (cart.length === 0) {
       setError("Your cart is empty. Please add products first.")
@@ -59,32 +70,40 @@ export default function Checkout() {
       return
     }
 
-    const orderDetails = {
-      customer: {
-        fullName: fullName.trim(),
-        phone: phone.trim(),
-        email: email.trim(),
-        address: address.trim(),
-        city: city.trim(),
-        state: state.trim(),
-        pincode: pincode.trim(),
+    createOrder.mutate(
+      {
+        idempotencyKey: idempotencyKey.current,
+        input: {
+          items: cart.map((item) => ({
+            productId: item.id,
+            quantity: item.quantity,
+          })),
+          shippingAddress: {
+            fullName: fullName.trim(),
+            phone: phone.trim(),
+            addressLine: address.trim(),
+            city: city.trim(),
+            state: state.trim(),
+            pincode: pincode.trim(),
+          },
+          paymentMethod,
+        },
       },
-      items: cart,
-      subtotal,
-      deliveryFee,
-      total,
-      paymentMethod,
-      createdAt: new Date().toISOString(),
-    }
-
-    // Temporary browser storage.
-    // Backend API connect karya pachhi actual order database ma save thashe.
-    sessionStorage.setItem(
-      "shree-ganesh-agro-checkout",
-      JSON.stringify(orderDetails)
+      {
+        onSuccess: (order) => {
+          clearCart()
+          navigate(`/order-confirmation/${order.id}`, { replace: true })
+        },
+        onError: (mutationError) => {
+          setError(
+            getErrorMessage(
+              mutationError,
+              "We could not place your order. Please try again."
+            )
+          )
+        },
+      }
     )
-
-    navigate("/order-confirmation")
   }
 
   if (cart.length === 0) {
@@ -257,25 +276,6 @@ export default function Checkout() {
                       className="w-full rounded-lg border border-[#276132]/15 bg-[#F3F7F2]/50 px-3 py-2 font-['Inter'] text-sm text-[#163B22] transition outline-none focus:border-[#276132] focus:bg-white focus:ring-2 focus:ring-[#276132]/10 sm:px-4 sm:py-3"
                     />
                   </div>
-                  <div>
-                    <label
-                      htmlFor="email"
-                      className="mb-2 block font-['Inter'] text-xs font-semibold text-[#163B22]"
-                    >
-                      Email Address
-                    </label>
-                    <input
-                      id="email"
-                      name="email"
-                      type="email"
-                      maxLength={254}
-                      autoComplete="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Enter your email (optional)"
-                      className="w-full rounded-lg border border-[#276132]/15 bg-[#F3F7F2]/50 px-3 py-2 font-['Inter'] text-sm text-[#163B22] transition outline-none focus:border-[#276132] focus:bg-white focus:ring-2 focus:ring-[#276132]/10 sm:px-4 sm:py-3"
-                    />
-                  </div>
                   <div className="sm:col-span-2">
                     <label
                       htmlFor="address"
@@ -389,7 +389,7 @@ export default function Checkout() {
                       name="paymentMethod"
                       value="COD"
                       checked={paymentMethod === "COD"}
-                      onChange={(e) => setPaymentMethod(e.target.value)}
+                      onChange={() => setPaymentMethod("COD")}
                       className="mt-1 accent-[#276132]"
                     />
 
@@ -418,6 +418,12 @@ export default function Checkout() {
                   </p>
                 </div>
               </div>
+
+              {/* PLACE ORDER (mobile): the summary that holds the button is hidden below lg */}
+              <div className="space-y-3 lg:hidden">
+                <CheckoutError message={error} />
+                <PlaceOrderButton isSubmitting={isSubmitting} />
+              </div>
             </div>
 
             {/* RIGHT SIDE: ORDER SUMMARY */}
@@ -429,6 +435,7 @@ export default function Checkout() {
                 deliveryFee={deliveryFee}
                 total={total}
                 error={error}
+                isSubmitting={isSubmitting}
               />
             </aside>
           </form>
@@ -438,14 +445,62 @@ export default function Checkout() {
   )
 }
 
+type CheckoutErrorProps = {
+  message: string
+  className?: string
+}
+
+function CheckoutError({ message, className = "" }: CheckoutErrorProps) {
+  if (!message) return null
+
+  return (
+    <p
+      role="alert"
+      className={`rounded-lg border border-red-200 bg-red-50 p-3 font-['Inter'] text-sm text-red-700 ${className}`}
+    >
+      {message}
+    </p>
+  )
+}
+
+type PlaceOrderButtonProps = {
+  isSubmitting: boolean
+  className?: string
+}
+
+function PlaceOrderButton({
+  isSubmitting,
+  className = "",
+}: PlaceOrderButtonProps) {
+  return (
+    <button
+      type="submit"
+      disabled={isSubmitting}
+      aria-busy={isSubmitting}
+      className={`flex w-full items-center justify-center gap-2 rounded-full bg-[#D9A404] px-5 py-4 font-['Inter'] text-sm font-bold text-[#163B22] shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#276132] hover:text-white hover:shadow-xl focus:ring-2 focus:ring-[#D9A404] focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
+    >
+      {isSubmitting ? "Placing Order..." : "Place Order"}
+      {!isSubmitting && <ArrowRight className="h-4 w-4" />}
+    </button>
+  )
+}
+
 // MOBILE ORDER SUMMARY COMPONENT
+type OrderSummaryProps = {
+  cart: CartItem[]
+  itemCount: number
+  subtotal: number
+  deliveryFee: number
+  total: number
+}
+
 function OrderSummaryMobile({
   cart,
   itemCount,
   subtotal,
   deliveryFee,
   total,
-}: any) {
+}: OrderSummaryProps) {
   return (
     <section className="overflow-hidden rounded border border-[#276132]/10 bg-white shadow-[0_15px_50px_rgba(22,59,34,0.08)]">
       <div className="border-b border-[#194023]/10 px-4 py-4 sm:px-7 sm:py-5">
@@ -462,7 +517,7 @@ function OrderSummaryMobile({
       <div className="px-4 py-5 sm:px-7 sm:py-6">
         {/* PRODUCTS */}
         <div className="space-y-4">
-          {cart.map((item: any) => (
+          {cart.map((item) => (
             <div key={item.id} className="flex items-center gap-3">
               <div className="h-14 w-14 shrink-0 overflow-hidden rounded border border-[#276132]/10 bg-[#FAF3E4]">
                 <img
@@ -583,6 +638,11 @@ function OrderSummaryMobile({
 }
 
 // DESKTOP ORDER SUMMARY COMPONENT
+type OrderSummaryDesktopProps = OrderSummaryProps & {
+  error: string
+  isSubmitting: boolean
+}
+
 function OrderSummaryDesktop({
   cart,
   itemCount,
@@ -590,7 +650,8 @@ function OrderSummaryDesktop({
   deliveryFee,
   total,
   error,
-}: any) {
+  isSubmitting,
+}: OrderSummaryDesktopProps) {
   return (
     <>
       <section className="overflow-hidden rounded border border-[#276132]/10 bg-white shadow-[0_15px_50px_rgba(22,59,34,0.08)]">
@@ -608,7 +669,7 @@ function OrderSummaryDesktop({
         <div className="px-5 py-6 sm:px-7">
           {/* PRODUCTS */}
           <div className="space-y-5">
-            {cart.map((item: any) => (
+            {cart.map((item) => (
               <div key={item.id} className="flex items-center gap-3">
                 <div className="h-16 w-16 shrink-0 overflow-hidden rounded border border-[#276132]/10 bg-[#FAF3E4]">
                   <img
@@ -675,21 +736,8 @@ function OrderSummaryDesktop({
               ₹{total.toLocaleString("en-IN")}
             </span>
           </div>
-          {error && (
-            <p
-              role="alert"
-              className="mt-5 rounded-lg border border-red-200 bg-red-50 p-3 font-['Inter'] text-sm text-red-700"
-            >
-              {error}
-            </p>
-          )}
-          <button
-            type="submit"
-            className="mt-7 flex w-full items-center justify-center gap-2 rounded-full bg-[#D9A404] px-5 py-4 font-['Inter'] text-sm font-bold text-[#163B22] shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#276132] hover:text-white hover:shadow-xl focus:ring-2 focus:ring-[#D9A404] focus:ring-offset-2 focus:outline-none"
-          >
-            Place Order
-            <ArrowRight className="h-4 w-4" />
-          </button>
+          <CheckoutError message={error} className="mt-5" />
+          <PlaceOrderButton isSubmitting={isSubmitting} className="mt-7" />
           <div className="mt-5 flex items-center justify-center gap-2 text-center">
             <ShieldCheck className="h-4 w-4 text-[#276132]" />
             <span className="font-['Inter'] text-[11px] text-[#3A3229]/50">
