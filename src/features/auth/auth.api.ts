@@ -49,3 +49,13 @@ export const updateUserAvatar = async (file: File) => {
 
   return response.data
 }
+
+export interface ChangePasswordData {
+  currentPassword: string
+  newPassword: string
+}
+
+export const changePassword = async (data: ChangePasswordData) => {
+  const response = await api.patch("/users/change-password", data)
+  return response.data
+}

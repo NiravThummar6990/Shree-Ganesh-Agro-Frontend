@@ -12,6 +12,7 @@ import {
 import { useLogout } from "@/features/auth/useLogout"
 import { useQueryClient } from "@tanstack/react-query"
 import { updateUserAvatar } from "@/features/auth/auth.api"
+import ChangePasswordCard from "@/components/ChangePasswordCard"
 
 type UserProfile = {
   _id: string
@@ -477,6 +478,7 @@ const Profile = () => {
                     {saving ? "Saving Changes..." : "Save Changes"}
                   </button>
                 </form>
+                <ChangePasswordCard />
               </div>
             </div>
           )}

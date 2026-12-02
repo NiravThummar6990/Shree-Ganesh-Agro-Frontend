@@ -3,13 +3,65 @@ import { ArrowLeft, ShoppingCart, Package, Leaf } from "lucide-react"
 
 import PageContent from "@/components/layout/PageContent"
 import { Button } from "@/components/ui/button"
-import { sampleProducts } from "@/data/products"
+import { isNotFoundError } from "@/features/products/product.api"
+import { useProduct } from "@/features/products/use-products"
+
+const ProductDetailsSkeleton = () => (
+  <PageContent>
+    <div
+      className="mx-auto max-w-7xl animate-pulse px-4 py-8 sm:px-6 lg:px-8"
+      aria-busy="true"
+    >
+      <div className="mb-7 h-10 w-44 rounded-full bg-green-100" />
+      <div className="grid overflow-hidden rounded-2xl border border-green-100 bg-white md:grid-cols-2">
+        <div className="min-h-[320px] bg-green-50 md:min-h-[480px]" />
+        <div className="space-y-4 p-6 sm:p-10">
+          <div className="h-8 w-28 rounded-full bg-green-100" />
+          <div className="h-8 w-3/4 rounded bg-green-100" />
+          <div className="h-4 w-full rounded bg-green-50" />
+          <div className="h-4 w-2/3 rounded bg-green-50" />
+        </div>
+      </div>
+    </div>
+  </PageContent>
+)
 
 export default function ProductDetails() {
   const { id } = useParams()
   const navigate = useNavigate()
 
-  const product = sampleProducts.find((item) => item.id === Number(id))
+  const { data: product, isPending, isError, error, refetch } = useProduct(id)
+
+  if (isPending) {
+    return <ProductDetailsSkeleton />
+  }
+
+  // A server or network problem is not the same as "product does not exist".
+  if (isError && !isNotFoundError(error)) {
+    return (
+      <PageContent>
+        <div
+          role="alert"
+          className="mx-auto max-w-4xl px-4 py-16 text-center"
+        >
+          <h1 className="text-3xl font-bold text-gray-900">
+            Could not load this product
+          </h1>
+
+          <p className="mt-3 text-gray-600">
+            Please check your connection and try again.
+          </p>
+
+          <Button
+            onClick={() => void refetch()}
+            className="mt-6 bg-green-700 text-white hover:bg-green-800"
+          >
+            Try again
+          </Button>
+        </div>
+      </PageContent>
+    )
+  }
 
   if (!product) {
     return (

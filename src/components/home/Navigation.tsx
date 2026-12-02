@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import type { FC, FormEvent, KeyboardEvent } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { Menu, X, Search, ShoppingCart } from "lucide-react"
@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/command"
 
 import { useLogout } from "@/features/auth/useLogout"
-import { sampleProducts } from "@/data/products"
+import { useProductSearch } from "@/features/products/use-products"
 import { useCart } from "@/context/CartContext"
 
 const navItems = [
@@ -57,31 +57,18 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
   const avatarUrl = user?.avatar || user?.Avatar?.url || undefined
   const userInitial = displayName.trim().charAt(0).toUpperCase() || "U"
 
-  // Search products by name, description, category or unit
-  const suggestions = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase()
-
-    if (!query) return []
-
-    return sampleProducts
-      .filter((product) =>
-        [product.name, product.description, product.category, product.unit]
-          .join(" ")
-          .toLowerCase()
-          .includes(query)
-      )
-      .slice(0, 6)
-  }, [searchQuery])
+  // Live product search (debounced, answered by the API)
+  const { products: suggestions, isSearching } = useProductSearch(searchQuery)
 
   // Open the selected product details
-  const handleProductSelect = (productId: number) => {
+  const handleProductSelect = (productSlug: string) => {
     setSearchQuery("")
     setSelectedIndex(0)
     setIsSuggestionsOpen(false)
     setIsSearchOpen(false)
     setIsMenuOpen(false)
 
-    navigate(`/products/${productId}`)
+    navigate(`/products/${productSlug}`)
   }
 
   // Search button opens the products page
@@ -130,7 +117,7 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
       const selectedProduct = suggestions[selectedIndex]
 
       if (selectedProduct) {
-        handleProductSelect(selectedProduct.id)
+        handleProductSelect(selectedProduct.slug)
       }
     }
   }
@@ -162,16 +149,16 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
       <CommandList className="max-h-72">
         {suggestions.length === 0 ? (
           <CommandEmpty className="py-4 text-sm text-gray-500">
-            No matching products found.
+            {isSearching ? "Searching..." : "No matching products found."}
           </CommandEmpty>
         ) : (
           <CommandGroup heading="Products">
             {suggestions.map((product, index) => (
               <CommandItem
                 key={product.id}
-                value={String(product.id)}
+                value={product.id}
                 onMouseEnter={() => setSelectedIndex(index)}
-                onSelect={() => handleProductSelect(product.id)}
+                onSelect={() => handleProductSelect(product.slug)}
                 className={`cursor-pointer gap-3 p-3 ${
                   selectedIndex === index ? "bg-green-100 text-green-900" : ""
                 }`}

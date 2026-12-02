@@ -8,7 +8,7 @@ import HeroProductCard from "@/components/home/hero/HeroProductCard"
 import { Button } from "@/components/ui/button"
 import ShoppingCartIcon from "@/components/ui/shopping-cart-icon"
 import { useCart } from "@/context/CartContext"
-import type { Product } from "@/data/products"
+import { useProducts } from "@/features/products/use-products"
 
 const heroProducts = [
   {
@@ -52,71 +52,19 @@ const hideClass: Record<string, string> = {
   tablet: "hidden md:flex",
 }
 
-const bestSellers = [
-  {
-    id: 1,
-    img: "/image/Ground-nuts.jpg",
-    name: "Hybrid Groundnuts seeds",
-    price: 249,
-    unit: "pack",
-    description: "Fresh hybrid groundnut seeds.",
-    category: "Seed" as const,
-  },
-  {
-    id: 2,
-    img: "/image/offer2.jpg",
-    name: "Crop Care Combo",
-    price: 399,
-    unit: "kit",
-    description: "Crop care combo for farming needs.",
-    category: "Seed" as const,
-  },
-  {
-    id: 3,
-    img: "/image/offer3.jpg",
-    name: "Premium Wheat Seeds",
-    price: 179,
-    unit: "kg",
-    description: "Quality wheat seeds for farmers.",
-    category: "Grain" as const,
-  },
-  {
-    id: 4,
-    img: "/image/organic-fertilizer.jpg",
-    name: "Organic Fertilizer",
-    price: 299,
-    unit: "bag",
-    description: "Organic fertilizer for healthy soil.",
-    category: "Seed" as const,
-  },
-  {
-    id: 5,
-    img: "/image/offer1.jpg",
-    name: "Organic Fertilizer",
-    price: 299,
-    unit: "bag",
-    description: "Organic fertilizer for farming.",
-    category: "Seed" as const,
-  },
-]
+const BEST_SELLER_COUNT = 5
 
 const Home = () => {
   const navigate = useNavigate()
   const { addToCart } = useCart()
 
-  const handleAddToCart = (product: (typeof bestSellers)[number]) => {
-    const cartProduct: Product = {
-      id: 1000 + product.id,
-      name: product.name,
-      description: product.description,
-      image: product.img,
-      price: product.price,
-      unit: product.unit,
-      category: product.category,
-    }
+  // "Best selling" = products marked as featured in the database
+  const { data, isPending } = useProducts({
+    featured: true,
+    limit: BEST_SELLER_COUNT,
+  })
 
-    addToCart(cartProduct)
-  }
+  const bestSellers = data?.products ?? []
 
   return (
     <>
@@ -180,11 +128,23 @@ const Home = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 justify-center gap-4 sm:grid-cols-3 sm:gap-5 md:grid-cols-5 md:gap-10">
+          <div
+            className="grid grid-cols-2 justify-center gap-4 sm:grid-cols-3 sm:gap-5 md:grid-cols-5 md:gap-10"
+            aria-busy={isPending}
+          >
+            {isPending &&
+              Array.from({ length: BEST_SELLER_COUNT }, (_, index) => (
+                <div
+                  key={index}
+                  className="mx-auto mt-4 aspect-[3/4] w-full animate-pulse rounded bg-white md:max-w-[200px]"
+                  aria-hidden="true"
+                />
+              ))}
+
             {bestSellers.map((product) => (
               <div key={product.id} className="mx-auto w-full">
                 <HeroTopSellingProductCard
-                  img={product.img}
+                  img={product.image}
                   name={product.name}
                   price={product.price}
                   unit={product.unit}
@@ -192,9 +152,10 @@ const Home = () => {
 
                 <Button
                   type="button"
-                  onClick={() => handleAddToCart(product)}
+                  disabled={!product.inStock}
+                  onClick={() => addToCart(product)}
                   aria-label={`Add ${product.name} to cart`}
-                  className="mt-2 w-full rounded-sm bg-[#D9A404] font-['Inter'] font-semibold text-[#163B22] transition-colors hover:bg-[#276132] hover:text-white"
+                  className="mt-2 w-full rounded-sm bg-[#D9A404] font-['Inter'] font-semibold text-[#163B22] transition-colors hover:bg-[#276132] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <ShoppingCartIcon size={20} />
                   <span className="ml-2">Add to Cart</span>

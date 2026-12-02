@@ -1,11 +1,15 @@
 import PageContent from "@/components/layout/PageContent"
 import { useState, type FormEvent } from "react"
 import { Lock } from "lucide-react"
+import { Link } from "react-router-dom"
+import axios from "axios"
+import api from "@/lib/api"
 
 function ResetPassword() {
   const [password, setPassword] = useState("")
   const [message, setMessage] = useState("")
   const [loading, setLoading] = useState(false)
+  const [done, setDone] = useState(false)
 
   const token = new URLSearchParams(window.location.search).get("token")
 
@@ -26,28 +30,27 @@ function ResetPassword() {
     try {
       setLoading(true)
 
-      const response = await fetch(
-        "http://localhost:8001/api/v1/users/reset-password",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            token,
-            Password: password,
-          }),
+      const response = await api.post("/users/reset-password", {
+        token,
+        Password: password,
+      })
+
+      setMessage(response.data?.message || "Password reset successfully.")
+      setPassword("")
+      setDone(true)
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        if (!error.response) {
+          setMessage("Cannot reach the server. Please try again.")
+        } else {
+          setMessage(
+            error.response.data?.message ||
+              `Request failed (status ${error.response.status}).`
+          )
         }
-      )
-
-      const data = await response.json()
-      setMessage(data.message || "Something went wrong.")
-
-      if (response.ok) {
-        setPassword("")
+      } else {
+        setMessage("Something went wrong. Please try again.")
       }
-    } catch {
-      setMessage("Server connection failed. Please try again.")
     } finally {
       setLoading(false)
     }
@@ -111,6 +114,15 @@ function ResetPassword() {
                   {message}
                 </div>
               )}
+
+              <p className="text-center font-['Inter'] text-sm text-[#3A3229]/80">
+                <Link
+                  to="/login"
+                  className="font-semibold text-[#276132] underline-offset-2 hover:underline"
+                >
+                  {done ? "Go to login" : "Back to login"}
+                </Link>
+              </p>
             </form>
           </div>
         </div>

@@ -33,13 +33,13 @@ const DELIVERY_FEE = 49
 export default function Cart() {
   const { cartItems: cart, updateQuantity, removeFromCart } = useCart()
 
-  const [productToDelete, setProductToDelete] = useState<number | null>(null)
-
-  const handleQuantityChange = (id: number, qty: number) => {
+  const [productToDelete, setProductToDelete] = useState<string | null>(null)
+  
+  const handleQuantityChange = (id: string, qty: number) => {
     updateQuantity(id, qty)
   }
 
-  const handleRemove = (id: number) => {
+  const handleRemove = (id: string) => {
     removeFromCart(id)
     setProductToDelete(null)
   }

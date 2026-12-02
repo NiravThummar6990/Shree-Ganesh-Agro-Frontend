@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import {
   createContext,
   useContext,
@@ -6,7 +7,7 @@ import {
   type ReactNode,
 } from "react"
 
-import type { Product } from "@/data/products"
+import type { Product } from "@/features/products/product.types"
 
 export type CartItem = Product & {
   quantity: number
@@ -17,14 +18,15 @@ type CartContextType = {
   cartCount: number
   cartTotal: number
   addToCart: (product: Product) => void
-  updateQuantity: (productId: number, quantity: number) => void
-  removeFromCart: (productId: number) => void
+  updateQuantity: (productId: string, quantity: number) => void
+  removeFromCart: (productId: string) => void
   clearCart: () => void
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined)
 
-const STORAGE_KEY = "shree-ganesh-agro-cart"
+// v2: product ids are now database ids (strings), older carts are ignored.
+const STORAGE_KEY = "shree-ganesh-agro-cart-v2"
 
 function getSavedCart(): CartItem[] {
   try {
@@ -40,7 +42,9 @@ function getSavedCart(): CartItem[] {
       (item): item is CartItem =>
         item !== null &&
         typeof item === "object" &&
-        typeof item.id === "number" &&
+        typeof item.id === "string" &&
+        typeof item.name === "string" &&
+        typeof item.price === "number" &&
         typeof item.quantity === "number" &&
         Number.isInteger(item.quantity) &&
         item.quantity >= 1
@@ -73,7 +77,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     })
   }
 
-  const updateQuantity = (productId: number, quantity: number) => {
+  const updateQuantity = (productId: string, quantity: number) => {
     if (quantity <= 0) {
       setCartItems((items) => items.filter((item) => item.id !== productId))
       return
@@ -86,7 +90,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     )
   }
 
-  const removeFromCart = (productId: number) => {
+  const removeFromCart = (productId: string) => {
     setCartItems((items) => items.filter((item) => item.id !== productId))
   }
 

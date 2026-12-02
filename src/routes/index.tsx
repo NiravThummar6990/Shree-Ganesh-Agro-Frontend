@@ -15,6 +15,7 @@ import ProductDetails from "@/pages/ProductDetails"
 import ProtectedRoute from "@/components/ProtectedRoute"
 import Checkout from "@/pages/checkout"
 import OrderConfirmation from "@/pages/order-confirmation"
+import ForgotPassword from "@/pages/ForgotPassword"
 
 const Index = () => {
   return (
@@ -27,6 +28,7 @@ const Index = () => {
         <Route path="/cart" element={<Cart />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Registration />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/chat" element={<Chat />} />
