@@ -1,8 +1,10 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
-import { ChevronLeft, ChevronRight, MapPin, PackageOpen } from "lucide-react"
+import { MapPin, PackageOpen } from "lucide-react"
 
 import PageContent from "@/components/layout/PageContent"
+import OrderStatusBadge from "@/components/order-status-badge"
+import PaginationNav from "@/components/pagination-nav"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,37 +16,16 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { paymentLabels } from "@/features/orders/order-status"
 import type { Order, OrderStatus } from "@/features/orders/order.types"
 import { useCancelOrder, useMyOrders } from "@/features/orders/use-orders"
 import { getErrorMessage } from "@/lib/errors"
+import { formatDate, formatPrice } from "@/lib/format"
 
 const ORDERS_PER_PAGE = 5
 const SKELETON_COUNT = 3
 
 const CANCELLABLE_STATUSES: OrderStatus[] = ["Pending", "Confirmed"]
-
-const statusStyles: Record<OrderStatus, string> = {
-  Pending: "bg-[#D9A404]/15 text-[#8A6A00]",
-  Confirmed: "bg-[#276132]/10 text-[#276132]",
-  Processing: "bg-[#276132]/10 text-[#276132]",
-  Shipped: "bg-blue-100 text-blue-800",
-  Delivered: "bg-[#276132] text-white",
-  Cancelled: "bg-red-100 text-red-700",
-}
-
-const paymentLabels: Record<Order["paymentMethod"], string> = {
-  COD: "Cash on Delivery",
-  ONLINE: "Online Payment",
-}
-
-const formatPrice = (value: number) => `₹${value.toLocaleString("en-IN")}`
-
-const formatDate = (value: string) =>
-  new Date(value).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  })
 
 type OrderCardProps = {
   order: Order
@@ -80,11 +61,7 @@ const OrderCard = ({ order }: OrderCardProps) => {
           </p>
         </div>
 
-        <span
-          className={`rounded-full px-3 py-1 font-['Inter'] text-xs font-semibold ${statusStyles[order.status]}`}
-        >
-          {order.status}
-        </span>
+        <OrderStatusBadge status={order.status} />
       </header>
 
       <div className="space-y-3 px-4 py-4 sm:px-6">
@@ -235,24 +212,14 @@ const Orders = () => {
     <PageContent>
       <section className="min-h-screen bg-[#F3F7F2] px-4 py-10 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-4xl">
-        <div className="mb-10 text-center">
-            <span className="mb-3 inline-block font-['Inter'] text-xs font-semibold tracking-[0.25em] text-[#B5651D] uppercase">
-              My Account
-            </span>
-            <h1 className="mb-4 font-['Fraunces'] text-3xl font-semibold text-[#163B22] sm:text-4xl md:text-5xl">
-              My Orders
-            </h1>
-            <div className="mx-auto mb-5 flex items-center justify-center gap-2">
-              <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
-              <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
-              <span className="h-6 w-6 rounded-full border border-dashed border-[#276132]" />
-              <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
-              <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
-            </div>
-            <p className="mx-auto max-w-xl font-['Inter'] leading-relaxed text-[#3A3229]/80">
-             View or cancel your orders anytime from here.
-            </p>
-          </div>
+          <p className="font-['Inter'] text-xs font-semibold tracking-[0.2em] text-[#B5651D] uppercase">
+            My Account
+          </p>
+
+          <h1 className="mt-2 mb-8 font-['Fraunces'] text-3xl font-bold text-[#163B22] sm:text-4xl">
+            My Orders
+          </h1>
+
           <div
             className={`space-y-6 transition-opacity ${
               isPlaceholderData ? "opacity-60" : ""
@@ -309,36 +276,12 @@ const Orders = () => {
               orders.map((order) => <OrderCard key={order.id} order={order} />)}
           </div>
 
-          {pages > 1 && (
-            <nav
-              className="mt-8 flex items-center justify-center gap-4"
-              aria-label="Orders pages"
-            >
-              <Button
-                type="button"
-                variant="outline"
-                disabled={page <= 1}
-                onClick={() => goToPage(page - 1)}
-              >
-                <ChevronLeft className="h-4 w-4" />
-                Previous
-              </Button>
-
-              <span className="font-['Inter'] text-sm text-[#3A3229]/70">
-                Page {page} of {pages}
-              </span>
-
-              <Button
-                type="button"
-                variant="outline"
-                disabled={page >= pages}
-                onClick={() => goToPage(page + 1)}
-              >
-                Next
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </nav>
-          )}
+          <PaginationNav
+            page={page}
+            pages={pages}
+            onPageChange={goToPage}
+            label="Orders pages"
+          />
         </div>
       </section>
     </PageContent>

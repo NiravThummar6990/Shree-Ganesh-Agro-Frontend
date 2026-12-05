@@ -1,8 +1,20 @@
+import { Suspense } from "react"
 import { Outlet, useLocation } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 
 import Navigation from "@/components/home/Navigation"
 import { getCurrentUser } from "@/features/auth/auth.api"
+
+const PageLoader = () => (
+  <div
+    role="status"
+    aria-live="polite"
+    className="flex min-h-[60vh] items-center justify-center bg-[#F3F7F2]"
+  >
+    <span className="h-10 w-10 animate-spin rounded-full border-4 border-[#276132]/20 border-t-[#276132]" />
+    <span className="sr-only">Loading page</span>
+  </div>
+)
 
 const MainLayout = () => {
   const location = useLocation()
@@ -33,6 +45,7 @@ const MainLayout = () => {
                     ? {
                         fullName: currentUser.fullName,
                         Avatar: currentUser.Avatar,
+                        Role: currentUser.Role,
                       }
                     : undefined
                 }
@@ -41,7 +54,9 @@ const MainLayout = () => {
           </div>
         )}
 
-        <Outlet />
+        <Suspense fallback={<PageLoader />}>
+          <Outlet />
+        </Suspense>
       </div>
     </div>
   )

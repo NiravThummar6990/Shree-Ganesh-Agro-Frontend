@@ -13,7 +13,7 @@ import {
 } from "lucide-react"
 
 import PageContent from "@/components/layout/PageContent"
-import { useCart, type CartItem } from "@/context/CartContext"
+import { useCart, type CartItem } from "@/context/cart-context"
 import { createIdempotencyKey } from "@/features/orders/order.api"
 import type { PaymentMethod } from "@/features/orders/order.types"
 import { useCreateOrder } from "@/features/orders/use-orders"

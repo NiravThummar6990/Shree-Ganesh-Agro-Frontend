@@ -1,22 +1,31 @@
-import MainLayout from "@/components/layout/MainLayout"
-import AboutUs from "@/pages/about_us"
-import Home from "@/pages/home"
-import Login from "@/pages/login"
-import Products from "@/pages/products"
-import Contact from "@/pages/contact"
-import Cart from "@/pages/cart"
+import { lazy } from "react"
 import { Route, Routes } from "react-router-dom"
-import Undefine from "@/pages/undefine"
-import Registration from "@/pages/registration"
-import ResetPassword from "@/pages/ResetPassword"
-import ForgotPassword from "@/pages/ForgotPassword"
-import Profile from "@/pages/profile"
-import Chat from "@/pages/chat"
-import ProductDetails from "@/pages/ProductDetails"
+
+import MainLayout from "@/components/layout/MainLayout"
+import AdminRoute from "@/components/admin/admin-route"
 import ProtectedRoute from "@/components/ProtectedRoute"
-import Checkout from "@/pages/checkout"
-import OrderConfirmation from "@/pages/order-confirmation"
-import Orders from "@/pages/orders"
+
+// Every page is loaded only when someone visits it, so the first visit
+// downloads far less JavaScript.
+const Home = lazy(() => import("@/pages/home"))
+const AboutUs = lazy(() => import("@/pages/about_us"))
+const Products = lazy(() => import("@/pages/products"))
+const ProductDetails = lazy(() => import("@/pages/ProductDetails"))
+const Contact = lazy(() => import("@/pages/contact"))
+const Cart = lazy(() => import("@/pages/cart"))
+const Checkout = lazy(() => import("@/pages/checkout"))
+const OrderConfirmation = lazy(() => import("@/pages/order-confirmation"))
+const Orders = lazy(() => import("@/pages/orders"))
+const Login = lazy(() => import("@/pages/login"))
+const Registration = lazy(() => import("@/pages/registration"))
+const ForgotPassword = lazy(() => import("@/pages/ForgotPassword"))
+const ResetPassword = lazy(() => import("@/pages/ResetPassword"))
+const Profile = lazy(() => import("@/pages/profile"))
+const Chat = lazy(() => import("@/pages/chat"))
+const Undefine = lazy(() => import("@/pages/undefine"))
+const AdminLayout = lazy(() => import("@/components/admin/admin-layout"))
+const AdminDashboard = lazy(() => import("@/pages/admin/dashboard"))
+const AdminOrders = lazy(() => import("@/pages/admin/orders"))
 
 const Index = () => {
   return (
@@ -25,6 +34,7 @@ const Index = () => {
         <Route path="/" element={<Home />} />
         <Route path="/aboutus" element={<AboutUs />} />
         <Route path="/products" element={<Products />} />
+        <Route path="/products/:id" element={<ProductDetails />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/cart" element={<Cart />} />
         <Route path="/login" element={<Login />} />
@@ -33,8 +43,6 @@ const Index = () => {
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/chat" element={<Chat />} />
-        <Route path="/products/:id" element={<ProductDetails />} />
-        <Route path="*" element={<Undefine />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/orders" element={<Orders />} />
@@ -43,6 +51,13 @@ const Index = () => {
             element={<OrderConfirmation />}
           />
         </Route>
+        <Route element={<AdminRoute />}>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminDashboard />} />
+            <Route path="orders" element={<AdminOrders />} />
+          </Route>
+        </Route>
+        <Route path="*" element={<Undefine />} />
       </Route>
     </Routes>
   )

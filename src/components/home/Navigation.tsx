@@ -15,7 +15,7 @@ import {
 
 import { useLogout } from "@/features/auth/useLogout"
 import { useProductSearch } from "@/features/products/use-products"
-import { useCart } from "@/context/CartContext"
+import { useCart } from "@/context/cart-context"
 
 const navItems = [
   { name: "Home", link: "/" },
@@ -30,6 +30,7 @@ interface NavigationProps {
     name?: string
     fullName?: string
     avatar?: string
+    Role?: string
     Avatar?: {
       url?: string
       public_id?: string
@@ -198,7 +199,7 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
         onClick={closeMobileMenu}
       >
         <img
-          src="/image/logo.png"
+          src="/image/logo.webp"
           alt="Shree Ganesh Agro"
           className="h-9 w-auto sm:h-10 md:h-12"
         />
@@ -263,11 +264,30 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
               </Link>
             </li>
           )}
+
+          {isLoggedIn && user?.Role === "Admin" && (
+            <li className="flex items-center gap-3">
+              {location.pathname.startsWith("/admin") && (
+                <span className="h-1.5 w-1.5 rounded-full bg-white" />
+              )}
+
+              <Link
+                to="/admin"
+                className={`whitespace-nowrap transition-colors hover:text-[#D6F2C2] ${
+                  location.pathname.startsWith("/admin")
+                    ? "font-semibold text-white"
+                    : "text-white/80"
+                }`}
+              >
+                Admin
+              </Link>
+            </li>
+          )}
         </ul>
       </nav>
 
       {/* Desktop Search Bar */}
-      <div className="relative hidden min-w-0 flex-1 lg:block lg:max-w-70 xl:max-w-[320px]">
+      <div className="relative hidden min-w-0 flex-1 lg:block lg:max-w-[280px] xl:max-w-[320px]">
         <form
           onSubmit={handleSearchSubmit}
           className="flex items-center gap-2 rounded-full border border-white/20 bg-white px-3 py-2 shadow-sm"
@@ -328,7 +348,7 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
           title={`Cart (${cartCount})`}
           className="relative rounded-full p-2 text-white transition hover:bg-green-300/20"
         >
-          <ShoppingCart className="h-5 w-5 sm:h-5.5 sm:w-5.5" />
+          <ShoppingCart className="h-5 w-5 sm:h-[22px] sm:w-[22px]" />
 
           {cartCount > 0 && (
             <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
@@ -524,6 +544,26 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
                   }`}
                 >
                   My Orders
+                </Link>
+              </li>
+            )}
+
+            {isLoggedIn && user?.Role === "Admin" && (
+              <li className="flex items-center gap-3">
+                {location.pathname.startsWith("/admin") && (
+                  <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                )}
+
+                <Link
+                  to="/admin"
+                  onClick={closeMobileMenu}
+                  className={`transition-colors hover:text-[#D6F2C2] ${
+                    location.pathname.startsWith("/admin")
+                      ? "font-semibold text-white"
+                      : "text-white/80"
+                  }`}
+                >
+                  Admin
                 </Link>
               </li>
             )}

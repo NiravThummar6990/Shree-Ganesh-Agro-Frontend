@@ -1,29 +1,8 @@
-/* eslint-disable react-refresh/only-export-components */
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react"
+import { useEffect, useState, type ReactNode } from "react"
 
 import type { Product } from "@/features/products/product.types"
 
-export type CartItem = Product & {
-  quantity: number
-}
-
-type CartContextType = {
-  cartItems: CartItem[]
-  cartCount: number
-  cartTotal: number
-  addToCart: (product: Product) => void
-  updateQuantity: (productId: string, quantity: number) => void
-  removeFromCart: (productId: string) => void
-  clearCart: () => void
-}
-
-const CartContext = createContext<CartContextType | undefined>(undefined)
+import { CartContext, type CartItem } from "./cart-context"
 
 // v2: product ids are now database ids (strings), older carts are ignored.
 const STORAGE_KEY = "shree-ganesh-agro-cart-v2"
@@ -122,14 +101,4 @@ export function CartProvider({ children }: { children: ReactNode }) {
       {children}
     </CartContext.Provider>
   )
-}
-
-export function useCart() {
-  const context = useContext(CartContext)
-
-  if (!context) {
-    throw new Error("useCart must be used inside CartProvider")
-  }
-
-  return context
 }

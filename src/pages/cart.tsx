@@ -1,4 +1,3 @@
-import { useState } from "react"
 import { Link } from "react-router-dom"
 import {
   Trash2,
@@ -13,7 +12,7 @@ import {
 } from "lucide-react"
 
 import PageContent from "@/components/layout/PageContent"
-import { useCart } from "@/context/CartContext"
+import { useCart } from "@/context/cart-context"
 
 import {
   AlertDialog,
@@ -33,15 +32,12 @@ const DELIVERY_FEE = 49
 export default function Cart() {
   const { cartItems: cart, updateQuantity, removeFromCart } = useCart()
 
-  const [productToDelete, setProductToDelete] = useState<string | null>(null)
-  
   const handleQuantityChange = (id: string, qty: number) => {
     updateQuantity(id, qty)
   }
 
   const handleRemove = (id: string) => {
     removeFromCart(id)
-    setProductToDelete(null)
   }
 
   const subtotal = cart.reduce(
@@ -235,15 +231,7 @@ export default function Cart() {
                             </div>
 
                             {/* SHADCN DELETE CONFIRMATION */}
-                            <AlertDialog
-                              onOpenChange={(open) => {
-                                if (open) {
-                                  setProductToDelete(item.id)
-                                } else {
-                                  setProductToDelete(null)
-                                }
-                              }}
-                            >
+                            <AlertDialog>
                               <AlertDialogTrigger
                                 type="button"
                                 aria-label={`Remove ${item.name}`}
@@ -271,7 +259,6 @@ export default function Cart() {
 
                                 <AlertDialogFooter className="gap-2">
                                   <AlertDialogCancel
-                                    onClick={() => setProductToDelete(null)}
                                     className="border-[#276132]/30 font-['Inter'] transition-colors hover:border-[#276132] hover:bg-[#E8EFE4] hover:text-[#163B22] dark:border-[#276132]/60 dark:hover:border-[#FFD700] dark:hover:bg-[#26452C] dark:hover:text-[#F3FFEC]"
                                   >
                                     Keep Product

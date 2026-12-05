@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom"
 import PageContent from "@/components/layout/PageContent"
 import { Button } from "@/components/ui/button"
 import ShoppingCartIcon from "@/components/ui/shopping-cart-icon"
-import { useCart } from "@/context/CartContext"
+import { useCart } from "@/context/cart-context"
 import { useProducts } from "@/features/products/use-products"
 
 const PRODUCTS_PER_PAGE = 50

@@ -11,7 +11,6 @@ interface TopSellingProductCardProps {
   note?: string
   rating?: number
   discount?: number
-  onAddToCart?: () => void
 }
 
 const HeroTopSellingProductCard: React.FC<TopSellingProductCardProps> = ({
@@ -22,7 +21,6 @@ const HeroTopSellingProductCard: React.FC<TopSellingProductCardProps> = ({
   unit,
   discount,
   rating,
-  onAddToCart,
 }) => {
   const computedDiscount =
     originalPrice && originalPrice > price

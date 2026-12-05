@@ -12,6 +12,6 @@ export default defineConfig({
     },
   },
   server: {
-    allowedHosts: ["gentleman-erp-ruled-chronicle.trycloudflare.com"],
+    allowedHosts: ["vat-southeast-enter-accomplished.trycloudflare.com"],
   },
 })

@@ -7,7 +7,7 @@ import HeroTopSellingProductCard from "@/components/home/hero/HeroTopSellingProd
 import HeroProductCard from "@/components/home/hero/HeroProductCard"
 import { Button } from "@/components/ui/button"
 import ShoppingCartIcon from "@/components/ui/shopping-cart-icon"
-import { useCart } from "@/context/CartContext"
+import { useCart } from "@/context/cart-context"
 import { useProducts } from "@/features/products/use-products"
 
 const heroProducts = [
@@ -20,7 +20,7 @@ const heroProducts = [
     buttonLabel: "Shop Now",
   },
   {
-    img: "/image/combo-offer.png",
+    img: "/image/combo-offer.webp",
     name: "Veggie Starter Combo",
     description: "A perfect mix of farm fresh veggies for daily nutrition.",
     badge: "Combo",

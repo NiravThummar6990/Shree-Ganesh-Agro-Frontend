@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { updateUserAvatar } from "../features/auth/auth.api"
+import { getErrorMessage } from "../lib/errors"
 
 type Props = {
   currentAvatar?: string
@@ -49,8 +50,8 @@ export default function AvatarUpload({
       setPreview(url)
       onAvatarUpdated(url)
       setFile(null)
-    } catch (err: any) {
-      setError(err?.response?.data?.message ?? "Avatar upload failed.")
+    } catch (err) {
+      setError(getErrorMessage(err, "Avatar upload failed."))
     } finally {
       setLoading(false)
     }
@@ -59,7 +60,7 @@ export default function AvatarUpload({
   return (
     <div className="space-y-3">
       <img
-        src={preview || "/default-avatar.png"}
+        src={preview || "/default-avatar.svg"}
         alt="User avatar"
         className="h-24 w-24 rounded-full object-cover"
       />
