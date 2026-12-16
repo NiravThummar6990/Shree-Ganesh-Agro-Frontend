@@ -26,6 +26,8 @@ const Undefine = lazy(() => import("@/pages/undefine"))
 const AdminLayout = lazy(() => import("@/components/admin/admin-layout"))
 const AdminDashboard = lazy(() => import("@/pages/admin/dashboard"))
 const AdminOrders = lazy(() => import("@/pages/admin/orders"))
+const AdminProducts = lazy(() => import("@/pages/admin/products"))
+const AdminProductForm = lazy(() => import("@/pages/admin/product-form"))
 
 const Index = () => {
   return (
@@ -55,6 +57,9 @@ const Index = () => {
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />
             <Route path="orders" element={<AdminOrders />} />
+            <Route path="products" element={<AdminProducts />} />
+            <Route path="products/new" element={<AdminProductForm />} />
+            <Route path="products/:id" element={<AdminProductForm />} />
           </Route>
         </Route>
         <Route path="*" element={<Undefine />} />

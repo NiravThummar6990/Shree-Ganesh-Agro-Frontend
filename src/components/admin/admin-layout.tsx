@@ -5,6 +5,7 @@ import PageContent from "@/components/layout/PageContent"
 const tabs = [
   { label: "Overview", to: "/admin", end: true },
   { label: "Orders", to: "/admin/orders", end: false },
+  { label: "Products", to: "/admin/products", end: false },
 ]
 
 export default function AdminLayout() {

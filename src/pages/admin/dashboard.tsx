@@ -140,15 +140,18 @@ export default function AdminDashboard() {
           label="Active products"
           value={products.active}
           hint={`${products.total} in total`}
+          to="/admin/products"
         />
         <StatCard
           label="Low stock"
           value={products.lowStock}
+          to="/admin/products?filter=low"
           tone={products.lowStock > 0 ? "warning" : "default"}
         />
         <StatCard
           label="Out of stock"
           value={products.outOfStock}
+          to="/admin/products?filter=low"
           tone={products.outOfStock > 0 ? "danger" : "default"}
         />
       </div>
@@ -226,29 +229,31 @@ export default function AdminDashboard() {
               const stock = product.Stock ?? 0
 
               return (
-                <li
-                  key={product._id}
-                  className="flex items-center justify-between gap-3 py-3"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate font-['Inter'] text-sm font-semibold text-[#163B22]">
-                      {product.Name}
-                    </p>
-
-                    <p className="font-['Inter'] text-xs text-[#3A3229]/60">
-                      Alert when {product.lowStockLimit} or fewer
-                    </p>
-                  </div>
-
-                  <span
-                    className={`shrink-0 rounded-full px-3 py-1 font-['Inter'] text-xs font-semibold ${
-                      stock <= 0
-                        ? "bg-red-100 text-red-700"
-                        : "bg-[#D9A404]/15 text-[#8A6A00]"
-                    }`}
+                <li key={product._id}>
+                  <Link
+                    to={`/admin/products/${product._id}`}
+                    className="flex items-center justify-between gap-3 py-3 hover:bg-[#F3F7F2]/60"
                   >
-                    {stock <= 0 ? "Out of stock" : `${stock} left`}
-                  </span>
+                    <div className="min-w-0">
+                      <p className="truncate font-['Inter'] text-sm font-semibold text-[#163B22]">
+                        {product.Name}
+                      </p>
+
+                      <p className="font-['Inter'] text-xs text-[#3A3229]/60">
+                        Alert when {product.lowStockLimit} or fewer
+                      </p>
+                    </div>
+
+                    <span
+                      className={`shrink-0 rounded-full px-3 py-1 font-['Inter'] text-xs font-semibold ${
+                        stock <= 0
+                          ? "bg-red-100 text-red-700"
+                          : "bg-[#D9A404]/15 text-[#8A6A00]"
+                      }`}
+                    >
+                      {stock <= 0 ? "Out of stock" : `${stock} left`}
+                    </span>
+                  </Link>
                 </li>
               )
             })}
