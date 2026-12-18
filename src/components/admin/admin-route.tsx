@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query"
-import { Loader2, ShieldAlert } from "lucide-react"
+import { ShieldAlert } from "lucide-react"
 import { Link, Navigate, Outlet, useLocation } from "react-router-dom"
 
+import { BrandLoader } from "@/components/ui/page-loader"
 import { getCurrentUser } from "@/features/auth/auth.api"
 
 type CurrentUserResponse = {
@@ -21,10 +22,10 @@ export default function AdminRoute() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center gap-2">
-        <Loader2 className="h-5 w-5 animate-spin" />
-        <span>Checking login...</span>
-      </div>
+      <BrandLoader
+        label="Checking admin access..."
+        className="min-h-[55vh] bg-[#F3F7F2]"
+      />
     )
   }
 

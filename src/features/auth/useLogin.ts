@@ -7,7 +7,13 @@ export const useLogin = () => {
   return useMutation({
     mutationFn: (data: LoginData) => loginUser(data),
 
-    onSuccess: async () => {
+    onSuccess: async (data) => {
+      queryClient.removeQueries({
+        predicate: (query) => query.queryKey[0] !== "currentUser",
+      })
+      if (data?.user) {
+        queryClient.setQueryData(["currentUser"], { user: data.user })
+      }
       await queryClient.invalidateQueries({
         queryKey: ["currentUser"],
       })

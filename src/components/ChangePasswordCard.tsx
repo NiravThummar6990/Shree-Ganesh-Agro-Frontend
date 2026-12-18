@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from "react"
 import { CheckCircle2, Eye, EyeOff, KeyRound } from "lucide-react"
-import axios from "axios"
+import { toast } from "sonner"
+
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { changePassword } from "@/features/auth/auth.api"
-
-const inputClass =
-  "mt-1 w-full rounded-lg border border-[#194023]/20 bg-[#FAF3E4]/40 px-3 py-2.5 pr-11 font-['Inter'] text-[#3A3229] shadow-sm transition-colors outline-none focus:border-[#276132] focus:ring-2 focus:ring-[#276132]/30"
-
-const labelClass = "block font-['Inter'] text-sm font-semibold text-[#163B22]"
+import { getErrorMessage } from "@/lib/errors"
 
 function ChangePasswordCard() {
   const [currentPassword, setCurrentPassword] = useState("")
@@ -42,19 +42,16 @@ function ChangePasswordCard() {
 
       const data = await changePassword({ currentPassword, newPassword })
 
-      setMessage(data?.message || "Password changed successfully.")
+      const msg = data?.message || "Password changed successfully."
+      setMessage(msg)
+      toast.success(msg)
       setCurrentPassword("")
       setNewPassword("")
       setConfirmPassword("")
     } catch (err) {
-      if (axios.isAxiosError(err)) {
-        setError(
-          err.response?.data?.message ||
-            "Server connection failed. Please try again."
-        )
-      } else {
-        setError("Unable to change password.")
-      }
+      const msg = getErrorMessage(err, "Unable to change password.")
+      setError(msg)
+      toast.error(msg)
     } finally {
       setSaving(false)
     }
@@ -65,41 +62,47 @@ function ChangePasswordCard() {
   return (
     <div className="mt-10 border-t border-dashed border-[#194023]/15 pt-8">
       <div className="mb-6">
-        <span className="font-['Inter'] text-xs font-semibold tracking-[0.2em] text-[#B5651D] uppercase">
+        <span className="text-xs font-semibold tracking-[0.2em] text-[#B5651D] uppercase">
           Security
         </span>
 
-        <h2 className="mt-2 flex items-center gap-2 font-['Fraunces'] text-2xl font-semibold text-[#163B22] sm:text-3xl">
+        <h2 className="mt-2 flex items-center gap-2 font-heading text-2xl font-semibold text-[#163B22] sm:text-3xl">
           <KeyRound className="h-6 w-6 text-[#276132]" />
           Change Password
         </h2>
 
-        <p className="mt-2 font-['Inter'] text-sm leading-relaxed text-[#3A3229]/70">
+        <p className="mt-2 text-sm leading-relaxed text-[#3A3229]/70">
           Enter your current password, then choose a new one.
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
-          <label htmlFor="currentPassword" className={labelClass}>
+          <Label
+            htmlFor="currentPassword"
+            className="block text-sm font-semibold text-[#163B22]"
+          >
             Current Password
-          </label>
-          <input
+          </Label>
+          <Input
             id="currentPassword"
             type={inputType}
             autoComplete="current-password"
             required
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
-            className={inputClass}
+            className="mt-1 h-11 border-[#194023]/20 bg-[#FAF3E4]/40 text-[#3A3229] focus-visible:bg-white"
           />
         </div>
 
         <div>
-          <label htmlFor="newPassword" className={labelClass}>
+          <Label
+            htmlFor="newPassword"
+            className="block text-sm font-semibold text-[#163B22]"
+          >
             New Password
-          </label>
-          <input
+          </Label>
+          <Input
             id="newPassword"
             type={inputType}
             autoComplete="new-password"
@@ -107,15 +110,18 @@ function ChangePasswordCard() {
             required
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
-            className={inputClass}
+            className="mt-1 h-11 border-[#194023]/20 bg-[#FAF3E4]/40 text-[#3A3229] focus-visible:bg-white"
           />
         </div>
 
         <div>
-          <label htmlFor="confirmPassword" className={labelClass}>
+          <Label
+            htmlFor="confirmPassword"
+            className="block text-sm font-semibold text-[#163B22]"
+          >
             Confirm New Password
-          </label>
-          <input
+          </Label>
+          <Input
             id="confirmPassword"
             type={inputType}
             autoComplete="new-password"
@@ -123,14 +129,14 @@ function ChangePasswordCard() {
             required
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            className={inputClass}
+            className="mt-1 h-11 border-[#194023]/20 bg-[#FAF3E4]/40 text-[#3A3229] focus-visible:bg-white"
           />
         </div>
 
         <button
           type="button"
           onClick={() => setShowPasswords((current) => !current)}
-          className="flex items-center gap-2 font-['Inter'] text-sm font-medium text-[#276132] hover:underline"
+          className="flex items-center gap-2 text-sm font-medium text-[#276132] hover:underline"
         >
           {showPasswords ? (
             <EyeOff className="h-4 w-4" />
@@ -143,7 +149,7 @@ function ChangePasswordCard() {
         {message && (
           <div
             role="status"
-            className="flex items-center gap-2 rounded-lg bg-[#276132]/10 px-4 py-3 font-['Inter'] text-sm font-medium text-[#163B22]"
+            className="flex items-center gap-2 rounded-lg bg-[#276132]/10 px-4 py-3 text-sm font-medium text-[#163B22]"
           >
             <CheckCircle2 className="h-5 w-5 shrink-0" />
             {message}
@@ -153,19 +159,19 @@ function ChangePasswordCard() {
         {error && (
           <p
             role="alert"
-            className="rounded-lg bg-red-50 px-4 py-3 font-['Inter'] text-sm text-red-700"
+            className="rounded-lg border border-[#C1440E]/20 bg-[#C1440E]/10 px-4 py-3 text-sm text-[#C1440E]"
           >
             {error}
           </p>
         )}
 
-        <button
+        <Button
           type="submit"
           disabled={saving}
-          className="w-full rounded-full bg-[#D9A404] py-3 font-['Inter'] text-base font-semibold text-[#163B22] transition-colors duration-200 hover:bg-[#276132] hover:text-white focus:ring-2 focus:ring-[#194023] focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-11 w-full rounded-full bg-[#D9A404] text-base font-semibold text-[#163B22] transition-colors duration-200 hover:bg-[#276132] hover:text-white"
         >
           {saving ? "Updating Password..." : "Update Password"}
-        </button>
+        </Button>
       </form>
     </div>
   )

@@ -1,15 +1,27 @@
 import { useEffect, useState, type ReactNode } from "react"
+import { useQuery } from "@tanstack/react-query"
+import { toast } from "sonner"
 
+import { getCurrentUser } from "@/features/auth/auth.api"
 import type { Product } from "@/features/products/product.types"
 
-import { CartContext, type CartItem } from "./cart-context"
+import {
+  CartContext,
+  GUEST_CART_STORAGE_KEY,
+  type CartItem,
+} from "./cart-context"
 
-// v2: product ids are now database ids (strings), older carts are ignored.
-const STORAGE_KEY = "shree-ganesh-agro-cart-v2"
+// v2: product ids are database string ids; carts are isolated per user id.
+const LEGACY_STORAGE_KEY = "shree-ganesh-agro-cart-v2"
+const STORAGE_KEY_PREFIX = "shree-ganesh-agro-cart-v2:"
+const MAX_QUANTITY_PER_ITEM = 100
 
-function getSavedCart(): CartItem[] {
+const getStorageKeyForUser = (userId?: string | null) =>
+  userId ? `${STORAGE_KEY_PREFIX}${userId}` : GUEST_CART_STORAGE_KEY
+
+function getSavedCart(storageKey: string): CartItem[] {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY)
+    const saved = localStorage.getItem(storageKey)
 
     if (!saved) return []
 
@@ -33,27 +45,108 @@ function getSavedCart(): CartItem[] {
   }
 }
 
+function mergeCartItems(base: CartItem[], incoming: CartItem[]): CartItem[] {
+  if (incoming.length === 0) return base
+
+  const merged = [...base]
+  for (const item of incoming) {
+    const existingIndex = merged.findIndex((entry) => entry.id === item.id)
+    if (existingIndex === -1) {
+      merged.push(item)
+      continue
+    }
+
+    const existing = merged[existingIndex]
+    const maxAllowed = Math.min(
+      item.stock || existing.stock || MAX_QUANTITY_PER_ITEM,
+      MAX_QUANTITY_PER_ITEM
+    )
+    merged[existingIndex] = {
+      ...existing,
+      quantity: Math.min(existing.quantity + item.quantity, maxAllowed),
+    }
+  }
+
+  return merged
+}
+
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [cartItems, setCartItems] = useState<CartItem[]>(getSavedCart)
+  const userQuery = useQuery({
+    queryKey: ["currentUser"],
+    queryFn: getCurrentUser,
+    retry: false,
+    staleTime: 60_000,
+  })
+
+  const currentUserId = userQuery.data?.user?._id ?? null
+  const activeStorageKey = getStorageKeyForUser(currentUserId)
+
+  const [prevStorageKey, setPrevStorageKey] = useState(activeStorageKey)
+  const [cartItems, setCartItems] = useState<CartItem[]>(() =>
+    getSavedCart(activeStorageKey)
+  )
+
+  if (prevStorageKey !== activeStorageKey) {
+    const switchingFromGuestToUser =
+      prevStorageKey === GUEST_CART_STORAGE_KEY &&
+      activeStorageKey !== GUEST_CART_STORAGE_KEY
+
+    let nextItems = getSavedCart(activeStorageKey)
+
+    if (switchingFromGuestToUser) {
+      const guestItems = getSavedCart(GUEST_CART_STORAGE_KEY)
+      if (guestItems.length > 0) {
+        nextItems = mergeCartItems(nextItems, guestItems)
+        localStorage.removeItem(GUEST_CART_STORAGE_KEY)
+      }
+    }
+
+    setPrevStorageKey(activeStorageKey)
+    setCartItems(nextItems)
+  }
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(cartItems))
-  }, [cartItems])
+    localStorage.removeItem(LEGACY_STORAGE_KEY)
+    if (prevStorageKey === activeStorageKey) {
+      localStorage.setItem(activeStorageKey, JSON.stringify(cartItems))
+    }
+  }, [activeStorageKey, prevStorageKey, cartItems])
 
-  const addToCart = (product: Product) => {
+  const addToCart = (product: Product, quantityToAdd = 1) => {
+    if (!product.inStock || product.stock <= 0) {
+      toast.error(`${product.name} is currently out of stock.`)
+      return
+    }
+
+    const safeAdd = Math.max(1, Math.floor(quantityToAdd))
+    const existing = cartItems.find((item) => item.id === product.id)
+    const maxAllowed = Math.min(product.stock, MAX_QUANTITY_PER_ITEM)
+    const currentQty = existing?.quantity ?? 0
+
+    if (currentQty >= maxAllowed) {
+      toast.warning(
+        `Maximum available quantity (${maxAllowed}) already in your cart.`
+      )
+      return
+    }
+
+    const nextQty = Math.min(currentQty + safeAdd, maxAllowed)
+
     setCartItems((items) => {
-      const existing = items.find((item) => item.id === product.id)
-
       if (existing) {
         return items.map((item) =>
-          item.id === product.id
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
+          item.id === product.id ? { ...product, quantity: nextQty } : item
         )
       }
 
-      return [...items, { ...product, quantity: 1 }]
+      return [...items, { ...product, quantity: nextQty }]
     })
+
+    if (nextQty < currentQty + safeAdd) {
+      toast.warning(`Only ${maxAllowed} available. Updated cart to ${nextQty}.`)
+    } else {
+      toast.success(`Added ${product.name} to cart`)
+    }
   }
 
   const updateQuantity = (productId: string, quantity: number) => {
@@ -62,25 +155,38 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return
     }
 
+    const target = cartItems.find((item) => item.id === productId)
+    const maxAllowed = target?.stock
+      ? Math.min(target.stock, MAX_QUANTITY_PER_ITEM)
+      : MAX_QUANTITY_PER_ITEM
+
+    if (quantity > maxAllowed) {
+      toast.warning(`Maximum ${maxAllowed} allowed for this item.`)
+    }
+
+    const clamped = Math.min(Math.floor(quantity), maxAllowed)
+
     setCartItems((items) =>
       items.map((item) =>
-        item.id === productId ? { ...item, quantity } : item
+        item.id === productId ? { ...item, quantity: clamped } : item
       )
     )
   }
 
   const removeFromCart = (productId: string) => {
+    const target = cartItems.find((item) => item.id === productId)
     setCartItems((items) => items.filter((item) => item.id !== productId))
+    if (target) {
+      toast.info(`Removed ${target.name} from cart`)
+    }
   }
 
   const clearCart = () => {
+    localStorage.removeItem(activeStorageKey)
     setCartItems([])
   }
 
-  // Total quantity of all products
   const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0)
-
-  // Total price of all products
   const cartTotal = cartItems.reduce(
     (sum, item) => sum + item.price * item.quantity,
     0

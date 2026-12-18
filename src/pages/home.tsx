@@ -1,4 +1,6 @@
 import { useNavigate } from "react-router-dom"
+import { ArrowRight, Bot, ShieldCheck, Star, Truck } from "lucide-react"
+import { motion, MotionConfig } from "motion/react"
 
 import HeroHeading from "@/components/home/hero/HeroHeading"
 import HeroSubHeading from "@/components/home/hero/HeroSubHeading"
@@ -6,112 +8,222 @@ import OfferSlider from "@/components/home/hero/OfferSlider"
 import HeroTopSellingProductCard from "@/components/home/hero/HeroTopSellingProductCard"
 import HeroProductCard from "@/components/home/hero/HeroProductCard"
 import { Button } from "@/components/ui/button"
-import ShoppingCartIcon from "@/components/ui/shopping-cart-icon"
+import { Skeleton } from "@/components/ui/skeleton"
 import { useCart } from "@/context/cart-context"
+import { useIsAdmin } from "@/features/auth/useCurrentUser"
 import { useProducts } from "@/features/products/use-products"
 
-const heroProducts = [
-  {
-    img: "/image/Ground-nuts.jpg",
-    name: "Groundnuts",
-    description: "Get the freshest Hybrid Groundnuts Seeds.",
-    badge: "New",
-    badgeColor: "yellow" as const,
-    buttonLabel: "Shop Now",
-  },
-  {
-    img: "/image/combo-offer.webp",
-    name: "Veggie Starter Combo",
-    description: "A perfect mix of farm fresh veggies for daily nutrition.",
-    badge: "Combo",
-    badgeColor: "green" as const,
-    buttonLabel: "Add to Cart",
-  },
-  {
-    img: "/image/Wheat.jpg",
-    name: "Premium Wheat",
-    description: "Best quality wheat grains for healthy family meals.",
-    badge: "Hot",
-    badgeColor: "red" as const,
-    buttonLabel: "Buy Wheat",
-    hideOn: "mobile",
-  },
-  {
-    img: "/image/organic-fertilizer.jpg",
-    name: "Organic Fertilizers",
-    description: "Nourish your fields with 100% natural organic fertilizer.",
-    badge: "Organic",
-    badgeColor: "blue" as const,
-    buttonLabel: "Shop Fertilizer",
-    hideOn: "tablet",
-  },
-]
-
-const hideClass: Record<string, string> = {
-  mobile: "hidden sm:flex",
-  tablet: "hidden md:flex",
-}
-
+const HERO_PRODUCT_COUNT = 4
 const BEST_SELLER_COUNT = 5
+
+const TRUST_HIGHLIGHTS = [
+  {
+    icon: ShieldCheck,
+    title: "Certified Quality",
+    desc: "Lab-tested seeds & genuine agro inputs",
+    accent: "bg-[#EAF7DD] text-[#276132]",
+  },
+  {
+    icon: Truck,
+    title: "Doorstep Delivery",
+    desc: "Free shipping on orders of ₹999+",
+    accent: "bg-[#FAF3E4] text-[#B5651D]",
+  },
+  {
+    icon: Star,
+    title: "Verified Buyer Reviews",
+    desc: "Real ratings from farmers across Gujarat",
+    accent: "bg-[#EAF7DD] text-[#163B22]",
+  },
+  {
+    icon: Bot,
+    title: "3-Language AI Help",
+    desc: "Crop & product advice in EN / ગુજ / हिं",
+    accent: "bg-[#FAF3E4] text-[#8A6A00]",
+  },
+] as const
 
 const Home = () => {
   const navigate = useNavigate()
   const { addToCart } = useCart()
+  const isAdmin = useIsAdmin()
 
-  // "Best selling" = products marked as featured in the database
-  const { data, isPending } = useProducts({
+  // Live featured products for the hero cards
+  const { data: heroData, isPending: isHeroPending } = useProducts({
     featured: true,
+    limit: HERO_PRODUCT_COUNT,
+  })
+
+  // Real best sellers ranked by actual customer order quantities
+  const { data, isPending } = useProducts({
+    sort: "bestselling",
     limit: BEST_SELLER_COUNT,
   })
 
+  const heroProducts = heroData?.products ?? []
   const bestSellers = data?.products ?? []
 
   return (
-    <>
-      <div className="relative mt-[-2px] overflow-hidden border border-[#276132] bg-[url('/image/bg.jpg')] bg-cover bg-center bg-no-repeat p-3 sm:p-4 md:p-4">
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/55 via-black/25 to-black/10" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+    <MotionConfig reducedMotion="user">
+      {/* Hero Banner: Mobile = Heading -> OfferSlider -> 4 Cards; Desktop (lg+) = Left (Heading + 4 Cards) | Right (OfferSlider) */}
+      <div className="relative mt-[-2px] overflow-hidden border border-[#276132] bg-[url('/image/bg.jpg')] bg-cover bg-center bg-no-repeat px-3 py-5 sm:px-5 sm:py-6 md:px-6 lg:px-8 lg:py-8">
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/65 via-black/35 to-black/15" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
 
-        <div className="relative flex min-h-[calc(100vh-120px)] flex-col items-center justify-center gap-6 md:flex-row md:items-center md:justify-between md:gap-10">
-          <div className="flex w-full max-w-2xl flex-col items-center p-2 text-center sm:p-[8px] md:items-start md:text-left">
+        <div className="relative mx-auto grid min-h-[calc(100vh-120px)] max-w-7xl grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-8 lg:gap-y-6 xl:gap-x-12">
+          {/* 1. Heading & Subheading */}
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: "easeOut" }}
+            className="order-1 flex w-full min-w-0 flex-col items-center text-center lg:col-start-1 lg:row-start-1 lg:items-start lg:self-end lg:text-left"
+          >
+            <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-[11px] font-semibold tracking-wider text-[#EAF7DD] uppercase backdrop-blur-sm">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-[#D0FFAF]" />
+              Shree Ganesh Agro · Farm Store
+            </span>
+
             <HeroHeading />
 
-            <div className="mt-4">
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: 0.1, ease: "easeOut" }}
+              className="mt-3 sm:mt-4"
+            >
               <HeroSubHeading />
-            </div>
+            </motion.div>
 
-            <div className="mt-8 grid w-full grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 md:gap-5">
-              {heroProducts.map((product) => (
-                <HeroProductCard
-                  key={product.name}
-                  img={product.img}
-                  name={product.name}
-                  description={product.description}
-                  badge={product.badge}
-                  badgeColor={product.badgeColor}
-                  buttonLabel={product.buttonLabel}
-                  className={
-                    product.hideOn ? `${hideClass[product.hideOn]} flex` : ""
-                  }
-                />
-              ))}
-            </div>
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.18, ease: "easeOut" }}
+              className="mt-4 flex flex-wrap items-center justify-center gap-2.5 lg:justify-start"
+            >
+              <Button
+                type="button"
+                onClick={() => navigate("/products")}
+                className="gap-1.5 rounded-full bg-[#D9A404] px-5 py-2.5 text-xs font-bold text-[#163B22] shadow-md transition hover:bg-white sm:text-sm"
+              >
+                Explore All Products
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </motion.div>
+          </motion.div>
+
+          {/* 2. Offer Slider (sits right under Heading on Mobile/Tablet, Right Column on Desktop) */}
+          <div className="order-2 w-full lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:w-auto">
+            <OfferSlider />
           </div>
 
-          <div className="w-full md:w-auto">
-            <OfferSlider />
+          {/* 3. 4 Featured Hero Cards (2x2 on Mobile, 4-row on md+) */}
+          <div className="order-3 grid w-full min-w-0 grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 md:gap-4 lg:col-start-1 lg:row-start-2 lg:self-start">
+            {isHeroPending &&
+              Array.from({ length: HERO_PRODUCT_COUNT }, (_, idx) => (
+                <div
+                  key={idx}
+                  className="flex flex-col overflow-hidden rounded-sm bg-white/95 shadow-md"
+                  aria-hidden="true"
+                >
+                  <Skeleton className="h-24 w-full rounded-none bg-[#EAF2E7] sm:h-28 md:h-32" />
+                  <div className="space-y-2 p-2.5">
+                    <Skeleton className="mx-auto h-3.5 w-3/4 bg-[#EAF2E7]" />
+                    <Skeleton className="mx-auto h-2.5 w-full bg-[#F3F7F2]" />
+                    <Skeleton className="h-7 w-full rounded-full bg-[#D9E7D5]" />
+                  </div>
+                </div>
+              ))}
+
+            {heroProducts.map((product, index) => (
+              <motion.div
+                key={product.id}
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.4,
+                  delay: 0.12 + index * 0.07,
+                  ease: "easeOut",
+                }}
+                whileHover={{ y: -4 }}
+                className="h-full"
+              >
+                <HeroProductCard
+                  img={product.image}
+                  name={product.name}
+                  description={
+                    product.description ||
+                    `₹${product.price.toLocaleString("en-IN")} per ${product.unit}`
+                  }
+                  badge={
+                    product.discountPercentage
+                      ? `${product.discountPercentage}% OFF`
+                      : product.category
+                  }
+                  badgeColor={
+                    product.discountPercentage
+                      ? "red"
+                      : index % 2 === 0
+                        ? "yellow"
+                        : "green"
+                  }
+                  buttonLabel={`₹${product.price.toLocaleString("en-IN")} · View`}
+                  onButtonClick={() => navigate(`/products/${product.slug}`)}
+                  className="h-full"
+                />
+              </motion.div>
+            ))}
           </div>
         </div>
       </div>
 
+      {/* Why Farmers Trust Us Strip */}
+      <section className="border-b border-[#276132]/10 bg-white px-3 py-6 sm:px-5 md:px-8">
+        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          {TRUST_HIGHLIGHTS.map((item, idx) => {
+            const Icon = item.icon
+            return (
+              <motion.div
+                key={item.title}
+                initial={{ opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.35, delay: idx * 0.06 }}
+                className="flex items-start gap-3 rounded-xl border border-[#276132]/10 bg-[#F3F7F2]/70 p-3 sm:p-4"
+              >
+                <div
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg sm:h-10 sm:w-10 ${item.accent}`}
+                >
+                  <Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="font-heading text-xs font-bold text-[#163B22] sm:text-sm">
+                    {item.title}
+                  </h2>
+                  <p className="mt-0.5 text-[11px] leading-snug text-[#3A3229]/70 sm:text-xs">
+                    {item.desc}
+                  </p>
+                </div>
+              </motion.div>
+            )
+          })}
+        </div>
+      </section>
+
+      {/* Best Selling Products */}
       <section className="w-full bg-[#F3F7F2] px-3 py-10 sm:px-5 sm:py-14 md:px-8 md:py-16">
-        <div className="mx-auto w-full max-w-6xl">
-          <div className="mb-8 flex flex-col items-center text-center sm:mb-10">
-            <span className="mb-2 flex items-center justify-center font-['Inter'] text-xs font-semibold tracking-[0.25em] text-[#B5651D] uppercase sm:text-sm">
+        <div className="mx-auto w-full max-w-7xl">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.4 }}
+            className="mb-8 flex flex-col items-center text-center sm:mb-10"
+          >
+            <span className="mb-2 flex items-center justify-center text-xs font-semibold tracking-[0.25em] text-[#B5651D] uppercase sm:text-sm">
               Handpicked for you
             </span>
 
-            <h2 className="flex items-center justify-center font-['Fraunces'] text-2xl font-semibold text-[#163B22] sm:text-3xl md:text-4xl">
+            <h2 className="flex items-center justify-center font-heading text-2xl font-semibold text-[#163B22] sm:text-3xl md:text-4xl">
               Best Selling Products
             </h2>
 
@@ -123,59 +235,85 @@ const Home = () => {
               <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
             </div>
 
-            <p className="max-w-md font-['Inter'] text-sm text-[#3A3229]/70 sm:text-base">
+            <p className="max-w-md text-sm text-[#3A3229]/70 sm:text-base">
               Trusted by thousands of farmers for quality and results.
             </p>
-          </div>
+          </motion.div>
 
           <div
-            className="grid grid-cols-2 justify-center gap-4 sm:grid-cols-3 sm:gap-5 md:grid-cols-5 md:gap-10"
+            className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-5"
             aria-busy={isPending}
           >
             {isPending &&
               Array.from({ length: BEST_SELLER_COUNT }, (_, index) => (
                 <div
                   key={index}
-                  className="mx-auto mt-4 aspect-[3/4] w-full animate-pulse rounded bg-white md:max-w-[200px]"
+                  className="flex flex-col overflow-hidden rounded-2xl border border-[#276132]/10 bg-white shadow-xs"
                   aria-hidden="true"
-                />
+                >
+                  <Skeleton className="aspect-[4/3] w-full rounded-none bg-[#EAF2E7]" />
+                  <div className="space-y-3 p-3.5 sm:p-4">
+                    <Skeleton className="h-4 w-4/5 bg-[#EAF2E7]" />
+                    <Skeleton className="h-3.5 w-1/2 bg-[#F3F7F2]" />
+                    <div className="space-y-2 border-t border-dashed border-[#276132]/15 pt-2.5">
+                      <Skeleton className="h-5 w-24 bg-[#EAF2E7]" />
+                      <Skeleton className="h-9 w-full rounded-xl bg-[#F6E9BA]" />
+                    </div>
+                  </div>
+                </div>
               ))}
 
-            {bestSellers.map((product) => (
-              <div key={product.id} className="mx-auto w-full">
+            {bestSellers.map((product, index) => (
+              <motion.div
+                key={product.id}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.35, delay: index * 0.06 }}
+                className="h-full"
+              >
                 <HeroTopSellingProductCard
+                  slug={product.slug}
                   img={product.image}
                   name={product.name}
                   price={product.price}
+                  originalPrice={product.originalPrice}
+                  discount={product.discountPercentage}
                   unit={product.unit}
+                  category={product.category}
+                  soldCount={product.soldCount}
+                  rating={
+                    product.reviewCount && product.reviewCount > 0
+                      ? product.averageRating
+                      : undefined
+                  }
+                  inStock={product.inStock}
+                  onAddToCart={isAdmin ? undefined : () => addToCart(product)}
+                  actionHref={isAdmin ? `/products/${product.slug}` : undefined}
                 />
-
-                <Button
-                  type="button"
-                  disabled={!product.inStock}
-                  onClick={() => addToCart(product)}
-                  aria-label={`Add ${product.name} to cart`}
-                  className="mt-2 w-full rounded-sm bg-[#D9A404] font-['Inter'] font-semibold text-[#163B22] transition-colors hover:bg-[#276132] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <ShoppingCartIcon size={20} />
-                  <span className="ml-2">Add to Cart</span>
-                </Button>
-              </div>
+              </motion.div>
             ))}
           </div>
 
-          <div className="mt-8 flex justify-center sm:mt-10">
-            <button
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ duration: 0.35 }}
+            className="mt-8 flex justify-center sm:mt-10"
+          >
+            <Button
               type="button"
+              variant="outline"
               onClick={() => navigate("/products")}
-              className="rounded-full border-2 border-dashed border-[#194023] px-8 py-3 font-['Inter'] text-sm font-semibold text-[#163B22] transition-all duration-300 hover:border-solid hover:border-[#cddfce] hover:bg-[#8baf8d] hover:text-[#163B22]"
+              className="rounded-full border-2 border-dashed border-[#194023] bg-transparent px-8 py-6 text-sm font-semibold text-[#163B22] transition-all duration-300 hover:border-solid hover:border-[#276132] hover:bg-[#276132] hover:text-white"
             >
               View All Products
-            </button>
-          </div>
+            </Button>
+          </motion.div>
         </div>
       </section>
-    </>
+    </MotionConfig>
   )
 }
 

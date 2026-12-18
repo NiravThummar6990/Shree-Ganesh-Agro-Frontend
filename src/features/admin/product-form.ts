@@ -5,6 +5,8 @@ import type { AdminProduct } from "./admin.types"
 export type ProductFormValues = {
   name: string
   subcategoryId: string
+  brandName: string
+  offerId: string
   price: string
   stock: string
   unit: string
@@ -31,6 +33,8 @@ export const IMAGE_RULES = {
 export const emptyProductForm: ProductFormValues = {
   name: "",
   subcategoryId: "",
+  brandName: "",
+  offerId: "",
   price: "",
   stock: "0",
   unit: "",
@@ -51,6 +55,8 @@ const toDateInput = (value: string | null): string =>
 export const toFormValues = (product: AdminProduct): ProductFormValues => ({
   name: product.Name,
   subcategoryId: product.Subcategory_id?._id ?? "",
+  brandName: product.Brand_id?.Name ?? "",
+  offerId: product.Offer_id?._id ?? "",
   price: String(product.Price ?? ""),
   stock: String(product.Stock ?? 0),
   unit: product.Unit,
@@ -180,6 +186,8 @@ export const buildProductFormData = (
 
   formData.append("Name", values.name.trim())
   formData.append("Subcategory_id", values.subcategoryId)
+  formData.append("BrandName", values.brandName.trim())
+  formData.append("Offer_id", values.offerId)
   formData.append("Price", values.price.trim())
   formData.append("Stock", values.stock.trim())
   formData.append("Unit", values.unit.trim())

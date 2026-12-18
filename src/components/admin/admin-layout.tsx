@@ -1,49 +1,117 @@
-import { NavLink, Outlet } from "react-router-dom"
+import { Fragment, Suspense } from "react"
+import { Link, Outlet, useLocation } from "react-router-dom"
+import { useQuery } from "@tanstack/react-query"
 
-import PageContent from "@/components/layout/PageContent"
+import { AdminSidebar } from "@/components/admin/admin-sidebar"
+import { BrandLoader } from "@/components/ui/page-loader"
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb"
+import { Separator } from "@/components/ui/separator"
+import {
+  SidebarInset,
+  SidebarProvider,
+  SidebarTrigger,
+} from "@/components/ui/sidebar"
+import { getCurrentUser } from "@/features/auth/auth.api"
 
-const tabs = [
-  { label: "Overview", to: "/admin", end: true },
-  { label: "Orders", to: "/admin/orders", end: false },
-  { label: "Products", to: "/admin/products", end: false },
-]
+const PAGE_LABELS: Record<string, string> = {
+  admin: "Dashboard",
+  orders: "Orders",
+  reports: "Sales Report",
+  products: "Products",
+  new: "Add New Product",
+  categories: "Categories & Subcategories",
+  offers: "Offers & Discounts",
+  customers: "Customers",
+  reviews: "Customer Reviews",
+  inquiries: "Customer Inquiries",
+  assistant: "AI Assistant",
+}
+
+const AdminLoader = () => (
+  <BrandLoader label="Loading admin workspace..." className="min-h-[50vh]" />
+)
 
 export default function AdminLayout() {
+  const location = useLocation()
+  const { data } = useQuery({
+    queryKey: ["currentUser"],
+    queryFn: getCurrentUser,
+    retry: false,
+  })
+
+  const segments = location.pathname.split("/").filter(Boolean)
+  const crumbs = segments.map((seg, idx) => {
+    const path = `/${segments.slice(0, idx + 1).join("/")}`
+    const label =
+      PAGE_LABELS[seg] ?? (/^[a-f\d]{24}$/i.test(seg) ? "Edit Product" : seg)
+    return { path, label }
+  })
+
+  const currentTitle = crumbs[crumbs.length - 1]?.label ?? "Dashboard"
+
   return (
-    <PageContent>
-      <section className="min-h-screen px-4 py-8 sm:px-6 lg:px-8">
-        <p className="font-['Inter'] text-xs font-semibold tracking-[0.2em] text-[#B5651D] uppercase">
-          Admin
-        </p>
+    <SidebarProvider>
+      <AdminSidebar user={data?.user} />
 
-        <h1 className="mt-1 mb-6 font-['Fraunces'] text-3xl font-bold text-[#163B22] sm:text-4xl">
-          Dashboard
-        </h1>
+      <SidebarInset className="min-h-screen min-w-0 overflow-x-clip bg-[#F3F7F2]">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-[#276132]/15 bg-white/95 px-3 backdrop-blur transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 sm:px-4">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <SidebarTrigger className="-ml-1 shrink-0 text-[#163B22] hover:bg-[#EAF7DD]" />
+            <Separator
+              orientation="vertical"
+              className="mr-1 shrink-0 data-[orientation=vertical]:h-4 sm:mr-2"
+            />
 
-        <nav
-          className="mb-8 flex gap-2 border-b border-[#276132]/15"
-          aria-label="Admin sections"
-        >
-          {tabs.map((tab) => (
-            <NavLink
-              key={tab.to}
-              to={tab.to}
-              end={tab.end}
-              className={({ isActive }) =>
-                `-mb-px border-b-2 px-4 py-2.5 font-['Inter'] text-sm font-semibold transition-colors ${
-                  isActive
-                    ? "border-[#D9A404] text-[#163B22]"
-                    : "border-transparent text-[#3A3229]/60 hover:text-[#163B22]"
-                }`
-              }
-            >
-              {tab.label}
-            </NavLink>
-          ))}
-        </nav>
+            <Breadcrumb className="min-w-0">
+              <BreadcrumbList className="flex-nowrap overflow-hidden">
+                {crumbs.map((crumb, index) => {
+                  const isLast = index === crumbs.length - 1
+                  return (
+                    <Fragment key={crumb.path}>
+                      {index > 0 && <BreadcrumbSeparator className="shrink-0" />}
+                      <BreadcrumbItem className="min-w-0">
+                        {isLast ? (
+                          <BreadcrumbPage className="truncate font-semibold text-[#163B22]">
+                            {crumb.label}
+                          </BreadcrumbPage>
+                        ) : (
+                          <BreadcrumbLink
+                            render={<Link to={crumb.path} />}
+                            className="shrink-0 text-[#3A3229]/70 hover:text-[#163B22]"
+                          >
+                            {crumb.label}
+                          </BreadcrumbLink>
+                        )}
+                      </BreadcrumbItem>
+                    </Fragment>
+                  )
+                })}
+              </BreadcrumbList>
+            </Breadcrumb>
+          </div>
 
-        <Outlet />
-      </section>
-    </PageContent>
+          <div className="ml-auto flex items-center gap-2">
+            <span className="hidden rounded-full bg-[#EAF7DD] px-3 py-1 text-xs font-semibold text-[#163B22] sm:inline-block">
+              {currentTitle}
+            </span>
+          </div>
+        </header>
+
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+          <div className="mx-auto max-w-7xl">
+            <Suspense fallback={<AdminLoader />}>
+              <Outlet />
+            </Suspense>
+          </div>
+        </main>
+      </SidebarInset>
+    </SidebarProvider>
   )
 }

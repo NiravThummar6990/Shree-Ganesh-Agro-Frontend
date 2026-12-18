@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge"
 import { statusStyles } from "@/features/orders/order-status"
 import type { OrderStatus } from "@/features/orders/order.types"
 
@@ -7,10 +8,11 @@ type OrderStatusBadgeProps = {
 
 export default function OrderStatusBadge({ status }: OrderStatusBadgeProps) {
   return (
-    <span
-      className={`rounded-full px-3 py-1 font-['Inter'] text-xs font-semibold whitespace-nowrap ${statusStyles[status]}`}
+    <Badge
+      variant="outline"
+      className={`rounded-full px-3 py-0.5 font-sans text-xs font-semibold whitespace-nowrap ${statusStyles[status]}`}
     >
       {status}
-    </span>
+    </Badge>
   )
 }

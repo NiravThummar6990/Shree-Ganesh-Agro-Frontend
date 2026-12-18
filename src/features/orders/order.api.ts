@@ -6,6 +6,7 @@ import type {
   OrderListParams,
   OrderListResponse,
   OrderResponse,
+  VerifyPaymentInput,
 } from "./order.types"
 
 // One key per checkout attempt. If the request is sent twice (double click,
@@ -18,10 +19,30 @@ export const createIdempotencyKey = (): string =>
 export const createOrder = async (
   input: CreateOrderInput,
   idempotencyKey: string
-): Promise<Order> => {
+): Promise<OrderResponse> => {
   const response = await api.post<OrderResponse>("/orders", input, {
     headers: { "Idempotency-Key": idempotencyKey },
   })
+
+  return response.data
+}
+
+export const verifyOrderPayment = async (
+  orderId: string,
+  payload: VerifyPaymentInput
+): Promise<Order> => {
+  const response = await api.post<OrderResponse>(
+    `/orders/${encodeURIComponent(orderId)}/verify-payment`,
+    payload
+  )
+
+  return response.data.data
+}
+
+export const failOrderPayment = async (orderId: string): Promise<Order> => {
+  const response = await api.post<OrderResponse>(
+    `/orders/${encodeURIComponent(orderId)}/fail-payment`
+  )
 
   return response.data.data
 }
@@ -53,6 +74,14 @@ export const getOrder = async (
 export const cancelOrder = async (id: string): Promise<Order> => {
   const response = await api.patch<OrderResponse>(
     `/orders/${encodeURIComponent(id)}/cancel`
+  )
+
+  return response.data.data
+}
+
+export const confirmOrderDelivery = async (id: string): Promise<Order> => {
+  const response = await api.post<OrderResponse>(
+    `/orders/${encodeURIComponent(id)}/confirm-delivery`
   )
 
   return response.data.data

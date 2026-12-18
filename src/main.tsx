@@ -3,20 +3,26 @@ import { createRoot } from "react-dom/client"
 import { BrowserRouter } from "react-router-dom"
 
 import "./index.css"
+import "./i18n"
 import App from "./App.tsx"
-import { ThemeProvider } from "@/components/theme-provider.tsx"
+import { ThemeProvider } from "@/components/theme-provider"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import { Toaster } from "@/components/ui/sonner"
 import QueryProvider from "@/providers/QueryProvider"
 import { CartProvider } from "./context/CartContext.tsx"
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryProvider>
-      <ThemeProvider>
-        <BrowserRouter>
-          <CartProvider>
-            <App />
-          </CartProvider>
-        </BrowserRouter>
+      <ThemeProvider defaultTheme="light">
+        <TooltipProvider>
+          <BrowserRouter>
+            <CartProvider>
+              <App />
+              <Toaster richColors position="top-right" />
+            </CartProvider>
+          </BrowserRouter>
+        </TooltipProvider>
       </ThemeProvider>
     </QueryProvider>
   </StrictMode>

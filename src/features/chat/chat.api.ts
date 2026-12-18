@@ -45,13 +45,20 @@ export const getChatById = async (chatId: string): Promise<ChatDetail> => {
   return response.data
 }
 
+export type ChatLanguage = "auto" | "en" | "gu" | "hi"
+
 export const sendChatMessage = async (
   question: string,
-  chatId?: string
+  chatId?: string,
+  language: ChatLanguage = "auto"
 ): Promise<SendChatResponse> => {
   const response = await api.post<SendChatResponse>(
     "/chat",
-    chatId ? { question, chatId } : { question },
+    {
+      question,
+      ...(chatId ? { chatId } : {}),
+      language,
+    },
     { timeout: 180000 }
   )
   return response.data

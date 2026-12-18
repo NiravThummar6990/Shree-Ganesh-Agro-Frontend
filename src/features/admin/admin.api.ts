@@ -2,6 +2,9 @@ import api from "@/lib/api"
 import type { OrderStatus } from "@/features/orders/order.types"
 
 import type {
+  AdminCategory,
+  AdminContactMessage,
+  AdminOffer,
   AdminOrder,
   AdminOrderListResponse,
   AdminOrderParams,
@@ -10,15 +13,19 @@ import type {
   AdminProductListResponse,
   AdminProductParams,
   AdminProductResponse,
+  AdminReviewParams,
+  AdminReviewsResponse,
   AdminStats,
   AdminStatsResponse,
+  AdminUser,
+  AdminUsersResponse,
   ProductQuickUpdate,
+  SalesReportData,
+  SalesReportParams,
   SubcategoryListResponse,
   SubcategoryOption,
 } from "./admin.types"
 
-// Saving a product can upload up to 5 photos, which is slower than the
-// default 15 second limit allows on a weak connection.
 const UPLOAD_TIMEOUT_MS = 60_000
 
 export const getAdminStats = async (
@@ -27,7 +34,17 @@ export const getAdminStats = async (
   const response = await api.get<AdminStatsResponse>("/orders/admin/stats", {
     signal,
   })
+  return response.data.data
+}
 
+export const getSalesReport = async (
+  params: SalesReportParams = {},
+  signal?: AbortSignal
+): Promise<SalesReportData> => {
+  const response = await api.get<{ success: boolean; data: SalesReportData }>(
+    "/orders/admin/sales-report",
+    { params, signal }
+  )
   return response.data.data
 }
 
@@ -39,23 +56,28 @@ export const getAdminOrders = async (
     params,
     signal,
   })
-
   return response.data
+}
+
+export type UpdateOrderStatusExtra = {
+  courierName?: string
+  trackingNumber?: string
+  deliveryOtp?: string
+  skipOtp?: boolean
 }
 
 export const updateOrderStatus = async (
   orderId: string,
-  status: OrderStatus
+  status: OrderStatus,
+  extra: UpdateOrderStatusExtra = {}
 ): Promise<AdminOrder> => {
   const response = await api.patch<AdminOrderResponse>(
     `/orders/${encodeURIComponent(orderId)}/status`,
-    { status }
+    { status, ...extra }
   )
-
   return response.data.data
 }
 
-// Active products that are out of stock or at/below their low stock limit
 export const getLowStockProducts = async (
   limit = 5,
   signal?: AbortSignal
@@ -64,7 +86,6 @@ export const getLowStockProducts = async (
     "/products/admin/all",
     { params: { lowStock: true, limit, sort: "name" }, signal }
   )
-
   return response.data
 }
 
@@ -76,11 +97,9 @@ export const getAdminProducts = async (
     "/products/admin/all",
     { params, signal }
   )
-
   return response.data
 }
 
-// Works for inactive products too (the public endpoint hides those)
 export const getAdminProduct = async (
   id: string,
   signal?: AbortSignal
@@ -89,7 +108,6 @@ export const getAdminProduct = async (
     `/products/admin/${encodeURIComponent(id)}`,
     { signal }
   )
-
   return response.data.data
 }
 
@@ -97,21 +115,17 @@ export const createProduct = async (
   formData: FormData
 ): Promise<AdminProduct> => {
   const response = await api.post<AdminProductResponse>("/products", formData, {
-    // Lets the browser add the multipart boundary
     headers: { "Content-Type": undefined },
     timeout: UPLOAD_TIMEOUT_MS,
   })
-
   return response.data.data
 }
 
-// FormData (edit form, may carry photos) or a small JSON object (quick edits)
 export const updateProduct = async (
   id: string,
   data: FormData | ProductQuickUpdate
 ): Promise<AdminProduct> => {
   const isForm = data instanceof FormData
-
   const response = await api.patch<AdminProductResponse>(
     `/products/${encodeURIComponent(id)}`,
     data,
@@ -119,7 +133,6 @@ export const updateProduct = async (
       ? { headers: { "Content-Type": undefined }, timeout: UPLOAD_TIMEOUT_MS }
       : undefined
   )
-
   return response.data.data
 }
 
@@ -127,12 +140,204 @@ export const deleteProduct = async (id: string): Promise<void> => {
   await api.delete(`/products/${encodeURIComponent(id)}`)
 }
 
+// Categories
+export const getAdminCategories = async (
+  signal?: AbortSignal
+): Promise<AdminCategory[]> => {
+  const response = await api.get<{ success: boolean; data: AdminCategory[] }>(
+    "/categories/admin/all",
+    { signal }
+  )
+  return response.data.data
+}
+
+export const createCategory = async (
+  data: FormData | { Name: string; Description?: string; isActive?: boolean }
+): Promise<AdminCategory> => {
+  const isForm = data instanceof FormData
+  const response = await api.post<{ success: boolean; data: AdminCategory }>(
+    "/categories",
+    data,
+    isForm
+      ? { headers: { "Content-Type": undefined }, timeout: UPLOAD_TIMEOUT_MS }
+      : undefined
+  )
+  return response.data.data
+}
+
+export const updateCategory = async (
+  id: string,
+  data: FormData | { Name?: string; Description?: string | null; isActive?: boolean }
+): Promise<AdminCategory> => {
+  const isForm = data instanceof FormData
+  const response = await api.patch<{ success: boolean; data: AdminCategory }>(
+    `/categories/${encodeURIComponent(id)}`,
+    data,
+    isForm
+      ? { headers: { "Content-Type": undefined }, timeout: UPLOAD_TIMEOUT_MS }
+      : undefined
+  )
+  return response.data.data
+}
+
+export const deleteCategory = async (id: string): Promise<void> => {
+  await api.delete(`/categories/${encodeURIComponent(id)}`)
+}
+
+// Subcategories
 export const getSubcategories = async (
   signal?: AbortSignal
 ): Promise<SubcategoryOption[]> => {
-  const response = await api.get<SubcategoryListResponse>("/subcategories", {
+  const response = await api.get<SubcategoryListResponse>(
+    "/subcategories/admin/all",
+    { signal }
+  )
+  return response.data.data
+}
+
+export const createSubcategory = async (data: {
+  Name: string
+  Category_id: string
+  Description?: string
+  isActive?: boolean
+}): Promise<SubcategoryOption> => {
+  const response = await api.post<{ success: boolean; data: SubcategoryOption }>(
+    "/subcategories",
+    data
+  )
+  return response.data.data
+}
+
+export const updateSubcategory = async (
+  id: string,
+  data: {
+    Name?: string
+    Category_id?: string
+    Description?: string | null
+    isActive?: boolean
+  }
+): Promise<SubcategoryOption> => {
+  const response = await api.patch<{
+    success: boolean
+    data: SubcategoryOption
+  }>(`/subcategories/${encodeURIComponent(id)}`, data)
+  return response.data.data
+}
+
+export const deleteSubcategory = async (id: string): Promise<void> => {
+  await api.delete(`/subcategories/${encodeURIComponent(id)}`)
+}
+
+// Offers
+export const getAdminOffers = async (
+  signal?: AbortSignal
+): Promise<AdminOffer[]> => {
+  const response = await api.get<{ success: boolean; data: AdminOffer[] }>(
+    "/offers/admin/all",
+    { signal }
+  )
+  return response.data.data
+}
+
+export const createOffer = async (data: {
+  Title: string
+  Description: string
+  discountPercentage: number
+  startDate: string
+  endDate: string
+  Product_id: string
+  isActive: boolean
+}): Promise<AdminOffer> => {
+  const response = await api.post<{ success: boolean; data: AdminOffer }>(
+    "/offers",
+    data
+  )
+  return response.data.data
+}
+
+export const updateOffer = async (
+  id: string,
+  data: Partial<{
+    Title: string
+    Description: string
+    discountPercentage: number
+    startDate: string
+    endDate: string
+    Product_id: string
+    isActive: boolean
+  }>
+): Promise<AdminOffer> => {
+  const response = await api.patch<{ success: boolean; data: AdminOffer }>(
+    `/offers/${encodeURIComponent(id)}`,
+    data
+  )
+  return response.data.data
+}
+
+export const deleteOffer = async (id: string): Promise<void> => {
+  await api.delete(`/offers/${encodeURIComponent(id)}`)
+}
+
+// Users / Customers
+export const getAdminUsers = async (
+  params: { page?: number; limit?: number; q?: string; blocked?: string } = {},
+  signal?: AbortSignal
+): Promise<AdminUsersResponse> => {
+  const response = await api.get<AdminUsersResponse>("/users/admin/all", {
+    params,
     signal,
   })
+  return response.data
+}
 
+export const updateAdminUserStatus = async (
+  id: string,
+  data: { isBlocked?: boolean; Role?: "User" | "Admin" }
+): Promise<AdminUser> => {
+  const response = await api.patch<{ success: boolean; data: AdminUser }>(
+    `/users/admin/${encodeURIComponent(id)}/status`,
+    data
+  )
   return response.data.data
+}
+
+// Contact Inquiries
+export const getAdminContactMessages = async (
+  signal?: AbortSignal
+): Promise<AdminContactMessage[]> => {
+  const response = await api.get<{
+    success: boolean
+    data: AdminContactMessage[]
+  }>("/contact/admin/all", { signal })
+  return response.data.data
+}
+
+export const updateContactMessageStatus = async (
+  id: string,
+  status: "New" | "Resolved"
+): Promise<AdminContactMessage> => {
+  const response = await api.patch<{
+    success: boolean
+    data: AdminContactMessage
+  }>(`/contact/admin/${encodeURIComponent(id)}`, { status })
+  return response.data.data
+}
+
+// Reviews moderation
+export const getAdminReviews = async (
+  params: AdminReviewParams = {},
+  signal?: AbortSignal
+): Promise<AdminReviewsResponse> => {
+  const response = await api.get<AdminReviewsResponse>("/reviews/admin/all", {
+    params,
+    signal,
+  })
+  return response.data
+}
+
+export const deleteAdminReview = async (reviewId: string) => {
+  const response = await api.delete<{ success: boolean; message: string }>(
+    `/reviews/${encodeURIComponent(reviewId)}`
+  )
+  return response.data
 }

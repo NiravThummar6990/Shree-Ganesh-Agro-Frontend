@@ -1,3 +1,5 @@
+import { motion } from "motion/react"
+
 import { GravityStarsBackground } from "@/components/animate-ui/components/backgrounds/gravity-stars"
 import { LoginForm } from "@/components/login-form"
 
@@ -9,9 +11,14 @@ export default function Login() {
 
       <GravityStarsBackground className="absolute inset-0 z-[1]" />
 
-      <div className="relative z-10 w-full max-w-sm md:max-w-4xl">
+      <motion.div
+        initial={{ opacity: 0, y: 20, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.4, ease: "easeOut" }}
+        className="relative z-10 w-full max-w-sm md:max-w-4xl"
+      >
         <LoginForm />
-      </div>
+      </motion.div>
     </div>
   )
 }

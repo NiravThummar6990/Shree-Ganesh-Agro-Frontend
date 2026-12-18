@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { Navigate, Outlet, useLocation } from "react-router-dom"
+import { BrandLoader } from "@/components/ui/page-loader"
 import { getCurrentUser } from "@/features/auth/auth.api"
-import { Loader2 } from "lucide-react"
 
 const ProtectedRoute = () => {
   const location = useLocation()
@@ -18,10 +18,10 @@ const ProtectedRoute = () => {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center gap-2">
-        <Loader2 className="h-5 w-5 animate-spin" />
-        <span>Checking login...</span>
-      </div>
+      <BrandLoader
+        label="Verifying your account..."
+        className="min-h-[55vh] bg-[#F3F7F2]"
+      />
     )
   }
 

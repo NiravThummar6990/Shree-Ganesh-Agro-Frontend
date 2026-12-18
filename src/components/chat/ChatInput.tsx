@@ -2,14 +2,19 @@ import { useState, type FormEvent, type KeyboardEvent } from "react"
 import { Send } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
-const MAX_LENGTH = 4000
+const MAX_LENGTH = 2000
 
 type ChatInputProps = {
   onSend: (message: string) => void
   disabled?: boolean
+  placeholder?: string
 }
 
-const ChatInput = ({ onSend, disabled = false }: ChatInputProps) => {
+const ChatInput = ({
+  onSend,
+  disabled = false,
+  placeholder = "Type your question… (Enter to send, Shift+Enter for new line)",
+}: ChatInputProps) => {
   const [value, setValue] = useState("")
 
   const trimmed = value.trim()
@@ -40,7 +45,7 @@ const ChatInput = ({ onSend, disabled = false }: ChatInputProps) => {
   return (
     <form
       onSubmit={handleSubmit}
-      className="border-t border-[#194023]/10 bg-white/80 p-3 backdrop-blur sm:p-4"
+      className="shrink-0 border-t border-[#194023]/10 bg-white/80 p-3 backdrop-blur sm:p-4"
     >
       <div className="flex gap-2 sm:gap-3">
         <label className="sr-only" htmlFor="chat-message">
@@ -54,7 +59,7 @@ const ChatInput = ({ onSend, disabled = false }: ChatInputProps) => {
           onKeyDown={handleKeyDown}
           disabled={disabled}
           maxLength={MAX_LENGTH}
-          placeholder="Type your question… (Enter to send, Shift+Enter for new line)"
+          placeholder={placeholder}
           className="min-h-[44px] flex-1 resize-none rounded-xl border border-[#194023]/15 bg-[#F3F7F2] px-3 py-2.5 font-['Inter'] text-sm text-[#163B22] placeholder:text-[#163B22]/45 focus:border-[#276132] focus:outline-none focus:ring-2 focus:ring-[#276132]/25 disabled:opacity-60 sm:text-[15px]"
         />
 

@@ -1,488 +1,605 @@
-import PageContent from "@/components/layout/PageContent"
-import { useEffect, useRef, useState, type FormEvent } from "react"
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
-  UserRound,
-  Mail,
-  Phone,
-  ShieldCheck,
-  CheckCircle2,
-  LogOut,
+  Bot,
   Camera,
+  CheckCircle2,
+  KeyRound,
+  LayoutDashboard,
+  Loader2,
+  LogIn,
+  LogOut,
+  Mail,
+  Package,
+  Phone,
+  Save,
+  ShieldCheck,
+  ShoppingBag,
+  ShoppingCart,
+  User,
 } from "lucide-react"
-import { useLogout } from "@/features/auth/useLogout"
-import { useQueryClient } from "@tanstack/react-query"
-import { updateUserAvatar } from "@/features/auth/auth.api"
-import ChangePasswordCard from "@/components/ChangePasswordCard"
+import { Link } from "react-router-dom"
+import { motion } from "motion/react"
+import { toast } from "sonner"
 
-type UserProfile = {
-  _id: string
-  fullName: string
-  Email: string
-  Phone: string
-  Avatar: {
-    url: string
-    public_id: string
-  }
-  Role: "User" | "Admin"
-  isVerified: boolean
+import ChangePasswordCard from "@/components/ChangePasswordCard"
+import PageContent from "@/components/layout/PageContent"
+import { FadeIn } from "@/components/ui/motion-primitives"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { ProfileSkeleton } from "@/components/ui/page-loader"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { useCart } from "@/context/cart-context"
+import {
+  getCurrentUser,
+  updateUserAvatar,
+  updateUserProfile,
+} from "@/features/auth/auth.api"
+import { useLogout } from "@/features/auth/useLogout"
+
+const getInitials = (name?: string) => {
+  if (!name) return "SG"
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .join("") || "SG"
+  )
 }
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8001/api/v1"
+const getErrorMessage = (error: unknown, fallback: string) => {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "response" in error &&
+    typeof (error as { response?: { data?: { message?: string } } }).response
+      ?.data?.message === "string"
+  ) {
+    return (error as { response: { data: { message: string } } }).response.data
+      .message
+  }
+  return error instanceof Error ? error.message : fallback
+}
 
 const Profile = () => {
-  const [user, setUser] = useState<UserProfile | null>(null)
-  const [fullName, setFullName] = useState("")
-  const [phone, setPhone] = useState("")
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
-  const [message, setMessage] = useState("")
-  const [error, setError] = useState("")
-  const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
-  const [avatarError, setAvatarError] = useState("")
-  const [avatarMessage, setAvatarMessage] = useState("")
-
-  const fileInputRef = useRef<HTMLInputElement>(null)
   const queryClient = useQueryClient()
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const { cartCount } = useCart()
   const logoutMutation = useLogout()
 
-  useEffect(() => {
-    const controller = new AbortController()
+  const userQuery = useQuery({
+    queryKey: ["currentUser"],
+    queryFn: getCurrentUser,
+    retry: false,
+  })
 
-    const loadProfile = async () => {
-      try {
-        const response = await fetch(`${API_URL}/users/me`, {
-          credentials: "include",
-          signal: controller.signal,
-          headers: { Accept: "application/json" },
-        })
+  const user = userQuery.data?.user
+  const isAdmin = user?.Role === "Admin"
 
-        const data = await response.json()
+  const [fullNameDraft, setFullNameDraft] = useState<string | null>(null)
+  const [phoneDraft, setPhoneDraft] = useState<string | null>(null)
 
-        if (!response.ok) {
-          throw new Error(data.message || "Unable to load profile.")
-        }
+  const fullName = fullNameDraft ?? user?.fullName ?? ""
+  const phone = phoneDraft ?? user?.Phone ?? ""
 
-        setUser(data.user)
-        setFullName(data.user.fullName)
-        setPhone(data.user.Phone)
-      } catch (err) {
-        if (err instanceof Error && err.name !== "AbortError") {
-          setError(err.message)
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false)
-        }
-      }
-    }
+  const hasProfileChanges =
+    Boolean(user) &&
+    (fullName.trim() !== (user?.fullName ?? "").trim() ||
+      phone.trim() !== (user?.Phone ?? "").trim())
 
-    void loadProfile()
+  const updateProfileMutation = useMutation({
+    mutationFn: updateUserProfile,
+    onSuccess: async () => {
+      setFullNameDraft(null)
+      setPhoneDraft(null)
+      await queryClient.invalidateQueries({ queryKey: ["currentUser"] })
+      toast.success("Your profile details are saved!")
+    },
+    onError: (error) => {
+      toast.error(
+        getErrorMessage(error, "Could not save your details. Please try again.")
+      )
+    },
+  })
 
-    return () => controller.abort()
-  }, [])
+  const updateAvatarMutation = useMutation({
+    mutationFn: updateUserAvatar,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["currentUser"] })
+      toast.success("Profile photo updated!")
+    },
+    onError: (error) => {
+      toast.error(
+        getErrorMessage(error, "Could not update photo. Please try another image.")
+      )
+    },
+  })
 
-  useEffect(() => {
-    return () => {
-      if (avatarPreview) {
-        URL.revokeObjectURL(avatarPreview)
-      }
-    }
-  }, [avatarPreview])
-
-  const handleAvatarChange = async (
-    event: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const file = event.target.files?.[0]
-
+  const handleAvatarChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ""
     if (!file) return
 
-    setAvatarError("")
-    setAvatarMessage("")
-
     if (!file.type.startsWith("image/")) {
-      setAvatarError("Please select a valid image.")
-      event.target.value = ""
+      toast.error("Please choose an image file (JPG or PNG).")
       return
     }
-
     if (file.size > 5 * 1024 * 1024) {
-      setAvatarError("Image size must be less than 5 MB.")
-      event.target.value = ""
+      toast.error("Image is too large. Please pick one under 5 MB.")
       return
     }
 
-    const previewUrl = URL.createObjectURL(file)
-    setAvatarPreview(previewUrl)
-
-    try {
-      const result = await updateUserAvatar(file)
-
-      setUser((currentUser) =>
-        currentUser
-          ? {
-              ...currentUser,
-              Avatar: result.Avatar ?? currentUser.Avatar,
-            }
-          : currentUser
-      )
-
-      setAvatarMessage("Profile photo updated successfully.")
-
-      await queryClient.invalidateQueries({
-        queryKey: ["currentUser"],
-      })
-    } catch (err) {
-      setAvatarPreview(null)
-      setAvatarError(
-        err instanceof Error ? err.message : "Unable to upload photo."
-      )
-    } finally {
-      event.target.value = ""
-    }
+    updateAvatarMutation.mutate(file)
   }
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    setMessage("")
-    setError("")
+  const handleProfileSubmit = (e: FormEvent) => {
+    e.preventDefault()
+    const trimmedName = fullName.trim()
+    const trimmedPhone = phone.trim()
 
-    if (fullName.trim().length < 2 || fullName.trim().length > 100) {
-      setError("Name must contain 2 to 100 characters.")
+    if (trimmedName.length < 2) {
+      toast.error("Please enter your full name (at least 2 letters).")
+      return
+    }
+    if (!/^[0-9+\-\s]{7,15}$/.test(trimmedPhone)) {
+      toast.error("Please enter a valid mobile number (7 to 15 digits).")
       return
     }
 
-    if (phone.trim().length < 7 || phone.trim().length > 20) {
-      setError("Please enter a valid phone number.")
-      return
-    }
+    updateProfileMutation.mutate({
+      fullName: trimmedName,
+      Phone: trimmedPhone,
+    })
+  }
 
-    setSaving(true)
+  if (userQuery.isLoading) {
+    return (
+      <PageContent className="px-4 py-6 sm:px-6 sm:py-8">
+        <ProfileSkeleton />
+      </PageContent>
+    )
+  }
 
-    try {
-      const response = await fetch(`${API_URL}/users/me`, {
-        method: "PATCH",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
+  if (!user) {
+    return (
+      <PageContent className="px-4 py-10 sm:px-6">
+        <Card className="mx-auto max-w-lg border-[#194023]/15 bg-white shadow-sm">
+          <CardContent className="flex flex-col items-center gap-4 px-6 py-12 text-center">
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#EAF7DD] text-[#163B22]">
+              <User className="h-8 w-8" aria-hidden />
+            </div>
+            <div className="space-y-1.5">
+              <h1 className="font-['Lora'] text-2xl font-bold text-[#163B22]">
+                My Account
+              </h1>
+              <p className="font-['Inter'] text-sm text-[#3A3229]/80">
+                Please log in to view your profile, update your phone number, or change your password.
+              </p>
+            </div>
+            <Button
+              render={<Link to="/login" />}
+              nativeButton={false}
+              size="lg"
+              className="gap-2 bg-[#163B22] px-6 font-['Inter'] text-white hover:bg-[#276132]"
+            >
+              <LogIn className="h-4 w-4" aria-hidden />
+              Log In to My Account
+            </Button>
+          </CardContent>
+        </Card>
+      </PageContent>
+    )
+  }
+
+  const quickActions = isAdmin
+    ? [
+        {
+          title: "Admin Panel",
+          description: "View daily orders, revenue, and store summary",
+          to: "/admin",
+          icon: LayoutDashboard,
+          badge: null as string | null,
+          accent: "bg-[#EAF7DD] text-[#163B22]",
         },
-        body: JSON.stringify({
-          fullName: fullName.trim(),
-          Phone: phone.trim(),
-        }),
-      })
-
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.message || "Profile update failed.")
-      }
-
-      setUser(data.user)
-      setFullName(data.user.fullName)
-      setPhone(data.user.Phone)
-      setMessage("Profile updated successfully.")
-
-      await queryClient.invalidateQueries({
-        queryKey: ["currentUser"],
-      })
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to update profile.")
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const avatarUrl = avatarPreview || user?.Avatar?.url || undefined
+        {
+          title: "Manage Products",
+          description: "Add new products, prices, and stock levels",
+          to: "/admin/products",
+          icon: Package,
+          badge: null as string | null,
+          accent: "bg-[#FAF3E4] text-[#B5651D]",
+        },
+        {
+          title: "AI Assistant",
+          description: "Ask questions in English, ગુજરાતી, or हिन्दी",
+          to: "/admin/assistant",
+          icon: Bot,
+          badge: "3 Languages",
+          accent: "bg-[#EAF7DD] text-[#276132]",
+        },
+      ]
+    : [
+        {
+          title: "My Orders",
+          description: "Track your deliveries and past purchases",
+          to: "/orders",
+          icon: ShoppingBag,
+          badge: null as string | null,
+          accent: "bg-[#EAF7DD] text-[#163B22]",
+        },
+        {
+          title: "My Cart",
+          description: "See items waiting in your shopping cart",
+          to: "/cart",
+          icon: ShoppingCart,
+          badge: cartCount > 0 ? `${cartCount} items` : null,
+          accent: "bg-[#FAF3E4] text-[#B5651D]",
+        },
+        {
+          title: "Ask AI Help",
+          description: "Farming & product advice in English, ગુજરાતી, हिन्दी",
+          to: "/chat",
+          icon: Bot,
+          badge: "3 Languages",
+          accent: "bg-[#EAF7DD] text-[#276132]",
+        },
+      ]
 
   return (
-    <PageContent>
-      <div className="bg-[#F3F7F2] px-4 py-8 sm:px-8">
-        <div className="mx-auto max-w-4xl">
-          <div className="mb-10 text-center">
-            <span className="mb-3 inline-block font-['Inter'] text-xs font-semibold tracking-[0.25em] text-[#B5651D] uppercase">
-              Your Account
-            </span>
+    <PageContent className="px-4 py-6 sm:px-6 sm:py-8">
+      <div className="mx-auto max-w-4xl space-y-6">
+        {/* Page Intro */}
+        <div className="space-y-1">
+          <h1 className="font-['Lora'] text-2xl font-bold text-[#163B22] sm:text-3xl">
+            My Profile &amp; Account
+          </h1>
+          <p className="font-['Inter'] text-sm text-[#3A3229]/80">
+            Update your photo, name, phone number, or password in one simple place.
+          </p>
+        </div>
 
-            <h1 className="mb-4 font-['Fraunces'] text-3xl font-semibold text-[#163B22] sm:text-4xl md:text-5xl">
-              My Profile
-            </h1>
-
-            <div className="mx-auto mb-5 flex items-center justify-center gap-2">
-              <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
-              <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
-              <span className="h-6 w-6 rounded-full border border-dashed border-[#276132]" />
-              <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
-              <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
-            </div>
-
-            <p className="mx-auto max-w-xl font-['Inter'] leading-relaxed text-[#3A3229]/80">
-              Manage your account information and keep your contact details up
-              to date with Shree Ganesh Agro.
-            </p>
-          </div>
-
-          {loading ? (
-            <div className="rounded bg-white p-10 text-center font-['Inter'] text-[#163B22] shadow-sm">
-              Loading your profile...
-            </div>
-          ) : !user ? (
-            <div className="rounded bg-white p-8 text-center shadow-sm">
-              <UserRound className="mx-auto mb-4 h-10 w-10 text-[#276132]" />
-
-              <h2 className="font-['Fraunces'] text-2xl text-[#163B22]">
-                Profile unavailable
-              </h2>
-
-              <p
-                role="alert"
-                className="mt-3 font-['Inter'] text-sm text-red-600"
-              >
-                {error || "Please log in to view your profile."}
-              </p>
-
-              <a
-                href="/login"
-                className="mt-5 inline-block rounded-full bg-[#D9A404] px-6 py-3 font-['Inter'] font-semibold text-[#163B22] hover:bg-[#276132] hover:text-white"
-              >
-                Go to Login
-              </a>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-8 lg:grid-cols-[0.85fr_1.15fr]">
-              {/* Account information card */}
-              <div className="flex flex-col justify-between rounded border border-dashed border-[#194023]/25 bg-white px-5 py-8 shadow-[0_4px_20px_rgba(22,59,34,0.08)]">
-                <div>
-                  {/* Profile photo and Change Photo button */}
-                  <div className="mb-6 flex flex-col items-start">
-                    <div className="relative">
-                      {avatarUrl ? (
-                        <img
-                          src={avatarUrl}
-                          alt={`${user.fullName}'s profile`}
-                          className="h-24 w-24 rounded-full border-4 border-[#276132]/20 object-cover shadow-md"
-                        />
-                      ) : (
-                        <div className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-[#276132]/20 bg-[#276132]/10 text-[#276132] shadow-md">
-                          <UserRound className="h-12 w-12" />
-                        </div>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="absolute right-0 bottom-0 flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-[#276132] text-white shadow transition hover:bg-[#194023]"
-                        aria-label="Change profile photo"
-                        title="Change Photo"
-                      >
-                        <Camera className="h-4 w-4" />
-                      </button>
-                    </div>
-
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*"
-                      onChange={handleAvatarChange}
-                      className="hidden"
-                    />
-
-                    <p className="mt-2 font-['Inter'] text-xs text-[#3A3229]/60">
-                      JPG, PNG or other image · Maximum 5 MB
-                    </p>
-
-                    {avatarError && (
-                      <p role="alert" className="mt-2 text-sm text-red-600">
-                        {avatarError}
-                      </p>
-                    )}
-
-                    {avatarMessage && (
-                      <p role="status" className="mt-2 text-sm text-green-700">
-                        {avatarMessage}
-                      </p>
-                    )}
-                  </div>
-
-                  <h2 className="font-['Fraunces'] text-2xl font-semibold break-words text-[#163B22]">
-                    {user.fullName}
-                  </h2>
-
-                  <p className="mt-2 font-['Inter'] text-sm text-[#3A3229]/70">
-                    Shree Ganesh Agro Customer
-                  </p>
-
-                  <div className="mt-7 space-y-6">
-                    <div className="flex items-start gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#276132]/10 text-[#276132]">
-                        <Mail className="h-5 w-5" />
-                      </span>
-
-                      <div className="min-w-0">
-                        <p className="font-['Inter'] text-xs font-semibold tracking-wide text-[#B5651D] uppercase">
-                          Email Address
-                        </p>
-                        <p className="mt-1 font-['Inter'] text-sm break-all text-[#3A3229]">
-                          {user.Email}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#276132]/10 text-[#276132]">
-                        <Phone className="h-5 w-5" />
-                      </span>
-
-                      <div className="min-w-0">
-                        <p className="font-['Inter'] text-xs font-semibold tracking-wide text-[#B5651D] uppercase">
-                          Phone Number
-                        </p>
-                        <p className="mt-1 font-['Inter'] text-sm text-[#3A3229]">
-                          {user.Phone}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#276132]/10 text-[#276132]">
-                        <ShieldCheck className="h-5 w-5" />
-                      </span>
-
-                      <div className="min-w-0">
-                        <p className="font-['Inter'] text-xs font-semibold tracking-wide text-[#B5651D] uppercase">
-                          Account Type
-                        </p>
-                        <p className="mt-1 font-['Inter'] text-sm text-[#3A3229]">
-                          {user.Role}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="mt-10 flex items-center gap-3 border-t border-dashed border-[#194023]/15 pt-6">
-                    <span className="flex h-12 w-12 shrink-0 rotate-[-6deg] items-center justify-center rounded-full border-2 border-dashed border-[#B5651D] font-['Fraunces'] text-xs font-semibold text-[#B5651D]">
-                      SGA
-                    </span>
-
-                    <p className="font-['Inter'] text-xs leading-relaxed text-[#3A3229]/60">
-                      Shree Ganesh Agro — bridging the farm and your table.
-                    </p>
-                  </div>
-
+        {/* Summary Card */}
+        <FadeIn delay={0.05}>
+          <Card className="overflow-hidden border-[#194023]/15 bg-white shadow-sm">
+          <div className="h-2 bg-gradient-to-r from-[#163B22] via-[#276132] to-[#D9A404]" />
+          <CardContent className="p-5 sm:p-6">
+            <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+                {/* Avatar + Camera Button */}
+                <div className="relative shrink-0">
+                  <Avatar className="h-24 w-24 border-2 border-[#194023]/20 shadow-xs">
+                    <AvatarImage src={user.Avatar?.url} alt={user.fullName} />
+                    <AvatarFallback className="bg-[#EAF7DD] font-['Lora'] text-2xl font-bold text-[#163B22]">
+                      {getInitials(user.fullName)}
+                    </AvatarFallback>
+                  </Avatar>
                   <button
                     type="button"
-                    onClick={() => logoutMutation.mutate()}
-                    disabled={logoutMutation.isPending}
-                    className="mt-6 flex w-full items-center justify-center gap-2 rounded-full border border-red-200 bg-white py-3 font-['Inter'] font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={updateAvatarMutation.isPending}
+                    aria-label="Change profile photo"
+                    className="absolute -right-1 -bottom-1 flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-[#163B22] text-white shadow transition hover:bg-[#276132] disabled:opacity-60"
                   >
-                    <LogOut className="h-5 w-5" />
-                    {logoutMutation.isPending ? "Logging out..." : "Logout"}
+                    {updateAvatarMutation.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                    ) : (
+                      <Camera className="h-4 w-4" aria-hidden />
+                    )}
                   </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleAvatarChange}
+                    className="hidden"
+                  />
+                </div>
+
+                {/* User Info */}
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-['Lora'] text-xl font-bold text-[#163B22] sm:text-2xl">
+                      {user.fullName}
+                    </h2>
+                    <Badge
+                      variant="outline"
+                      className="gap-1 border-[#276132]/25 bg-[#EAF7DD] font-['Inter'] text-xs font-medium text-[#163B22]"
+                    >
+                      <ShieldCheck className="h-3.5 w-3.5 text-[#276132]" aria-hidden />
+                      {isAdmin ? "Store Admin" : "Customer Account"}
+                    </Badge>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5 font-['Inter'] text-sm text-[#3A3229]/85 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Phone className="h-4 w-4 text-[#276132]" aria-hidden />
+                      {user.Phone || "No phone added"}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 break-all">
+                      <Mail className="h-4 w-4 text-[#276132]" aria-hidden />
+                      {user.Email}
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              {/* Edit profile form */}
-              <div className="rounded bg-white p-6 shadow-[0_4px_20px_rgba(22,59,34,0.08)] sm:p-8">
-                <div className="mb-7">
-                  <span className="font-['Inter'] text-xs font-semibold tracking-[0.2em] text-[#B5651D] uppercase">
-                    Personal Details
-                  </span>
-
-                  <h2 className="mt-2 font-['Fraunces'] text-2xl font-semibold text-[#163B22] sm:text-3xl">
-                    Edit Profile
-                  </h2>
-
-                  <p className="mt-2 font-['Inter'] text-sm leading-relaxed text-[#3A3229]/70">
-                    Update your name and phone number below.
-                  </p>
-                </div>
-
-                <form onSubmit={handleSubmit} className="space-y-5">
-                  <div>
-                    <label
-                      htmlFor="fullName"
-                      className="block font-['Inter'] text-sm font-semibold text-[#163B22]"
-                    >
-                      Full Name
-                    </label>
-
-                    <input
-                      id="fullName"
-                      name="fullName"
-                      type="text"
-                      autoComplete="name"
-                      minLength={2}
-                      maxLength={100}
-                      required
-                      value={fullName}
-                      onChange={(event) => setFullName(event.target.value)}
-                      className="mt-1 w-full rounded-lg border border-[#194023]/20 bg-[#FAF3E4]/40 px-3 py-2.5 font-['Inter'] text-[#3A3229] shadow-sm transition-colors outline-none focus:border-[#276132] focus:ring-2 focus:ring-[#276132]/30"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="phone"
-                      className="block font-['Inter'] text-sm font-semibold text-[#163B22]"
-                    >
-                      Phone Number
-                    </label>
-
-                    <input
-                      id="phone"
-                      name="phone"
-                      type="tel"
-                      autoComplete="tel"
-                      minLength={7}
-                      maxLength={20}
-                      required
-                      value={phone}
-                      onChange={(event) => setPhone(event.target.value)}
-                      className="mt-1 w-full rounded-lg border border-[#194023]/20 bg-[#FAF3E4]/40 px-3 py-2.5 font-['Inter'] text-[#3A3229] shadow-sm transition-colors outline-none focus:border-[#276132] focus:ring-2 focus:ring-[#276132]/30"
-                    />
-                  </div>
-
-                  <div className="rounded-lg border border-dashed border-[#194023]/20 bg-[#F3F7F2] p-4">
-                    <p className="font-['Inter'] text-xs leading-relaxed text-[#3A3229]/75">
-                      Your email address and account role cannot be changed from
-                      this form.
-                    </p>
-                  </div>
-
-                  {message && (
-                    <div
-                      role="status"
-                      className="flex items-center gap-2 rounded-lg bg-[#276132]/10 px-4 py-3 font-['Inter'] text-sm font-medium text-[#163B22]"
-                    >
-                      <CheckCircle2 className="h-5 w-5 shrink-0" />
-                      {message}
-                    </div>
+              {/* Big Easy Photo + Logout Buttons */}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  disabled={updateAvatarMutation.isPending}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="gap-2 border-[#194023]/25 bg-[#F3F7F2] font-['Inter'] text-[#163B22] hover:bg-[#EAF7DD]"
+                >
+                  {updateAvatarMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                  ) : (
+                    <Camera className="h-4 w-4" aria-hidden />
                   )}
+                  Change Photo
+                </Button>
 
-                  {error && (
-                    <p
-                      role="alert"
-                      className="rounded-lg bg-red-50 px-4 py-3 font-['Inter'] text-sm text-red-700"
-                    >
-                      {error}
-                    </p>
-                  )}
-
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="w-full rounded-full bg-[#D9A404] py-3 font-['Inter'] text-base font-semibold text-[#163B22] transition-colors duration-200 hover:bg-[#276132] hover:text-white focus:ring-2 focus:ring-[#194023] focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                <AlertDialog>
+                  <AlertDialogTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="lg"
+                        className="gap-2 border-[#C1440E]/30 bg-white font-['Inter'] text-[#C1440E] hover:bg-[#C1440E]/10"
+                      />
+                    }
                   >
-                    {saving ? "Saving Changes..." : "Save Changes"}
-                  </button>
-                </form>
-                <ChangePasswordCard />
+                    <LogOut className="h-4 w-4" aria-hidden />
+                    Log Out
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Log out of your account?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        You will be signed out of Shree Ganesh Agro on this device. You can log back in anytime with your email and password.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Stay Logged In</AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={() => logoutMutation.mutate()}
+                        className="bg-[#C1440E] text-white hover:bg-[#a6390b]"
+                      >
+                        Yes, Log Out
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </div>
             </div>
-          )}
+          </CardContent>
+        </Card>
+        </FadeIn>
+
+        {/* Big Clear Quick Action Cards */}
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+          {quickActions.map((item, idx) => {
+            const Icon = item.icon
+            return (
+              <motion.div
+                key={item.to}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: 0.08 + idx * 0.06 }}
+                whileHover={{ y: -3 }}
+              >
+                <Link
+                  to={item.to}
+                  className="group flex h-full items-start gap-3.5 rounded-2xl border border-[#194023]/15 bg-white p-4 shadow-xs transition-shadow hover:border-[#276132]/40 hover:shadow-md"
+                >
+                <div
+                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${item.accent}`}
+                >
+                  <Icon className="h-6 w-6" aria-hidden />
+                </div>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-['Inter'] text-base font-semibold text-[#163B22] group-hover:text-[#276132]">
+                      {item.title}
+                    </span>
+                    {item.badge && (
+                      <Badge
+                        variant="secondary"
+                        className="bg-[#FAF3E4] px-2 py-0.5 font-['Inter'] text-[11px] font-medium text-[#B5651D]"
+                      >
+                        {item.badge}
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="font-['Inter'] text-xs leading-relaxed text-[#3A3229]/75">
+                    {item.description}
+                  </p>
+                </div>
+              </Link>
+              </motion.div>
+            )
+          })}
         </div>
+
+        {/* Simple 2-Tab Edit Section */}
+        <Tabs defaultValue="details" className="space-y-4">
+          <TabsList className="grid h-auto w-full grid-cols-2 rounded-xl border border-[#194023]/15 bg-white p-1.5 sm:w-fit">
+            <TabsTrigger
+              value="details"
+              className="gap-2 rounded-lg px-4 py-2.5 font-['Inter'] text-sm font-medium data-[active]:bg-[#163B22] data-[active]:text-white"
+            >
+              <User className="h-4 w-4" aria-hidden />
+              Edit My Details
+            </TabsTrigger>
+            <TabsTrigger
+              value="password"
+              className="gap-2 rounded-lg px-4 py-2.5 font-['Inter'] text-sm font-medium data-[active]:bg-[#163B22] data-[active]:text-white"
+            >
+              <KeyRound className="h-4 w-4" aria-hidden />
+              Change Password
+            </TabsTrigger>
+          </TabsList>
+
+          {/* Tab 1: Personal Details */}
+          <TabsContent value="details">
+            <Card className="border-[#194023]/15 bg-white shadow-sm">
+              <CardHeader>
+                <CardTitle className="font-['Lora'] text-xl text-[#163B22]">
+                  Personal Details
+                </CardTitle>
+                <CardDescription className="font-['Inter'] text-sm text-[#3A3229]/75">
+                  Keep your name and phone number up to date so deliveries reach you easily.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleProfileSubmit} className="space-y-5">
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label
+                        htmlFor="profile-full-name"
+                        className="flex items-center gap-1.5 font-['Inter'] text-sm font-semibold text-[#163B22]"
+                      >
+                        <User className="h-4 w-4 text-[#276132]" aria-hidden />
+                        Your Full Name
+                      </Label>
+                      <Input
+                        id="profile-full-name"
+                        type="text"
+                        value={fullName}
+                        onChange={(e) => setFullNameDraft(e.target.value)}
+                        placeholder="Enter your full name"
+                        className="h-11 border-[#194023]/20 bg-[#F3F7F2]/60 font-['Inter'] text-base"
+                        required
+                      />
+                      <p className="font-['Inter'] text-xs text-[#3A3229]/70">
+                        This name is printed on your order bills.
+                      </p>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label
+                        htmlFor="profile-phone"
+                        className="flex items-center gap-1.5 font-['Inter'] text-sm font-semibold text-[#163B22]"
+                      >
+                        <Phone className="h-4 w-4 text-[#276132]" aria-hidden />
+                        Mobile Phone Number
+                      </Label>
+                      <Input
+                        id="profile-phone"
+                        type="tel"
+                        value={phone}
+                        onChange={(e) => setPhoneDraft(e.target.value)}
+                        placeholder="e.g. 9876543210"
+                        className="h-11 border-[#194023]/20 bg-[#F3F7F2]/60 font-['Inter'] text-base"
+                        required
+                      />
+                      <p className="font-['Inter'] text-xs text-[#3A3229]/70">
+                        Delivery staff will call this number if needed.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label
+                      htmlFor="profile-email"
+                      className="flex items-center gap-1.5 font-['Inter'] text-sm font-semibold text-[#163B22]"
+                    >
+                      <Mail className="h-4 w-4 text-[#276132]" aria-hidden />
+                      Login Email Address
+                    </Label>
+                    <Input
+                      id="profile-email"
+                      type="email"
+                      value={user.Email}
+                      disabled
+                      className="h-11 border-[#194023]/15 bg-[#F3F7F2] font-['Inter'] text-sm text-[#3A3229]/75"
+                    />
+                    <p className="font-['Inter'] text-xs text-[#3A3229]/70">
+                      Your login email is fixed for account security.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#194023]/10 pt-4">
+                    <div className="flex items-center gap-2 font-['Inter'] text-xs text-[#3A3229]/75">
+                      <CheckCircle2 className="h-4 w-4 text-[#276132]" aria-hidden />
+                      {hasProfileChanges
+                        ? "You have unsaved changes."
+                        : "All your details are saved."}
+                    </div>
+
+                    <div className="flex items-center gap-2.5">
+                      {hasProfileChanges && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="lg"
+                          onClick={() => {
+                            setFullNameDraft(null)
+                            setPhoneDraft(null)
+                          }}
+                          className="border-[#194023]/20 font-['Inter']"
+                        >
+                          Cancel
+                        </Button>
+                      )}
+                      <Button
+                        type="submit"
+                        size="lg"
+                        disabled={
+                          !hasProfileChanges || updateProfileMutation.isPending
+                        }
+                        className="gap-2 bg-[#163B22] px-6 font-['Inter'] text-white hover:bg-[#276132]"
+                      >
+                        {updateProfileMutation.isPending ? (
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                        ) : (
+                          <Save className="h-4 w-4" aria-hidden />
+                        )}
+                        Save My Details
+                      </Button>
+                    </div>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Tab 2: Change Password */}
+          <TabsContent value="password">
+            <div className="space-y-3">
+              <div className="rounded-xl border border-[#D9A404]/30 bg-[#FAF3E4] px-4 py-3 font-['Inter'] text-xs text-[#3A3229]">
+                <strong>Tip:</strong> Choose a new password that is at least 6 characters long and easy for you to remember.
+              </div>
+              <ChangePasswordCard />
+            </div>
+          </TabsContent>
+        </Tabs>
       </div>
     </PageContent>
   )

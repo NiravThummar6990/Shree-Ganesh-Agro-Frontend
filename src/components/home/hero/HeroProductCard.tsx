@@ -14,10 +14,10 @@ interface HeroProductCardProps {
 }
 
 const badgeStyles: Record<BadgeColor, string> = {
-  yellow: "bg-yellow-400 text-[#276132]",
-  green: "bg-green-200 text-[#194023]",
-  red: "bg-red-400 text-white",
-  blue: "bg-blue-200 text-[#194023]",
+  yellow: "bg-[#D9A404] text-[#163B22]",
+  green: "bg-[#EAF7DD] text-[#163B22]",
+  red: "bg-[#C1440E] text-white",
+  blue: "bg-[#FAF3E4] text-[#B5651D]",
 }
 
 const HeroProductCard: React.FC<HeroProductCardProps> = ({
@@ -49,17 +49,19 @@ const HeroProductCard: React.FC<HeroProductCardProps> = ({
         )}
       </div>
 
-      <div className="flex w-full flex-col items-center px-2.5 py-2 text-center sm:px-3 sm:py-2.5">
-        <h3 className="mb-1 line-clamp-1 text-xs font-bold text-[#194023] sm:text-sm">
-          {name}
-        </h3>
-        <p className="mb-2 line-clamp-2 text-[10px] leading-snug text-gray-500 sm:text-xs">
-          {description}
-        </p>
+      <div className="flex w-full flex-1 flex-col items-center justify-between px-2.5 py-2 text-center sm:px-3 sm:py-2.5">
+        <div>
+          <h3 className="mb-1 line-clamp-1 font-heading text-xs font-bold text-[#163B22] sm:text-sm">
+            {name}
+          </h3>
+          <p className="mb-2 line-clamp-2 text-[10px] leading-snug text-[#3A3229]/70 sm:text-xs">
+            {description}
+          </p>
+        </div>
         <button
           type="button"
           onClick={onButtonClick}
-          className="w-full rounded-full bg-[#276132] px-3 py-1.5 text-[10px] font-semibold text-white shadow transition-all duration-200 hover:bg-[#194023] sm:text-xs"
+          className="w-full rounded-full bg-[#276132] px-3 py-1.5 text-[10px] font-semibold text-white shadow transition-all duration-200 hover:bg-[#163B22] sm:text-xs"
         >
           {buttonLabel}
         </button>

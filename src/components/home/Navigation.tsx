@@ -1,10 +1,21 @@
 import { useState } from "react"
 import type { FC, FormEvent, KeyboardEvent } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
-import { Menu, X, Search, ShoppingCart } from "lucide-react"
+import {
+  Bot,
+  LayoutDashboard,
+  Loader2,
+  LogOut,
+  Menu,
+  Package,
+  Search,
+  ShoppingCart,
+  UserRound,
+} from "lucide-react"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import {
   Command,
   CommandEmpty,
@@ -12,10 +23,25 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command"
-
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet"
+import { useCart } from "@/context/cart-context"
 import { useLogout } from "@/features/auth/useLogout"
 import { useProductSearch } from "@/features/products/use-products"
-import { useCart } from "@/context/cart-context"
 
 const navItems = [
   { name: "Home", link: "/" },
@@ -29,6 +55,7 @@ interface NavigationProps {
   user?: {
     name?: string
     fullName?: string
+    Email?: string
     avatar?: string
     Role?: string
     Avatar?: {
@@ -48,44 +75,45 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
   const navigate = useNavigate()
   const location = useLocation()
   const logoutMutation = useLogout()
-
-  // Get live cart count from CartContext
   const { cartCount } = useCart()
 
   const isActive = (link: string) => location.pathname === link
+  const isAdmin = isLoggedIn && user?.Role === "Admin"
+  const visibleNavItems = isAdmin
+    ? navItems.filter((item) => item.link === "/" || item.link === "/products")
+    : navItems
 
-  const displayName = user?.name || user?.fullName || "User"
+  const displayName = user?.name || user?.fullName || "Customer"
   const avatarUrl = user?.avatar || user?.Avatar?.url || undefined
   const userInitial = displayName.trim().charAt(0).toUpperCase() || "U"
 
-  // Live product search (debounced, answered by the API)
   const { products: suggestions, isSearching } = useProductSearch(searchQuery)
 
-  // Open the selected product details
   const handleProductSelect = (productSlug: string) => {
     setSearchQuery("")
     setSelectedIndex(0)
     setIsSuggestionsOpen(false)
     setIsSearchOpen(false)
     setIsMenuOpen(false)
-
     navigate(`/products/${productSlug}`)
   }
 
-  // Search button opens the products page
   const handleSearchSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-
+    const trimmed = searchQuery.trim()
     setSearchQuery("")
     setSelectedIndex(0)
     setIsSuggestionsOpen(false)
     setIsSearchOpen(false)
     setIsMenuOpen(false)
 
-    navigate("/products")
+    navigate(
+      trimmed
+        ? `/products?search=${encodeURIComponent(trimmed)}`
+        : "/products"
+    )
   }
 
-  // Keyboard navigation for search suggestions
   const handleSearchKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Escape") {
       setIsSuggestionsOpen(false)
@@ -97,26 +125,18 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
     if (e.key === "ArrowDown") {
       e.preventDefault()
       setIsSuggestionsOpen(true)
-
-      setSelectedIndex((previous) =>
-        previous >= suggestions.length - 1 ? 0 : previous + 1
-      )
+      setSelectedIndex((prev) => (prev >= suggestions.length - 1 ? 0 : prev + 1))
     }
 
     if (e.key === "ArrowUp") {
       e.preventDefault()
       setIsSuggestionsOpen(true)
-
-      setSelectedIndex((previous) =>
-        previous <= 0 ? suggestions.length - 1 : previous - 1
-      )
+      setSelectedIndex((prev) => (prev <= 0 ? suggestions.length - 1 : prev - 1))
     }
 
     if (e.key === "Enter" && isSuggestionsOpen) {
       e.preventDefault()
-
       const selectedProduct = suggestions[selectedIndex]
-
       if (selectedProduct) {
         handleProductSelect(selectedProduct.slug)
       }
@@ -127,10 +147,6 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
     setSearchQuery(value)
     setSelectedIndex(0)
     setIsSuggestionsOpen(value.trim().length > 0)
-  }
-
-  const closeMobileMenu = () => {
-    setIsMenuOpen(false)
   }
 
   const handleLogout = () => {
@@ -144,16 +160,32 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
     })
   }
 
-  // Search suggestions dropdown
   const renderSuggestions = () => (
-    <Command shouldFilter={false} className="bg-white text-gray-900">
+    <Command shouldFilter={false} className="bg-white text-[#163B22]">
       <CommandList className="max-h-72">
-        {suggestions.length === 0 ? (
-          <CommandEmpty className="py-4 text-sm text-gray-500">
-            {isSearching ? "Searching..." : "No matching products found."}
+        {isSearching && suggestions.length === 0 ? (
+          <div className="flex items-center justify-center gap-2 py-6 text-sm font-medium text-[#276132]">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            <span>Searching products...</span>
+          </div>
+        ) : suggestions.length === 0 ? (
+          <CommandEmpty className="py-4 text-sm text-[#3A3229]/60">
+            No matching products found.
           </CommandEmpty>
         ) : (
-          <CommandGroup heading="Products">
+          <CommandGroup
+            heading={
+              <div className="flex items-center justify-between">
+                <span>Products</span>
+                {isSearching && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#276132]">
+                    <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+                    Updating...
+                  </span>
+                )}
+              </div>
+            }
+          >
             {suggestions.map((product, index) => (
               <CommandItem
                 key={product.id}
@@ -161,24 +193,28 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
                 onMouseEnter={() => setSelectedIndex(index)}
                 onSelect={() => handleProductSelect(product.slug)}
                 className={`cursor-pointer gap-3 p-3 ${
-                  selectedIndex === index ? "bg-green-100 text-green-900" : ""
+                  selectedIndex === index ? "bg-[#EAF7DD] text-[#163B22]" : ""
                 }`}
               >
                 <img
                   src={product.image}
                   alt={product.name}
-                  className="h-12 w-12 shrink-0 rounded-md border object-cover"
+                  className="h-12 w-12 shrink-0 rounded-md border border-[#276132]/15 object-cover"
                 />
 
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{product.name}</p>
+                  <p className="truncate font-medium text-[#163B22]">
+                    {product.name}
+                  </p>
 
-                  <p className="text-xs text-gray-500">
-                    {product.category} · {product.unit}
+                  <p className="truncate text-xs text-[#3A3229]/60">
+                    {[product.brand, product.category, product.unit]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </p>
                 </div>
 
-                <span className="shrink-0 text-sm font-semibold">
+                <span className="shrink-0 font-mono text-sm font-semibold text-[#276132]">
                   ₹{product.price.toLocaleString("en-IN")}
                 </span>
               </CommandItem>
@@ -196,7 +232,7 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
         to="/"
         className="shrink-0"
         aria-label="Shree Ganesh Agro Home"
-        onClick={closeMobileMenu}
+        onClick={() => setIsMenuOpen(false)}
       >
         <img
           src="/image/logo.webp"
@@ -208,10 +244,10 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
       {/* Desktop Navigation */}
       <nav className="hidden lg:block" aria-label="Main navigation">
         <ul className="flex items-center gap-5 text-[15px] font-medium text-white xl:gap-8">
-          {navItems.map((item) => (
-            <li key={item.link} className="flex items-center gap-3">
+          {visibleNavItems.map((item) => (
+            <li key={item.link} className="flex items-center gap-2.5">
               {isActive(item.link) && (
-                <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#D9A404]" />
               )}
 
               <Link
@@ -228,9 +264,9 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
           ))}
 
           {isLoggedIn && (
-            <li className="flex items-center gap-3">
+            <li className="flex items-center gap-2.5">
               {isActive("/chat") && (
-                <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#D9A404]" />
               )}
 
               <Link
@@ -246,10 +282,10 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
             </li>
           )}
 
-          {isLoggedIn && (
-            <li className="flex items-center gap-3">
+          {isLoggedIn && !isAdmin && (
+            <li className="flex items-center gap-2.5">
               {isActive("/orders") && (
-                <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#D9A404]" />
               )}
 
               <Link
@@ -265,21 +301,13 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
             </li>
           )}
 
-          {isLoggedIn && user?.Role === "Admin" && (
-            <li className="flex items-center gap-3">
-              {location.pathname.startsWith("/admin") && (
-                <span className="h-1.5 w-1.5 rounded-full bg-white" />
-              )}
-
+          {isAdmin && (
+            <li className="flex items-center gap-2.5">
               <Link
                 to="/admin"
-                className={`whitespace-nowrap transition-colors hover:text-[#D6F2C2] ${
-                  location.pathname.startsWith("/admin")
-                    ? "font-semibold text-white"
-                    : "text-white/80"
-                }`}
+                className="rounded-full bg-[#D9A404] px-3 py-1 text-xs font-bold whitespace-nowrap text-[#163B22] transition-colors hover:bg-white"
               >
-                Admin
+                Admin Panel
               </Link>
             </li>
           )}
@@ -287,12 +315,12 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
       </nav>
 
       {/* Desktop Search Bar */}
-      <div className="relative hidden min-w-0 flex-1 lg:block lg:max-w-[280px] xl:max-w-[320px]">
+      <div className="relative hidden min-w-0 flex-1 lg:block lg:max-w-[270px] xl:max-w-[320px]">
         <form
           onSubmit={handleSearchSubmit}
           className="flex items-center gap-2 rounded-full border border-white/20 bg-white px-3 py-2 shadow-sm"
         >
-          <Search className="h-4 w-4 shrink-0 text-gray-500" />
+          <Search className="h-4 w-4 shrink-0 text-[#3A3229]/55" />
 
           <input
             type="search"
@@ -302,23 +330,25 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
             onFocus={() => {
               if (searchQuery.trim()) setIsSuggestionsOpen(true)
             }}
-            placeholder="Search products..."
+            onBlur={() => {
+              setTimeout(() => setIsSuggestionsOpen(false), 180)
+            }}
+            placeholder="Search seeds, grains, fertilizers..."
             aria-label="Search products"
             autoComplete="off"
-            className="w-full min-w-0 bg-transparent text-sm text-gray-900 outline-none placeholder:text-gray-500"
+            className="w-full min-w-0 bg-transparent text-sm text-[#163B22] outline-none placeholder:text-[#3A3229]/50"
           />
 
-          <button
-            type="submit"
-            aria-label="Search all products"
-            className="shrink-0 text-[#194023] transition hover:text-green-700"
-          >
-            <Search className="h-5 w-5" />
-          </button>
+          {isSearching && (
+            <Loader2
+              className="h-4 w-4 shrink-0 animate-spin text-[#276132]"
+              aria-label="Searching"
+            />
+          )}
         </form>
 
         {isSuggestionsOpen && searchQuery.trim() && (
-          <div className="absolute top-full right-0 left-0 z-50 mt-2 overflow-hidden rounded-xl border bg-white shadow-xl">
+          <div className="absolute top-full right-0 left-0 z-50 mt-2 overflow-hidden rounded-xl border border-[#276132]/15 bg-white shadow-xl">
             {renderSuggestions()}
           </div>
         )}
@@ -330,8 +360,7 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
         <button
           type="button"
           onClick={() => {
-            setIsSearchOpen((previous) => !previous)
-            setIsMenuOpen(false)
+            setIsSearchOpen((prev) => !prev)
             setIsSuggestionsOpen(false)
           }}
           aria-label="Toggle search"
@@ -341,38 +370,96 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
           <Search className="h-5 w-5" />
         </button>
 
-        {/* Cart with live item count */}
-        <Link
-          to="/cart"
-          aria-label={`Shopping cart with ${cartCount} items`}
-          title={`Cart (${cartCount})`}
-          className="relative rounded-full p-2 text-white transition hover:bg-green-300/20"
-        >
-          <ShoppingCart className="h-5 w-5 sm:h-[22px] sm:w-[22px]" />
-
-          {cartCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
-              {cartCount > 99 ? "99+" : cartCount}
-            </span>
-          )}
-        </Link>
-
-        {/* Desktop Avatar or Login/Register */}
-        {isLoggedIn ? (
+        {/* Cart with live item count (hidden for Admin) */}
+        {!isAdmin && (
           <Link
-            to="/profile"
-            aria-label="My Profile"
-            title="My Profile"
-            className="hidden rounded-full transition hover:bg-white/10 lg:block"
+            to="/cart"
+            aria-label={`Shopping cart with ${cartCount} items`}
+            title={`Cart (${cartCount})`}
+            className="relative rounded-full p-2 text-white transition hover:bg-white/10"
           >
-            <Avatar className="h-8 w-8 ring-2 ring-white/30 xl:h-9 xl:w-9">
-              <AvatarImage src={avatarUrl} alt={displayName} />
+            <ShoppingCart className="h-5 w-5 sm:h-[22px] sm:w-[22px]" />
 
-              <AvatarFallback className="bg-[#EAF7DD] text-sm font-bold text-[#103C1F]">
-                {userInitial}
-              </AvatarFallback>
-            </Avatar>
+            {cartCount > 0 && (
+              <Badge className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#D9A404] px-1 text-[10px] font-bold text-[#163B22]">
+                {cartCount > 99 ? "99+" : cartCount}
+              </Badge>
+            )}
           </Link>
+        )}
+
+        {/* Desktop User Dropdown or Login/Register */}
+        {isLoggedIn ? (
+          <div className="hidden lg:block">
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <button
+                    type="button"
+                    aria-label="Open account menu"
+                    className="rounded-full transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#D9A404] focus-visible:outline-none"
+                  />
+                }
+              >
+                <Avatar className="h-8 w-8 ring-2 ring-white/30 xl:h-9 xl:w-9">
+                  <AvatarImage src={avatarUrl} alt={displayName} />
+                  <AvatarFallback className="bg-[#EAF7DD] text-sm font-bold text-[#103C1F]">
+                    {userInitial}
+                  </AvatarFallback>
+                </Avatar>
+              </DropdownMenuTrigger>
+
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel className="font-normal">
+                    <div className="flex flex-col space-y-0.5">
+                      <p className="truncate text-sm font-semibold text-[#163B22]">
+                        {displayName}
+                      </p>
+                      {user?.Email && (
+                        <p className="truncate text-xs text-[#3A3229]/60">
+                          {user.Email}
+                        </p>
+                      )}
+                    </div>
+                  </DropdownMenuLabel>
+                </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => navigate("/profile")}>
+                  <UserRound className="mr-2 h-4 w-4 text-[#276132]" />
+                  My Profile
+                </DropdownMenuItem>
+                {!isAdmin && (
+                  <DropdownMenuItem onClick={() => navigate("/orders")}>
+                    <Package className="mr-2 h-4 w-4 text-[#276132]" />
+                    My Orders
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem onClick={() => navigate("/chat")}>
+                  <Bot className="mr-2 h-4 w-4 text-[#276132]" />
+                  AI Assistant
+                </DropdownMenuItem>
+                {isAdmin && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => navigate("/admin")}>
+                      <LayoutDashboard className="mr-2 h-4 w-4 text-[#B5651D]" />
+                      Admin Dashboard
+                    </DropdownMenuItem>
+                  </>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={handleLogout}
+                  disabled={logoutMutation.isPending}
+                  className="text-[#C1440E] focus:text-[#C1440E]"
+                >
+                  <LogOut className="mr-2 h-4 w-4" />
+                  {logoutMutation.isPending ? "Logging out..." : "Logout"}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         ) : (
           <div className="hidden items-center gap-2 lg:flex">
             <Link
@@ -384,31 +471,162 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
 
             <Link
               to="/register"
-              className="rounded-full bg-[#EAF7DD] px-4 py-2 text-sm font-semibold text-[#103C1F] transition hover:bg-white xl:px-5"
+              className="rounded-full bg-[#D9A404] px-4 py-2 text-sm font-semibold text-[#163B22] transition hover:bg-white xl:px-5"
             >
               Register
             </Link>
           </div>
         )}
 
-        {/* Mobile Menu Toggle */}
-        <button
-          type="button"
-          onClick={() => {
-            setIsMenuOpen((previous) => !previous)
-            setIsSearchOpen(false)
-            setIsSuggestionsOpen(false)
-          }}
-          aria-label={isMenuOpen ? "Close menu" : "Open menu"}
-          aria-expanded={isMenuOpen}
-          className="rounded-full p-2 text-white transition hover:bg-white/10 lg:hidden"
-        >
-          {isMenuOpen ? (
-            <X className="h-6 w-6" />
-          ) : (
+        {/* Mobile Menu Sheet */}
+        <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
+          <SheetTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Open menu"
+                className="rounded-full text-white hover:bg-white/10 hover:text-white lg:hidden"
+              />
+            }
+          >
             <Menu className="h-6 w-6" />
-          )}
-        </button>
+          </SheetTrigger>
+
+          <SheetContent
+            side="right"
+            className="w-72 border-l border-white/10 bg-[#163B22] text-white"
+          >
+            <SheetHeader className="border-b border-white/10 pb-4 text-left">
+              <SheetTitle className="font-heading text-lg font-bold text-white">
+                Shree Ganesh Agro
+              </SheetTitle>
+            </SheetHeader>
+
+            <div className="flex flex-1 flex-col justify-between overflow-y-auto px-4 py-5">
+              <div>
+                {isLoggedIn && (
+                  <Link
+                    to="/profile"
+                    onClick={() => setIsMenuOpen(false)}
+                    className="mb-5 flex items-center gap-3 rounded-xl bg-white/5 p-3 transition hover:bg-white/10"
+                  >
+                    <Avatar className="h-10 w-10 ring-2 ring-white/30">
+                      <AvatarImage src={avatarUrl} alt={displayName} />
+                      <AvatarFallback className="bg-[#EAF7DD] font-bold text-[#103C1F]">
+                        {userInitial}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-white">
+                        {displayName}
+                      </p>
+                      <p className="text-xs text-[#D6F2C2]">View Profile</p>
+                    </div>
+                  </Link>
+                )}
+
+                <ul className="flex flex-col gap-2 text-[15px] font-medium">
+                  {visibleNavItems.map((item) => (
+                    <li key={item.link}>
+                      <Link
+                        to={item.link}
+                        onClick={() => setIsMenuOpen(false)}
+                        className={`flex items-center gap-2 rounded-lg px-3 py-2.5 transition-colors ${
+                          isActive(item.link)
+                            ? "bg-[#276132] font-semibold text-white"
+                            : "text-white/80 hover:bg-white/10 hover:text-white"
+                        }`}
+                      >
+                        {item.name}
+                      </Link>
+                    </li>
+                  ))}
+
+                  {isLoggedIn && (
+                    <>
+                      <li>
+                        <Link
+                          to="/chat"
+                          onClick={() => setIsMenuOpen(false)}
+                          className={`flex items-center gap-2 rounded-lg px-3 py-2.5 transition-colors ${
+                            isActive("/chat")
+                              ? "bg-[#276132] font-semibold text-white"
+                              : "text-white/80 hover:bg-white/10 hover:text-white"
+                          }`}
+                        >
+                          AI Assistant
+                        </Link>
+                      </li>
+                      {!isAdmin && (
+                        <li>
+                          <Link
+                            to="/orders"
+                            onClick={() => setIsMenuOpen(false)}
+                            className={`flex items-center gap-2 rounded-lg px-3 py-2.5 transition-colors ${
+                              isActive("/orders")
+                                ? "bg-[#276132] font-semibold text-white"
+                                : "text-white/80 hover:bg-white/10 hover:text-white"
+                            }`}
+                          >
+                            My Orders
+                          </Link>
+                        </li>
+                      )}
+                    </>
+                  )}
+
+                  {isAdmin && (
+                    <li className="pt-2">
+                      <Link
+                        to="/admin"
+                        onClick={() => setIsMenuOpen(false)}
+                        className="flex items-center justify-center gap-2 rounded-lg bg-[#D9A404] px-3 py-2.5 font-bold text-[#163B22] transition hover:bg-white"
+                      >
+                        <LayoutDashboard className="h-4 w-4" />
+                        Admin Panel
+                      </Link>
+                    </li>
+                  )}
+                </ul>
+              </div>
+
+              <div className="pt-6">
+                {isLoggedIn ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleLogout}
+                    disabled={logoutMutation.isPending}
+                    className="w-full rounded-full border-red-300/40 bg-transparent text-red-200 hover:bg-red-500/20 hover:text-white"
+                  >
+                    <LogOut className="mr-2 h-4 w-4" />
+                    {logoutMutation.isPending ? "Logging out..." : "Logout"}
+                  </Button>
+                ) : (
+                  <div className="flex flex-col gap-2.5">
+                    <Link
+                      to="/login"
+                      onClick={() => setIsMenuOpen(false)}
+                      className="w-full rounded-full bg-[#D9A404] py-2.5 text-center text-sm font-bold text-[#163B22] transition hover:bg-white"
+                    >
+                      Login
+                    </Link>
+
+                    <Link
+                      to="/register"
+                      onClick={() => setIsMenuOpen(false)}
+                      className="w-full rounded-full border border-white/40 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-white/10"
+                    >
+                      Register
+                    </Link>
+                  </div>
+                )}
+              </div>
+            </div>
+          </SheetContent>
+        </Sheet>
       </div>
 
       {/* Mobile Search Bar */}
@@ -435,9 +653,16 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
               className="w-full bg-transparent px-2 text-sm text-white placeholder:text-white/60 focus:outline-none"
             />
 
+            {isSearching && (
+              <Loader2
+                className="h-4 w-4 shrink-0 animate-spin text-[#D9A404]"
+                aria-label="Searching"
+              />
+            )}
+
             <button
               type="submit"
-              className="rounded-full bg-[#EAF7DD] px-3 py-1 text-sm font-semibold text-[#103C1F]"
+              className="rounded-full bg-[#D9A404] px-3 py-1 text-sm font-semibold text-[#163B22]"
             >
               Search
             </button>
@@ -446,156 +671,6 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
           {isSuggestionsOpen && searchQuery.trim() && (
             <div className="mt-2 overflow-hidden rounded-lg bg-white shadow-lg">
               {renderSuggestions()}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Mobile Menu */}
-      {isMenuOpen && (
-        <div className="absolute top-full right-0 left-0 z-40 mt-3 rounded-md border border-white/10 bg-[#194023] p-5 shadow-xl lg:hidden">
-          {isLoggedIn && (
-            <div className="mb-4 flex items-center gap-3 border-b border-white/10 pb-4">
-              <Link
-                to="/profile"
-                onClick={closeMobileMenu}
-                aria-label="Open profile"
-              >
-                <Avatar className="h-11 w-11 ring-2 ring-white/30">
-                  <AvatarImage src={avatarUrl} alt={displayName} />
-
-                  <AvatarFallback className="bg-[#EAF7DD] font-bold text-[#103C1F]">
-                    {userInitial}
-                  </AvatarFallback>
-                </Avatar>
-              </Link>
-
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-white">
-                  {displayName}
-                </p>
-
-                <Link
-                  to="/profile"
-                  onClick={closeMobileMenu}
-                  className="text-xs text-white/70 hover:text-white"
-                >
-                  View Profile
-                </Link>
-              </div>
-            </div>
-          )}
-
-          {/* Mobile Navigation Links */}
-          <ul className="flex flex-col gap-4 text-[15px] font-medium text-white">
-            {navItems.map((item) => (
-              <li key={item.link} className="flex items-center gap-3">
-                {isActive(item.link) && (
-                  <span className="h-1.5 w-1.5 rounded-full bg-white" />
-                )}
-
-                <Link
-                  to={item.link}
-                  onClick={closeMobileMenu}
-                  className={`transition-colors hover:text-[#D6F2C2] ${
-                    isActive(item.link)
-                      ? "font-semibold text-white"
-                      : "text-white/80"
-                  }`}
-                >
-                  {item.name}
-                </Link>
-              </li>
-            ))}
-
-            {isLoggedIn && (
-              <li className="flex items-center gap-3">
-                {isActive("/chat") && (
-                  <span className="h-1.5 w-1.5 rounded-full bg-white" />
-                )}
-
-                <Link
-                  to="/chat"
-                  onClick={closeMobileMenu}
-                  className={`transition-colors hover:text-[#D6F2C2] ${
-                    isActive("/chat")
-                      ? "font-semibold text-white"
-                      : "text-white/80"
-                  }`}
-                >
-                  AI Assistant
-                </Link>
-              </li>
-            )}
-
-            {isLoggedIn && (
-              <li className="flex items-center gap-3">
-                {isActive("/orders") && (
-                  <span className="h-1.5 w-1.5 rounded-full bg-white" />
-                )}
-
-                <Link
-                  to="/orders"
-                  onClick={closeMobileMenu}
-                  className={`transition-colors hover:text-[#D6F2C2] ${
-                    isActive("/orders")
-                      ? "font-semibold text-white"
-                      : "text-white/80"
-                  }`}
-                >
-                  My Orders
-                </Link>
-              </li>
-            )}
-
-            {isLoggedIn && user?.Role === "Admin" && (
-              <li className="flex items-center gap-3">
-                {location.pathname.startsWith("/admin") && (
-                  <span className="h-1.5 w-1.5 rounded-full bg-white" />
-                )}
-
-                <Link
-                  to="/admin"
-                  onClick={closeMobileMenu}
-                  className={`transition-colors hover:text-[#D6F2C2] ${
-                    location.pathname.startsWith("/admin")
-                      ? "font-semibold text-white"
-                      : "text-white/80"
-                  }`}
-                >
-                  Admin
-                </Link>
-              </li>
-            )}
-          </ul>
-
-          {/* Mobile Authentication */}
-          {isLoggedIn ? (
-            <button
-              type="button"
-              onClick={handleLogout}
-              disabled={logoutMutation.isPending}
-              className="mt-6 w-full rounded-full border border-red-300/40 py-3 text-sm font-semibold text-red-300 transition hover:bg-red-300/10 disabled:opacity-50"
-            >
-              {logoutMutation.isPending ? "Logging out..." : "Logout"}
-            </button>
-          ) : (
-            <div className="mt-6 flex flex-col gap-2.5">
-              <Link
-                to="/login"
-                onClick={closeMobileMenu}
-                className="w-full rounded-full bg-[#EAF7DD] py-3 text-center text-sm font-semibold text-[#103C1F] transition hover:bg-white"
-              >
-                Login
-              </Link>
-
-              <Link
-                to="/register"
-                onClick={closeMobileMenu}
-                className="w-full rounded-full border border-white/40 py-3 text-center text-sm font-semibold text-white transition hover:bg-white/10"
-              >
-                Register
-              </Link>
             </div>
           )}
         </div>

@@ -9,7 +9,6 @@ import type {
 } from "@/features/products/product.types"
 
 export type AdminOrder = Order & {
-  // The status changes the backend will accept for this order right now
   nextStatuses: OrderStatus[]
   customer?: {
     id: string
@@ -37,6 +36,12 @@ export type AdminOrderResponse = {
   data: AdminOrder
 }
 
+export type AdminDailyStat = {
+  date: string
+  orders: number
+  revenue: number
+}
+
 export type AdminStats = {
   orders: {
     total: number
@@ -54,6 +59,7 @@ export type AdminStats = {
     outOfStock: number
   }
   customers: number
+  daily?: AdminDailyStat[]
 }
 
 export type AdminStatsResponse = {
@@ -61,7 +67,6 @@ export type AdminStatsResponse = {
   data: AdminStats
 }
 
-// Admins also get the stock and tax fields that customers do not see.
 export type AdminProduct = ApiProduct & {
   lowStockLimit: number
   batchNumber: string
@@ -85,20 +90,41 @@ export type AdminProductResponse = {
   data: AdminProduct
 }
 
-// The quick edits that are sent as plain JSON (no photos involved)
 export type ProductQuickUpdate = Partial<{
   Stock: number
   isActive: boolean
   isFeatured: boolean
 }>
 
+export type AdminCategory = {
+  _id: string
+  Name: string
+  Name_gu?: string | null
+  Slug: string
+  Description: string | null
+  Description_gu?: string | null
+  Image?: {
+    url: string
+    public_id: string
+  }
+  isActive: boolean
+  subcategoryCount?: number
+  createdAt?: string
+}
+
 export type SubcategoryOption = {
   _id: string
   Name: string
+  Name_gu?: string | null
   Slug: string
+  Description?: string | null
+  Description_gu?: string | null
+  isActive?: boolean
+  productCount?: number
   Category_id: {
     _id: string
     Name: string
+    Name_gu?: string | null
     Slug: string
   } | null
 }
@@ -116,4 +142,171 @@ export type AdminProductListResponse = {
   page: number
   pages: number
   data: AdminProduct[]
+}
+
+export type AdminOffer = {
+  _id: string
+  Title: string
+  Title_gu?: string | null
+  Description: string
+  Description_gu?: string | null
+  discountPercentage: number
+  startDate: string
+  endDate: string
+  isActive: boolean
+  Product_id: {
+    _id: string
+    Name: string
+    Name_gu?: string | null
+    Slug: string
+    Price: number
+    Images: { url: string; public_id: string }[]
+    Unit: string
+    Unit_gu?: string | null
+    Stock: number
+    isActive: boolean
+  } | null
+  createdAt: string
+}
+
+export type AdminUser = {
+  _id: string
+  fullName: string
+  Email: string
+  Phone: string
+  Avatar?: { url: string; public_id: string }
+  Role: "User" | "Admin"
+  isVerified: boolean
+  isBlocked: boolean
+  orderCount: number
+  totalSpent: number
+  createdAt: string
+}
+
+export type AdminUsersResponse = {
+  success: boolean
+  count: number
+  total: number
+  page: number
+  pages: number
+  data: AdminUser[]
+}
+
+export type AdminContactMessage = {
+  _id: string
+  name: string
+  email: string
+  message: string
+  status: "New" | "Resolved"
+  createdAt: string
+}
+
+export type SalesReportParams = {
+  startDate?: string
+  endDate?: string
+  status?: string
+  paymentMethod?: "ALL" | "COD" | "ONLINE"
+}
+
+export type SalesReportOrderRow = {
+  id: string
+  orderNumber: string
+  createdAt: string
+  customerName: string
+  customerEmail: string
+  city: string
+  state: string
+  status: OrderStatus
+  paymentMethod: "COD" | "ONLINE"
+  paymentStatus: string
+  itemCount: number
+  subtotal: number
+  deliveryFee: number
+  totalAmount: number
+}
+
+export type SalesReportData = {
+  summary: {
+    totalOrders: number
+    activeOrders: number
+    deliveredOrders: number
+    openOrders: number
+    cancelledOrders: number
+    grossRevenue: number
+    deliveredRevenue: number
+    pendingRevenue: number
+    totalDeliveryFees: number
+    averageOrderValue: number
+    totalItemsSold: number
+  }
+  statusBreakdown: Array<{
+    status: OrderStatus
+    count: number
+    revenue: number
+  }>
+  paymentBreakdown: {
+    COD: { count: number; revenue: number }
+    ONLINE: { count: number; revenue: number }
+  }
+  daily: Array<{ date: string; orders: number; revenue: number }>
+  topProducts: Array<{
+    productId: string
+    name: string
+    nameGu?: string
+    unit: string
+    unitGu?: string
+    quantitySold: number
+    revenue: number
+    orderCount: number
+  }>
+  orders: SalesReportOrderRow[]
+}
+
+export type AdminReviewSort = "newest" | "oldest" | "rating_desc" | "rating_asc"
+
+export type AdminReviewParams = {
+  page?: number
+  limit?: number
+  rating?: number | "all"
+  sort?: AdminReviewSort
+  search?: string
+}
+
+export type AdminReview = {
+  id: string
+  rating: number
+  comment: string
+  verifiedBuyer: boolean
+  createdAt: string
+  updatedAt: string
+  user: {
+    id: string
+    fullName: string
+    email: string
+    avatarUrl: string
+  }
+  product: {
+    id: string
+    name: string
+    slug: string
+    image: string
+    price: number
+    unit: string
+  } | null
+}
+
+export type AdminReviewsResponse = {
+  success: boolean
+  count: number
+  total: number
+  page: number
+  pages: number
+  summary: {
+    totalReviews: number
+    averageRating: number
+    positiveCount: number
+    lowRatingCount: number
+    breakdown: Record<1 | 2 | 3 | 4 | 5, number>
+  }
+  data: AdminReview[]
 }

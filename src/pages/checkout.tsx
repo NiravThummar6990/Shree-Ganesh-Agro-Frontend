@@ -13,11 +13,38 @@ import {
 } from "lucide-react"
 
 import PageContent from "@/components/layout/PageContent"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { FadeIn } from "@/components/ui/motion-primitives"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Textarea } from "@/components/ui/textarea"
+import { toast } from "sonner"
 import { useCart, type CartItem } from "@/context/cart-context"
+import {
+  getDistrictsByState,
+  getTalukasByDistrict,
+  INDIAN_STATES,
+} from "@/data/india-locations"
 import { createIdempotencyKey } from "@/features/orders/order.api"
 import type { PaymentMethod } from "@/features/orders/order.types"
-import { useCreateOrder } from "@/features/orders/use-orders"
+import {
+  useCreateOrder,
+  useFailOrderPayment,
+  useVerifyOrderPayment,
+} from "@/features/orders/use-orders"
 import { getErrorMessage } from "@/lib/errors"
+import {
+  createRazorpayCheckout,
+  loadRazorpayScript,
+} from "@/lib/razorpay"
 
 const FREE_DELIVERY_THRESHOLD = 999
 const DELIVERY_FEE = 49
@@ -26,6 +53,8 @@ export default function Checkout() {
   const navigate = useNavigate()
   const { cartItems: cart, cartTotal, clearCart } = useCart()
   const createOrder = useCreateOrder()
+  const verifyPayment = useVerifyOrderPayment()
+  const failPayment = useFailOrderPayment()
 
   // One key for this checkout page. A double click or a retry of the same
   // request can never create two orders.
@@ -35,10 +64,16 @@ export default function Checkout() {
   const [phone, setPhone] = useState("")
   const [address, setAddress] = useState("")
   const [city, setCity] = useState("")
+  const [taluka, setTaluka] = useState("")
+  const [district, setDistrict] = useState("")
   const [state, setState] = useState("")
   const [pincode, setPincode] = useState("")
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("COD")
   const [error, setError] = useState("")
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false)
+
+  const availableDistricts = getDistrictsByState(state)
+  const availableTalukas = getTalukasByDistrict(state, district)
 
   const subtotal = cartTotal
   const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0)
@@ -47,9 +82,10 @@ export default function Checkout() {
     subtotal === 0 || subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE
 
   const total = subtotal + deliveryFee
-  const isSubmitting = createOrder.isPending
+  const isSubmitting =
+    createOrder.isPending || verifyPayment.isPending || isProcessingPayment
 
-  const handlePlaceOrder = (e: React.FormEvent<HTMLFormElement>) => {
+  const handlePlaceOrder = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setError("")
 
@@ -65,13 +101,40 @@ export default function Checkout() {
       return
     }
 
+    if (!state.trim()) {
+      setError("Please select your State.")
+      return
+    }
+
+    if (!district.trim()) {
+      setError("Please select your District.")
+      return
+    }
+
+    if (!taluka.trim()) {
+      setError("Please select your Taluka.")
+      return
+    }
+
     if (!/^\d{6}$/.test(pincode.trim())) {
       setError("Please enter a valid 6-digit PIN code.")
       return
     }
 
-    createOrder.mutate(
-      {
+    if (paymentMethod === "ONLINE") {
+      setIsProcessingPayment(true)
+      const loaded = await loadRazorpayScript()
+      if (!loaded) {
+        setIsProcessingPayment(false)
+        setError(
+          "Could not load Razorpay checkout. Please check your internet connection or use Cash on Delivery."
+        )
+        return
+      }
+    }
+
+    try {
+      const response = await createOrder.mutateAsync({
         idempotencyKey: idempotencyKey.current,
         input: {
           items: cart.map((item) => ({
@@ -83,27 +146,111 @@ export default function Checkout() {
             phone: phone.trim(),
             addressLine: address.trim(),
             city: city.trim(),
+            taluka: taluka.trim(),
+            district: district.trim(),
             state: state.trim(),
             pincode: pincode.trim(),
           },
           paymentMethod,
         },
-      },
-      {
-        onSuccess: (order) => {
-          clearCart()
-          navigate(`/order-confirmation/${order.id}`, { replace: true })
-        },
-        onError: (mutationError) => {
-          setError(
-            getErrorMessage(
-              mutationError,
-              "We could not place your order. Please try again."
-            )
-          )
-        },
+      })
+
+      if (paymentMethod === "COD") {
+        clearCart()
+        toast.success("Order placed successfully!")
+        navigate(`/order-confirmation/${response.data.id}`, { replace: true })
+        return
       }
-    )
+
+      if (!response.razorpay) {
+        setIsProcessingPayment(false)
+        setError("Could not initialize online payment. Please try again.")
+        return
+      }
+
+      let settled = false
+      const localOrderId = response.data.id
+
+      const razorpayInstance = createRazorpayCheckout({
+        key: response.razorpay.keyId,
+        amount: response.razorpay.amount,
+        currency: response.razorpay.currency,
+        name: "Shree Ganesh Agro",
+        description: `Order ${response.data.orderNumber}`,
+        order_id: response.razorpay.orderId,
+        prefill: {
+          name: fullName.trim(),
+          contact: phone.trim(),
+        },
+        notes: {
+          orderNumber: response.data.orderNumber,
+        },
+        theme: {
+          color: "#163B22",
+        },
+        handler: async (rpResponse) => {
+          settled = true
+          try {
+            const verifiedOrder = await verifyPayment.mutateAsync({
+              orderId: localOrderId,
+              payload: {
+                razorpayOrderId: rpResponse.razorpay_order_id,
+                razorpayPaymentId: rpResponse.razorpay_payment_id,
+                razorpaySignature: rpResponse.razorpay_signature,
+              },
+            })
+            clearCart()
+            toast.success("Payment successful! Order confirmed.")
+            navigate(`/order-confirmation/${verifiedOrder.id}`, {
+              replace: true,
+            })
+          } catch (verifyError) {
+            setError(
+              getErrorMessage(
+                verifyError,
+                "Payment received, but verification failed. Please check My Orders or contact support."
+              )
+            )
+          } finally {
+            setIsProcessingPayment(false)
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            if (settled) return
+            settled = true
+            failPayment.mutate(localOrderId)
+            idempotencyKey.current = createIdempotencyKey()
+            setIsProcessingPayment(false)
+            setError(
+              "Payment popup was closed before completing payment. Your cart items are still saved—you can try again."
+            )
+          },
+        },
+      })
+
+      razorpayInstance.on("payment.failed", (rpFailure) => {
+        if (settled) return
+        settled = true
+        failPayment.mutate(localOrderId)
+        idempotencyKey.current = createIdempotencyKey()
+        setIsProcessingPayment(false)
+        setError(
+          rpFailure.error?.description ||
+            "Online payment failed. Please try again or use Cash on Delivery."
+        )
+      })
+
+      razorpayInstance.open()
+    } catch (mutationError) {
+      setIsProcessingPayment(false)
+      setError(
+        getErrorMessage(
+          mutationError,
+          "We could not place your order. Please try again."
+        )
+      )
+    }
   }
 
   if (cart.length === 0) {
@@ -214,7 +361,7 @@ export default function Checkout() {
             className="flex flex-col gap-6 lg:grid lg:grid-cols-[1fr_370px] lg:items-start"
           >
             {/* LEFT SIDE */}
-            <div className="space-y-6">
+            <FadeIn delay={0.05} className="space-y-6">
               {/* CUSTOMER DETAILS */}
               <section className="overflow-hidden rounded border border-[#276132]/10 bg-white shadow-[0_15px_50px_rgba(22,59,34,0.08)]">
                 <div className="flex flex-col items-start gap-2 border-b border-[#194023]/10 px-4 py-4 sm:flex-row sm:items-center sm:gap-4 sm:px-7 sm:py-5">
@@ -234,13 +381,13 @@ export default function Checkout() {
 
                 <div className="grid gap-3 px-4 py-5 sm:grid-cols-2 sm:gap-5 sm:px-7 sm:py-6">
                   <div className="sm:col-span-2">
-                    <label
+                    <Label
                       htmlFor="fullName"
-                      className="mb-2 block font-['Inter'] text-xs font-semibold text-[#163B22]"
+                      className="mb-2 block text-xs font-semibold text-[#163B22]"
                     >
                       Full Name *
-                    </label>
-                    <input
+                    </Label>
+                    <Input
                       id="fullName"
                       name="fullName"
                       required
@@ -249,18 +396,18 @@ export default function Checkout() {
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Enter your full name"
-                      className="w-full rounded-lg border border-[#276132]/15 bg-[#F3F7F2]/50 px-3 py-2 font-['Inter'] text-sm text-[#163B22] transition outline-none focus:border-[#276132] focus:bg-white focus:ring-2 focus:ring-[#276132]/10 sm:px-4 sm:py-3"
+                      className="h-11 border-[#276132]/20 bg-[#F3F7F2]/50 text-[#163B22] focus-visible:bg-white"
                     />
                   </div>
                   <div>
-                    <label
+                    <Label
                       htmlFor="phone"
-                      className="mb-2 block font-['Inter'] text-xs font-semibold text-[#163B22]"
+                      className="mb-2 block text-xs font-semibold text-[#163B22]"
                     >
                       Mobile Number *
-                    </label>
+                    </Label>
 
-                    <input
+                    <Input
                       id="phone"
                       name="phone"
                       type="tel"
@@ -273,18 +420,18 @@ export default function Checkout() {
                         setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
                       }
                       placeholder="10-digit mobile number"
-                      className="w-full rounded-lg border border-[#276132]/15 bg-[#F3F7F2]/50 px-3 py-2 font-['Inter'] text-sm text-[#163B22] transition outline-none focus:border-[#276132] focus:bg-white focus:ring-2 focus:ring-[#276132]/10 sm:px-4 sm:py-3"
+                      className="h-11 border-[#276132]/20 bg-[#F3F7F2]/50 text-[#163B22] focus-visible:bg-white"
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label
+                    <Label
                       htmlFor="address"
-                      className="mb-2 block font-['Inter'] text-xs font-semibold text-[#163B22]"
+                      className="mb-2 block text-xs font-semibold text-[#163B22]"
                     >
                       House No. / Street / Area *
-                    </label>
+                    </Label>
 
-                    <textarea
+                    <Textarea
                       id="address"
                       name="address"
                       required
@@ -294,18 +441,121 @@ export default function Checkout() {
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
                       placeholder="Enter your complete address"
-                      className="w-full resize-y rounded-lg border border-[#276132]/15 bg-[#F3F7F2]/50 px-3 py-2 font-['Inter'] text-sm text-[#163B22] transition outline-none focus:border-[#276132] focus:bg-white focus:ring-2 focus:ring-[#276132]/10 sm:px-4 sm:py-3"
+                      className="resize-y border-[#276132]/20 bg-[#F3F7F2]/50 text-[#163B22] focus-visible:bg-white"
                     />
                   </div>
                   <div>
-                    <label
+                    <Label
+                      htmlFor="state"
+                      className="mb-2 block text-xs font-semibold text-[#163B22]"
+                    >
+                      State *
+                    </Label>
+
+                    <Select
+                      value={state}
+                      onValueChange={(val) => {
+                        setState(val ?? "")
+                        setDistrict("")
+                        setTaluka("")
+                      }}
+                    >
+                      <SelectTrigger
+                        id="state"
+                        className="w-full border-[#276132]/20 bg-[#F3F7F2]/50 text-[#163B22] data-[size=default]:h-11 focus-visible:bg-white"
+                      >
+                        <SelectValue placeholder="Select State" />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-72">
+                        {INDIAN_STATES.map((st) => (
+                          <SelectItem key={st} value={st}>
+                            {st}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label
+                      htmlFor="district"
+                      className="mb-2 block text-xs font-semibold text-[#163B22]"
+                    >
+                      District *
+                    </Label>
+
+                    <Select
+                      value={district}
+                      disabled={!state}
+                      onValueChange={(val) => {
+                        setDistrict(val ?? "")
+                        setTaluka("")
+                      }}
+                    >
+                      <SelectTrigger
+                        id="district"
+                        className="w-full border-[#276132]/20 bg-[#F3F7F2]/50 text-[#163B22] data-[size=default]:h-11 focus-visible:bg-white"
+                      >
+                        <SelectValue
+                          placeholder={
+                            state ? "Select District" : "Select State first"
+                          }
+                        />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-72">
+                        {availableDistricts.map((dist) => (
+                          <SelectItem key={dist} value={dist}>
+                            {dist}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label
+                      htmlFor="taluka"
+                      className="mb-2 block text-xs font-semibold text-[#163B22]"
+                    >
+                      Taluka *
+                    </Label>
+
+                    <Select
+                      value={taluka}
+                      disabled={!district}
+                      onValueChange={(val) => setTaluka(val ?? "")}
+                    >
+                      <SelectTrigger
+                        id="taluka"
+                        className="w-full border-[#276132]/20 bg-[#F3F7F2]/50 text-[#163B22] data-[size=default]:h-11 focus-visible:bg-white"
+                      >
+                        <SelectValue
+                          placeholder={
+                            district
+                              ? "Select Taluka"
+                              : "Select District first"
+                          }
+                        />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-72">
+                        {availableTalukas.map((tal) => (
+                          <SelectItem key={tal} value={tal}>
+                            {tal}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label
                       htmlFor="city"
-                      className="mb-2 block font-['Inter'] text-xs font-semibold text-[#163B22]"
+                      className="mb-2 block text-xs font-semibold text-[#163B22]"
                     >
                       City / Village *
-                    </label>
+                    </Label>
 
-                    <input
+                    <Input
                       id="city"
                       name="city"
                       required
@@ -314,38 +564,18 @@ export default function Checkout() {
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
                       placeholder="Enter city or village"
-                      className="w-full rounded-lg border border-[#276132]/15 bg-[#F3F7F2]/50 px-3 py-2 font-['Inter'] text-sm text-[#163B22] transition outline-none focus:border-[#276132] focus:bg-white focus:ring-2 focus:ring-[#276132]/10 sm:px-4 sm:py-3"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="state"
-                      className="mb-2 block font-['Inter'] text-xs font-semibold text-[#163B22]"
-                    >
-                      State *
-                    </label>
-
-                    <input
-                      id="state"
-                      name="state"
-                      required
-                      maxLength={100}
-                      autoComplete="address-level1"
-                      value={state}
-                      onChange={(e) => setState(e.target.value)}
-                      placeholder="Enter state"
-                      className="w-full rounded-lg border border-[#276132]/15 bg-[#F3F7F2]/50 px-3 py-2 font-['Inter'] text-sm text-[#163B22] transition outline-none focus:border-[#276132] focus:bg-white focus:ring-2 focus:ring-[#276132]/10 sm:px-4 sm:py-3"
+                      className="h-11 border-[#276132]/20 bg-[#F3F7F2]/50 text-[#163B22] focus-visible:bg-white"
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label
+                    <Label
                       htmlFor="pincode"
-                      className="mb-2 block font-['Inter'] text-xs font-semibold text-[#163B22]"
+                      className="mb-2 block text-xs font-semibold text-[#163B22]"
                     >
                       PIN Code *
-                    </label>
+                    </Label>
 
-                    <input
+                    <Input
                       id="pincode"
                       name="pincode"
                       required
@@ -359,7 +589,7 @@ export default function Checkout() {
                         )
                       }
                       placeholder="6-digit PIN code"
-                      className="w-full rounded-lg border border-[#276132]/15 bg-[#F3F7F2]/50 px-3 py-2 font-['Inter'] text-sm text-[#163B22] transition outline-none focus:border-[#276132] focus:bg-white focus:ring-2 focus:ring-[#276132]/10 sm:px-4 sm:py-3"
+                      className="h-11 border-[#276132]/20 bg-[#F3F7F2]/50 text-[#163B22] focus-visible:bg-white"
                     />
                   </div>
                 </div>
@@ -383,25 +613,54 @@ export default function Checkout() {
                 </div>
 
                 <div className="p-4 sm:p-7">
-                  <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-[#276132]/20 bg-[#F3F7F2]/50 p-4 transition hover:border-[#276132]">
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      value="COD"
-                      checked={paymentMethod === "COD"}
-                      onChange={() => setPaymentMethod("COD")}
-                      className="mt-1 accent-[#276132]"
-                    />
+                  <RadioGroup
+                    value={paymentMethod}
+                    onValueChange={(val) =>
+                      setPaymentMethod(val as PaymentMethod)
+                    }
+                    className="space-y-3"
+                  >
+                    <label
+                      htmlFor="payment-online"
+                      className="flex cursor-pointer items-start gap-3 rounded-lg border border-[#276132]/20 bg-[#F3F7F2]/50 p-4 transition hover:border-[#276132]"
+                    >
+                      <RadioGroupItem
+                        value="ONLINE"
+                        id="payment-online"
+                        className="mt-0.5"
+                      />
+                      <span className="flex-1">
+                        <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[#163B22]">
+                          Online Payment (Razorpay)
+                          <span className="rounded-full bg-[#EAF7DD] px-2 py-0.5 text-[11px] font-medium text-[#276132]">
+                            UPI • Card • Netbanking
+                          </span>
+                        </span>
+                        <span className="mt-1 block text-xs leading-relaxed text-[#3A3229]/65">
+                          Pay securely using Google Pay, PhonePe, Paytm, Debit/Credit Card, or Netbanking.
+                        </span>
+                      </span>
+                    </label>
 
-                    <span>
-                      <span className="block font-['Inter'] text-sm font-semibold text-[#163B22]">
-                        Cash on Delivery (COD)
+                    <label
+                      htmlFor="payment-cod"
+                      className="flex cursor-pointer items-start gap-3 rounded-lg border border-[#276132]/20 bg-[#F3F7F2]/50 p-4 transition hover:border-[#276132]"
+                    >
+                      <RadioGroupItem
+                        value="COD"
+                        id="payment-cod"
+                        className="mt-0.5"
+                      />
+                      <span>
+                        <span className="block text-sm font-semibold text-[#163B22]">
+                          Cash on Delivery (COD)
+                        </span>
+                        <span className="mt-1 block text-xs leading-relaxed text-[#3A3229]/65">
+                          Pay when your order is delivered to your address.
+                        </span>
                       </span>
-                      <span className="mt-1 block font-['Inter'] text-xs leading-relaxed text-[#3A3229]/60">
-                        Pay when your order is delivered to your address.
-                      </span>
-                    </span>
-                  </label>
+                    </label>
+                  </RadioGroup>
                 </div>
               </section>
 
@@ -422,12 +681,16 @@ export default function Checkout() {
               {/* PLACE ORDER (mobile): the summary that holds the button is hidden below lg */}
               <div className="space-y-3 lg:hidden">
                 <CheckoutError message={error} />
-                <PlaceOrderButton isSubmitting={isSubmitting} />
+                <PlaceOrderButton
+                  isSubmitting={isSubmitting}
+                  paymentMethod={paymentMethod}
+                  total={total}
+                />
               </div>
-            </div>
+            </FadeIn>
 
             {/* RIGHT SIDE: ORDER SUMMARY */}
-            <aside className="hidden lg:sticky lg:top-24 lg:block">
+            <FadeIn delay={0.12} className="hidden lg:sticky lg:top-24 lg:block">
               <OrderSummaryDesktop
                 cart={cart}
                 itemCount={itemCount}
@@ -436,8 +699,9 @@ export default function Checkout() {
                 total={total}
                 error={error}
                 isSubmitting={isSubmitting}
+                paymentMethod={paymentMethod}
               />
-            </aside>
+            </FadeIn>
           </form>
         </div>
       </div>
@@ -465,23 +729,34 @@ function CheckoutError({ message, className = "" }: CheckoutErrorProps) {
 
 type PlaceOrderButtonProps = {
   isSubmitting: boolean
+  paymentMethod: PaymentMethod
+  total: number
   className?: string
 }
 
 function PlaceOrderButton({
   isSubmitting,
+  paymentMethod,
+  total,
   className = "",
 }: PlaceOrderButtonProps) {
+  const idleLabel =
+    paymentMethod === "ONLINE"
+      ? `Pay ₹${total.toLocaleString("en-IN")} Online`
+      : "Place Order"
+  const busyLabel =
+    paymentMethod === "ONLINE" ? "Processing Payment..." : "Placing Order..."
+
   return (
-    <button
+    <Button
       type="submit"
       disabled={isSubmitting}
       aria-busy={isSubmitting}
-      className={`flex w-full items-center justify-center gap-2 rounded-full bg-[#D9A404] px-5 py-4 font-['Inter'] text-sm font-bold text-[#163B22] shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#276132] hover:text-white hover:shadow-xl focus:ring-2 focus:ring-[#D9A404] focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
+      className={`flex h-auto w-full items-center justify-center gap-2 rounded-full bg-[#D9A404] px-5 py-4 text-sm font-bold text-[#163B22] shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#276132] hover:text-white hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
     >
-      {isSubmitting ? "Placing Order..." : "Place Order"}
+      {isSubmitting ? busyLabel : idleLabel}
       {!isSubmitting && <ArrowRight className="h-4 w-4" />}
-    </button>
+    </Button>
   )
 }
 
@@ -641,6 +916,7 @@ function OrderSummaryMobile({
 type OrderSummaryDesktopProps = OrderSummaryProps & {
   error: string
   isSubmitting: boolean
+  paymentMethod: PaymentMethod
 }
 
 function OrderSummaryDesktop({
@@ -651,6 +927,7 @@ function OrderSummaryDesktop({
   total,
   error,
   isSubmitting,
+  paymentMethod,
 }: OrderSummaryDesktopProps) {
   return (
     <>
@@ -737,7 +1014,12 @@ function OrderSummaryDesktop({
             </span>
           </div>
           <CheckoutError message={error} className="mt-5" />
-          <PlaceOrderButton isSubmitting={isSubmitting} className="mt-7" />
+          <PlaceOrderButton
+            isSubmitting={isSubmitting}
+            paymentMethod={paymentMethod}
+            total={total}
+            className="mt-7"
+          />
           <div className="mt-5 flex items-center justify-center gap-2 text-center">
             <ShieldCheck className="h-4 w-4 text-[#276132]" />
             <span className="font-['Inter'] text-[11px] text-[#3A3229]/50">

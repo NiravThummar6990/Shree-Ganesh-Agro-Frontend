@@ -19,7 +19,7 @@ const ChatMessageList = ({
 
   if (messages.length === 0 && !isWaitingForReply) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center px-4 py-10 text-center">
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-6 text-center">
         <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#276132]/10 text-[#276132]">
           <Bot className="h-7 w-7" aria-hidden />
         </div>
@@ -36,7 +36,7 @@ const ChatMessageList = ({
 
   return (
     <div
-      className="flex flex-1 flex-col gap-4 overflow-y-auto px-3 py-4 sm:px-5"
+      className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-4 sm:px-5"
       role="log"
       aria-live="polite"
       aria-relevant="additions"

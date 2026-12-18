@@ -8,8 +8,21 @@ import {
   import { productKeys } from "@/features/products/use-products"
   import { isNotFoundError } from "@/lib/errors"
   
-  import { cancelOrder, createOrder, getMyOrders, getOrder } from "./order.api"
-  import type { CreateOrderInput, Order, OrderListParams } from "./order.types"
+  import {
+    cancelOrder,
+    confirmOrderDelivery,
+    createOrder,
+    failOrderPayment,
+    getMyOrders,
+    getOrder,
+    verifyOrderPayment,
+  } from "./order.api"
+  import type {
+    CreateOrderInput,
+    Order,
+    OrderListParams,
+    VerifyPaymentInput,
+  } from "./order.types"
   
   export const orderKeys = {
     all: ["orders"] as const,
@@ -55,19 +68,52 @@ import {
   
   export function useCreateOrder() {
     const refresh = useRefreshAfterOrderChange()
-  
+
     return useMutation({
       mutationFn: ({ input, idempotencyKey }: CreateOrderVariables) =>
         createOrder(input, idempotencyKey),
+      onSuccess: ({ data }) => refresh(data),
+    })
+  }
+
+  export function useVerifyOrderPayment() {
+    const refresh = useRefreshAfterOrderChange()
+
+    return useMutation({
+      mutationFn: ({
+        orderId,
+        payload,
+      }: {
+        orderId: string
+        payload: VerifyPaymentInput
+      }) => verifyOrderPayment(orderId, payload),
+      onSuccess: refresh,
+    })
+  }
+
+  export function useFailOrderPayment() {
+    const refresh = useRefreshAfterOrderChange()
+
+    return useMutation({
+      mutationFn: (orderId: string) => failOrderPayment(orderId),
       onSuccess: refresh,
     })
   }
   
   export function useCancelOrder() {
     const refresh = useRefreshAfterOrderChange()
-  
+
     return useMutation({
       mutationFn: (orderId: string) => cancelOrder(orderId),
+      onSuccess: refresh,
+    })
+  }
+
+  export function useConfirmOrderDelivery() {
+    const refresh = useRefreshAfterOrderChange()
+
+    return useMutation({
+      mutationFn: (orderId: string) => confirmOrderDelivery(orderId),
       onSuccess: refresh,
     })
   }

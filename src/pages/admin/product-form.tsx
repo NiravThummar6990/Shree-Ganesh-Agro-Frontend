@@ -1,9 +1,25 @@
 import { useState, type FormEvent, type ReactNode } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
+import { toast } from "sonner"
 
 import ImagePicker from "@/components/admin/image-picker"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Textarea } from "@/components/ui/textarea"
 import type {
+  AdminOffer,
   AdminProduct,
   SubcategoryOption,
 } from "@/features/admin/admin.types"
@@ -18,15 +34,14 @@ import {
   type ProductFormValues,
 } from "@/features/admin/product-form"
 import {
+  useAdminOffers,
   useAdminProduct,
   useCreateProduct,
   useSubcategories,
   useUpdateProduct,
 } from "@/features/admin/use-admin"
+import { useBrands } from "@/features/products/use-products"
 import { getErrorMessage, isNotFoundError } from "@/lib/errors"
-
-const inputClass =
-  "w-full rounded-lg border border-[#194023]/20 bg-white px-3 py-2.5 font-['Inter'] text-sm text-[#3A3229] outline-none transition-colors focus:border-[#276132] focus:ring-2 focus:ring-[#276132]/30 aria-[invalid=true]:border-red-400"
 
 type FieldProps = {
   id: string
@@ -37,24 +52,31 @@ type FieldProps = {
   children: ReactNode
 }
 
-function Field({ id, label, error, hint, className = "", children }: FieldProps) {
+function Field({
+  id,
+  label,
+  error,
+  hint,
+  className = "",
+  children,
+}: FieldProps) {
   return (
     <div className={className}>
-      <label
+      <Label
         htmlFor={id}
-        className="mb-1 block font-['Inter'] text-sm font-semibold text-[#163B22]"
+        className="mb-1.5 block text-sm font-semibold text-[#163B22]"
       >
         {label}
-      </label>
+      </Label>
 
       {children}
 
       {hint && !error && (
-        <p className="mt-1 font-['Inter'] text-xs text-[#3A3229]/60">{hint}</p>
+        <p className="mt-1 text-xs text-[#3A3229]/60">{hint}</p>
       )}
 
       {error && (
-        <p id={`${id}-error`} className="mt-1 font-['Inter'] text-xs text-red-700">
+        <p id={`${id}-error`} className="mt-1 text-xs text-[#C1440E]">
           {error}
         </p>
       )}
@@ -65,12 +87,14 @@ function Field({ id, label, error, hint, className = "", children }: FieldProps)
 type ProductFormProps = {
   product?: AdminProduct
   subcategories: SubcategoryOption[]
+  offers: AdminOffer[]
 }
 
-function ProductForm({ product, subcategories }: ProductFormProps) {
+function ProductForm({ product, subcategories, offers }: ProductFormProps) {
   const navigate = useNavigate()
   const createMutation = useCreateProduct()
   const updateMutation = useUpdateProduct()
+  const { data: brands = [] } = useBrands()
 
   const [values, setValues] = useState<ProductFormValues>(() =>
     product ? toFormValues(product) : emptyProductForm
@@ -93,10 +117,8 @@ function ProductForm({ product, subcategories }: ProductFormProps) {
   const setImagesError = (message?: string) => {
     setErrors((current) => {
       const next = { ...current }
-
       if (message) next.images = message
       else delete next.images
-
       return next
     })
   }
@@ -106,7 +128,6 @@ function ProductForm({ product, subcategories }: ProductFormProps) {
       files,
       countImages(existingImages, removedIds, newFiles)
     )
-
     setNewFiles((current) => [...current, ...accepted])
     setImagesError(error)
   }
@@ -130,19 +151,24 @@ function ProductForm({ product, subcategories }: ProductFormProps) {
     )
     setErrors(found)
 
-    if (Object.keys(found).length > 0) return
+    if (Object.keys(found).length > 0) {
+      toast.error("Please check the highlighted fields.")
+      return
+    }
 
     const formData = buildProductFormData(values, newFiles, removedIds)
 
     const options = {
-      onSuccess: (saved: AdminProduct) =>
-        navigate("/admin/products", {
-          state: {
-            notice: `${saved.Name} was ${product ? "updated" : "created"}.`,
-          },
-        }),
-      onError: (error: unknown) =>
-        setServerError(getErrorMessage(error, "Could not save the product.")),
+      onSuccess: (saved: AdminProduct) => {
+        const msg = `${saved.Name} was ${product ? "updated" : "created"}.`
+        toast.success(msg)
+        navigate("/admin/products", { state: { notice: msg } })
+      },
+      onError: (error: unknown) => {
+        const msg = getErrorMessage(error, "Could not save the product.")
+        setServerError(msg)
+        toast.error(msg)
+      },
     }
 
     if (product) {
@@ -152,12 +178,23 @@ function ProductForm({ product, subcategories }: ProductFormProps) {
     }
   }
 
-  // Subcategories grouped under their category
   const groups = new Map<string, SubcategoryOption[]>()
   for (const subcategory of subcategories) {
     const key = subcategory.Category_id?.Name ?? "Other"
     groups.set(key, [...(groups.get(key) ?? []), subcategory])
   }
+
+  const selectedSubcategory = subcategories.find(
+    (item) => item._id === values.subcategoryId
+  )
+  const selectedCategoryLabel = selectedSubcategory
+    ? `${selectedSubcategory.Category_id?.Name ?? "Other"} › ${selectedSubcategory.Name}`
+    : undefined
+
+  const selectedOffer = offers.find((offer) => offer._id === values.offerId)
+  const selectedOfferLabel = selectedOffer
+    ? `${selectedOffer.Title} (${selectedOffer.discountPercentage}% OFF)`
+    : "No offer"
 
   const fieldProps = (id: keyof ProductFormValues) => ({
     id,
@@ -170,17 +207,16 @@ function ProductForm({ product, subcategories }: ProductFormProps) {
   return (
     <form onSubmit={handleSubmit} noValidate className="max-w-3xl space-y-6">
       <div>
-        <h2 className="font-['Fraunces'] text-2xl font-bold text-[#163B22]">
-          {product ? `Edit ${product.Name}` : "Add a product"}
-        </h2>
+        <h1 className="font-heading text-2xl font-bold text-[#163B22] sm:text-3xl">
+          {product ? `Edit ${product.Name}` : "Add a New Product"}
+        </h1>
 
-        {product && (
-          <p className="mt-1 font-['Inter'] text-xs text-[#3A3229]/60">
-            Web address: /products/{product.Slug}
+        {product ? (
+          <p className="mt-1 text-xs text-[#3A3229]/65">
+            Store link: /products/{product.Slug}
             {product.isActive && (
               <>
-                {" "}
-                ·{" "}
+                {" · "}
                 <Link
                   to={`/products/${product.Slug}`}
                   className="font-semibold text-[#276132] underline"
@@ -190,223 +226,352 @@ function ProductForm({ product, subcategories }: ProductFormProps) {
               </>
             )}
           </p>
+        ) : (
+          <p className="mt-1 text-sm text-[#3A3229]/70">
+            Fill in the details below to list a product in your store.
+          </p>
         )}
       </div>
 
-      <section className="space-y-4 rounded-lg border border-[#276132]/10 bg-white p-5">
-        <Field id="name" label="Name" error={errors.name}>
-          <input
-            {...fieldProps("name")}
-            type="text"
-            value={values.name}
-            onChange={(event) => setField("name", event.target.value)}
-            className={inputClass}
-          />
-        </Field>
+      <Card className="border-[#276132]/15 bg-white shadow-sm">
+        <CardHeader>
+          <CardTitle className="font-heading text-lg text-[#163B22]">
+            Basic Information
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Field id="name" label="Product Name *" error={errors.name}>
+            <Input
+              {...fieldProps("name")}
+              type="text"
+              placeholder="e.g. Premium Basmati Rice"
+              value={values.name}
+              onChange={(event) => setField("name", event.target.value)}
+            />
+          </Field>
 
-        <Field id="subcategoryId" label="Category" error={errors.subcategoryId}>
-          <select
-            {...fieldProps("subcategoryId")}
-            value={values.subcategoryId}
-            onChange={(event) => setField("subcategoryId", event.target.value)}
-            className={inputClass}
-          >
-            <option value="">Choose a category</option>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              id="subcategoryId"
+              label="Category *"
+              error={errors.subcategoryId}
+            >
+              <Select
+                value={values.subcategoryId}
+                onValueChange={(val) => setField("subcategoryId", val ?? "")}
+              >
+                <SelectTrigger id="subcategoryId" className="w-full">
+                  <SelectValue placeholder="Choose a category">
+                    {selectedCategoryLabel}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {[...groups].map(([categoryName, items]) => (
+                    <SelectGroup key={categoryName}>
+                      <SelectLabel>{categoryName}</SelectLabel>
+                      {items.map((item) => (
+                        <SelectItem key={item._id} value={item._id}>
+                          {categoryName} › {item.Name}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
 
-            {[...groups].map(([categoryName, items]) => (
-              <optgroup key={categoryName} label={categoryName}>
-                {items.map((item) => (
-                  <option key={item._id} value={item._id}>
-                    {categoryName} › {item.Name}
-                  </option>
+            <Field
+              id="brandName"
+              label="Brand (optional)"
+              hint="Pick an existing brand or type a new brand name"
+            >
+              <Input
+                id="brandName"
+                type="text"
+                list="admin-brand-suggestions"
+                placeholder="e.g. Shree Ganesh Agro, UPL, Bayer"
+                value={values.brandName}
+                onChange={(event) => setField("brandName", event.target.value)}
+              />
+              <datalist id="admin-brand-suggestions">
+                {brands.map((brand) => (
+                  <option key={brand._id} value={brand.Name} />
                 ))}
-              </optgroup>
-            ))}
-          </select>
-        </Field>
+              </datalist>
+            </Field>
 
-        <Field id="description" label="Description" error={errors.description}>
-          <textarea
-            {...fieldProps("description")}
-            rows={4}
-            value={values.description}
-            onChange={(event) => setField("description", event.target.value)}
-            className={inputClass}
+            <Field
+              id="offerId"
+              label="Offer / Discount (optional)"
+              hint="Automatically applies discount on store"
+            >
+              <Select
+                value={values.offerId || "NONE"}
+                onValueChange={(val) =>
+                  setField("offerId", val === "NONE" || !val ? "" : val)
+                }
+              >
+                <SelectTrigger id="offerId" className="w-full">
+                  <SelectValue placeholder="No offer">
+                    {selectedOfferLabel}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="NONE">No offer</SelectItem>
+                  {offers.map((offer) => (
+                    <SelectItem key={offer._id} value={offer._id}>
+                      {offer.Title} ({offer.discountPercentage}% OFF)
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          </div>
+
+          <Field
+            id="description"
+            label="Description"
+            error={errors.description}
+          >
+            <Textarea
+              {...fieldProps("description")}
+              rows={4}
+              placeholder="Describe the quality, uses, and benefits..."
+              value={values.description}
+              onChange={(event) => setField("description", event.target.value)}
+            />
+          </Field>
+        </CardContent>
+      </Card>
+
+      <Card className="border-[#276132]/15 bg-white shadow-sm">
+        <CardHeader>
+          <CardTitle className="font-heading text-lg text-[#163B22]">
+            Price, Stock &amp; Packaging
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          <Field
+            id="price"
+            label="Price (₹) *"
+            error={errors.price}
+            hint="Price including GST"
+          >
+            <Input
+              {...fieldProps("price")}
+              type="number"
+              min={0}
+              step="any"
+              inputMode="decimal"
+              value={values.price}
+              onChange={(event) => setField("price", event.target.value)}
+            />
+          </Field>
+
+          <Field
+            id="unit"
+            label="Unit *"
+            error={errors.unit}
+            hint="For example: 50kg bag, 1 kg pack, 5L can"
+          >
+            <Input
+              {...fieldProps("unit")}
+              type="text"
+              value={values.unit}
+              onChange={(event) => setField("unit", event.target.value)}
+            />
+          </Field>
+
+          <Field id="stock" label="Stock Quantity *" error={errors.stock}>
+            <Input
+              {...fieldProps("stock")}
+              type="number"
+              min={0}
+              inputMode="numeric"
+              value={values.stock}
+              onChange={(event) => setField("stock", event.target.value)}
+            />
+          </Field>
+
+          <Field
+            id="lowStockLimit"
+            label="Low Stock Alert At *"
+            error={errors.lowStockLimit}
+            hint="Shows warning when stock reaches this number"
+          >
+            <Input
+              {...fieldProps("lowStockLimit")}
+              type="number"
+              min={0}
+              inputMode="numeric"
+              value={values.lowStockLimit}
+              onChange={(event) =>
+                setField("lowStockLimit", event.target.value)
+              }
+            />
+          </Field>
+
+          <Field id="weight" label="Weight (kg) *" error={errors.weight}>
+            <Input
+              {...fieldProps("weight")}
+              type="number"
+              min={0}
+              step="any"
+              inputMode="decimal"
+              value={values.weight}
+              onChange={(event) => setField("weight", event.target.value)}
+            />
+          </Field>
+
+          <Field
+            id="gstPercentage"
+            label="GST (%) *"
+            error={errors.gstPercentage}
+          >
+            <Input
+              {...fieldProps("gstPercentage")}
+              type="number"
+              min={0}
+              max={100}
+              step="any"
+              inputMode="decimal"
+              value={values.gstPercentage}
+              onChange={(event) =>
+                setField("gstPercentage", event.target.value)
+              }
+            />
+          </Field>
+
+          <Field
+            id="batchNumber"
+            label="Batch Number *"
+            error={errors.batchNumber}
+          >
+            <Input
+              {...fieldProps("batchNumber")}
+              type="text"
+              value={values.batchNumber}
+              onChange={(event) => setField("batchNumber", event.target.value)}
+            />
+          </Field>
+
+          <div className="hidden sm:block" />
+
+          <Field id="manufacturedDate" label="Manufactured Date (optional)">
+            <Input
+              {...fieldProps("manufacturedDate")}
+              type="date"
+              value={values.manufacturedDate}
+              onChange={(event) =>
+                setField("manufacturedDate", event.target.value)
+              }
+            />
+          </Field>
+
+          <Field
+            id="expiryDate"
+            label="Expiry Date (optional)"
+            error={errors.expiryDate}
+          >
+            <Input
+              {...fieldProps("expiryDate")}
+              type="date"
+              value={values.expiryDate}
+              onChange={(event) => setField("expiryDate", event.target.value)}
+            />
+          </Field>
+        </CardContent>
+      </Card>
+
+      <Card className="border-[#276132]/15 bg-white shadow-sm">
+        <CardHeader>
+          <CardTitle className="font-heading text-lg text-[#163B22]">
+            Product Photos
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ImagePicker
+            existing={existingImages}
+            removedIds={removedIds}
+            newFiles={newFiles}
+            error={errors.images}
+            onToggleRemove={handleToggleRemove}
+            onAddFiles={handleAddFiles}
+            onRemoveNew={(index) =>
+              setNewFiles((current) => current.filter((_, i) => i !== index))
+            }
           />
-        </Field>
-      </section>
+        </CardContent>
+      </Card>
 
-      <section className="grid gap-4 rounded-lg border border-[#276132]/10 bg-white p-5 sm:grid-cols-2">
-        <Field id="price" label="Price (₹)" error={errors.price} hint="Price including GST">
-          <input
-            {...fieldProps("price")}
-            type="number"
-            min={0}
-            step="any"
-            inputMode="decimal"
-            value={values.price}
-            onChange={(event) => setField("price", event.target.value)}
-            className={inputClass}
-          />
-        </Field>
+      <Card className="border-[#276132]/15 bg-white shadow-sm">
+        <CardHeader>
+          <CardTitle className="font-heading text-lg text-[#163B22]">
+            Store Visibility
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-start gap-3">
+            <Checkbox
+              id="isActive"
+              checked={values.isActive}
+              onCheckedChange={(checked) =>
+                setField("isActive", Boolean(checked))
+              }
+              className="mt-0.5"
+            />
+            <div>
+              <Label
+                htmlFor="isActive"
+                className="cursor-pointer font-semibold text-[#163B22]"
+              >
+                Active (Visible in Store)
+              </Label>
+              <p className="text-xs text-[#3A3229]/60">
+                Customers can see and buy this product on the website.
+              </p>
+            </div>
+          </div>
 
-        <Field id="unit" label="Unit" error={errors.unit} hint="For example: 50kg bag">
-          <input
-            {...fieldProps("unit")}
-            type="text"
-            value={values.unit}
-            onChange={(event) => setField("unit", event.target.value)}
-            className={inputClass}
-          />
-        </Field>
-
-        <Field id="stock" label="Stock" error={errors.stock}>
-          <input
-            {...fieldProps("stock")}
-            type="number"
-            min={0}
-            inputMode="numeric"
-            value={values.stock}
-            onChange={(event) => setField("stock", event.target.value)}
-            className={inputClass}
-          />
-        </Field>
-
-        <Field
-          id="lowStockLimit"
-          label="Low stock alert at"
-          error={errors.lowStockLimit}
-          hint="Shown in 'Needs restocking' at or below this number"
-        >
-          <input
-            {...fieldProps("lowStockLimit")}
-            type="number"
-            min={0}
-            inputMode="numeric"
-            value={values.lowStockLimit}
-            onChange={(event) => setField("lowStockLimit", event.target.value)}
-            className={inputClass}
-          />
-        </Field>
-
-        <Field id="weight" label="Weight (kg)" error={errors.weight}>
-          <input
-            {...fieldProps("weight")}
-            type="number"
-            min={0}
-            step="any"
-            inputMode="decimal"
-            value={values.weight}
-            onChange={(event) => setField("weight", event.target.value)}
-            className={inputClass}
-          />
-        </Field>
-
-        <Field id="gstPercentage" label="GST (%)" error={errors.gstPercentage}>
-          <input
-            {...fieldProps("gstPercentage")}
-            type="number"
-            min={0}
-            max={100}
-            step="any"
-            inputMode="decimal"
-            value={values.gstPercentage}
-            onChange={(event) => setField("gstPercentage", event.target.value)}
-            className={inputClass}
-          />
-        </Field>
-
-        <Field id="batchNumber" label="Batch number" error={errors.batchNumber}>
-          <input
-            {...fieldProps("batchNumber")}
-            type="text"
-            value={values.batchNumber}
-            onChange={(event) => setField("batchNumber", event.target.value)}
-            className={inputClass}
-          />
-        </Field>
-
-        <div className="hidden sm:block" />
-
-        <Field id="manufacturedDate" label="Manufactured on (optional)">
-          <input
-            {...fieldProps("manufacturedDate")}
-            type="date"
-            value={values.manufacturedDate}
-            onChange={(event) => setField("manufacturedDate", event.target.value)}
-            className={inputClass}
-          />
-        </Field>
-
-        <Field id="expiryDate" label="Expires on (optional)" error={errors.expiryDate}>
-          <input
-            {...fieldProps("expiryDate")}
-            type="date"
-            value={values.expiryDate}
-            onChange={(event) => setField("expiryDate", event.target.value)}
-            className={inputClass}
-          />
-        </Field>
-      </section>
-
-      <section className="space-y-3 rounded-lg border border-[#276132]/10 bg-white p-5">
-        <h3 className="font-['Inter'] text-sm font-semibold text-[#163B22]">
-          Photos
-        </h3>
-
-        <ImagePicker
-          existing={existingImages}
-          removedIds={removedIds}
-          newFiles={newFiles}
-          error={errors.images}
-          onToggleRemove={handleToggleRemove}
-          onAddFiles={handleAddFiles}
-          onRemoveNew={(index) =>
-            setNewFiles((current) => current.filter((_, i) => i !== index))
-          }
-        />
-      </section>
-
-      <section className="space-y-3 rounded-lg border border-[#276132]/10 bg-white p-5">
-        <label className="flex items-start gap-3 font-['Inter'] text-sm text-[#163B22]">
-          <input
-            type="checkbox"
-            checked={values.isActive}
-            onChange={(event) => setField("isActive", event.target.checked)}
-            className="mt-0.5 h-4 w-4 accent-[#276132]"
-          />
-          <span>
-            <span className="font-semibold">Active</span>
-            <span className="block text-xs text-[#3A3229]/60">
-              Customers can see and buy this product.
-            </span>
-          </span>
-        </label>
-
-        <label className="flex items-start gap-3 font-['Inter'] text-sm text-[#163B22]">
-          <input
-            type="checkbox"
-            checked={values.isFeatured}
-            onChange={(event) => setField("isFeatured", event.target.checked)}
-            className="mt-0.5 h-4 w-4 accent-[#276132]"
-          />
-          <span>
-            <span className="font-semibold">Best selling</span>
-            <span className="block text-xs text-[#3A3229]/60">
-              Show on the home page (the first 5 are shown).
-            </span>
-          </span>
-        </label>
-      </section>
+          <div className="flex items-start gap-3">
+            <Checkbox
+              id="isFeatured"
+              checked={values.isFeatured}
+              onCheckedChange={(checked) =>
+                setField("isFeatured", Boolean(checked))
+              }
+              className="mt-0.5"
+            />
+            <div>
+              <Label
+                htmlFor="isFeatured"
+                className="cursor-pointer font-semibold text-[#163B22]"
+              >
+                Best Selling (Featured on Home Page)
+              </Label>
+              <p className="text-xs text-[#3A3229]/60">
+                Display this product in the &ldquo;Best Selling Products&rdquo;
+                section on the home page.
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {hasErrors && (
-        <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 font-['Inter'] text-sm text-red-700">
-          Please fix the highlighted fields.
+        <p
+          role="alert"
+          className="rounded-lg border border-[#C1440E]/20 bg-[#C1440E]/10 px-4 py-3 text-sm text-[#C1440E]"
+        >
+          Please fix the highlighted fields above.
         </p>
       )}
 
       {serverError && (
-        <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 font-['Inter'] text-sm text-red-700">
+        <p
+          role="alert"
+          className="rounded-lg border border-[#C1440E]/20 bg-[#C1440E]/10 px-4 py-3 text-sm text-[#C1440E]"
+        >
           {serverError}
         </p>
       )}
@@ -416,32 +581,41 @@ function ProductForm({ product, subcategories }: ProductFormProps) {
           type="submit"
           disabled={isSaving}
           aria-busy={isSaving}
-          className="rounded-full bg-[#D9A404] px-8 py-5 font-bold text-[#163B22] hover:bg-[#276132] hover:text-white"
+          className="h-11 rounded-full bg-[#D9A404] px-8 font-bold text-[#163B22] hover:bg-[#276132] hover:text-white"
         >
           {isSaving
             ? newFiles.length > 0
-              ? "Saving and uploading photos..."
+              ? "Saving & uploading photos..."
               : "Saving..."
             : product
-              ? "Save changes"
-              : "Create product"}
+              ? "Save Changes"
+              : "Create Product"}
         </Button>
 
-        <Link
-          to="/admin/products"
-          className="font-['Inter'] text-sm font-semibold text-[#276132] hover:underline"
+        <Button
+          render={<Link to="/admin/products" />}
+          variant="outline"
+          className="h-11 rounded-full"
         >
           Cancel
-        </Link>
+        </Button>
       </div>
     </form>
   )
 }
 
-function FormMessage({ title, children }: { title: string; children?: ReactNode }) {
+function FormMessage({
+  title,
+  children,
+}: {
+  title: string
+  children?: ReactNode
+}) {
   return (
     <div role="alert" className="py-12 text-center">
-      <h2 className="text-xl font-semibold text-[#163B22]">{title}</h2>
+      <h2 className="font-heading text-xl font-semibold text-[#163B22]">
+        {title}
+      </h2>
       {children}
     </div>
   )
@@ -451,15 +625,24 @@ export default function AdminProductForm() {
   const { id } = useParams()
   const productQuery = useAdminProduct(id)
   const subcategoriesQuery = useSubcategories()
+  const offersQuery = useAdminOffers()
 
   if (id && productQuery.isPending) {
-    return <div className="h-96 max-w-3xl animate-pulse rounded-lg bg-white" aria-busy="true" />
+    return (
+      <div
+        className="h-96 max-w-3xl animate-pulse rounded-lg bg-white"
+        aria-busy="true"
+      />
+    )
   }
 
   if (id && productQuery.isError) {
     return isNotFoundError(productQuery.error) ? (
       <FormMessage title="Product not found">
-        <Link to="/admin/products" className="mt-4 inline-block font-semibold text-[#276132] underline">
+        <Link
+          to="/admin/products"
+          className="mt-4 inline-block font-semibold text-[#276132] underline"
+        >
           Back to products
         </Link>
       </FormMessage>
@@ -477,7 +660,12 @@ export default function AdminProductForm() {
   }
 
   if (subcategoriesQuery.isPending) {
-    return <div className="h-96 max-w-3xl animate-pulse rounded-lg bg-white" aria-busy="true" />
+    return (
+      <div
+        className="h-96 max-w-3xl animate-pulse rounded-lg bg-white"
+        aria-busy="true"
+      />
+    )
   }
 
   if (subcategoriesQuery.isError) {
@@ -494,12 +682,12 @@ export default function AdminProductForm() {
     )
   }
 
-  // `key` makes the form start fresh when another product is opened
   return (
     <ProductForm
       key={id ?? "new"}
       product={id ? productQuery.data : undefined}
       subcategories={subcategoriesQuery.data}
+      offers={offersQuery.data ?? []}
     />
   )
 }

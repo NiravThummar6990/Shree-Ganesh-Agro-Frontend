@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { Link, useParams } from "react-router-dom"
 import {
   CheckCircle2,
@@ -7,18 +8,20 @@ import {
   Truck,
   MapPin,
   ClipboardCheck,
+  Download,
+  Eye,
+  Printer,
 } from "lucide-react"
 
 import PageContent from "@/components/layout/PageContent"
+import OrderInvoiceDialog from "@/components/order-invoice-dialog"
+import OrderTimeline from "@/components/order-timeline"
 import { Button } from "@/components/ui/button"
-import type { PaymentMethod } from "@/features/orders/order.types"
+import { FadeIn, ScalePop } from "@/components/ui/motion-primitives"
+import { paymentLabels } from "@/features/orders/order-status"
 import { useOrder } from "@/features/orders/use-orders"
 import { isNotFoundError } from "@/lib/errors"
-
-const paymentLabels: Record<PaymentMethod, string> = {
-  COD: "Cash on Delivery",
-  ONLINE: "Online Payment",
-}
+import { downloadOrderBillPdf } from "@/lib/invoice"
 
 const OrderConfirmationSkeleton = () => (
   <PageContent>
@@ -33,6 +36,9 @@ const OrderConfirmationSkeleton = () => (
 
 const OrderConfirmation = () => {
   const { id } = useParams()
+  const [invoiceViewMode, setInvoiceViewMode] = useState<
+    "invoice" | "pdf" | null
+  >(null)
   const { data: order, isPending, isError, error, refetch } = useOrder(id)
 
   if (isPending) {
@@ -119,9 +125,9 @@ const OrderConfirmation = () => {
             <div className="pointer-events-none absolute -bottom-16 -left-10 h-36 w-36 rounded-full bg-[#276132]/5 sm:h-48 sm:w-48" />
 
             <div className="relative">
-              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#276132]/10 ring-8 ring-[#276132]/5 sm:h-24 sm:w-24">
+              <ScalePop className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#276132]/10 ring-8 ring-[#276132]/5 sm:h-24 sm:w-24">
                 <CheckCircle2 className="h-11 w-11 text-[#276132] sm:h-12 sm:w-12" />
-              </div>
+              </ScalePop>
 
               <p className="mt-7 text-[10px] font-bold tracking-[0.25em] text-[#B5651D] uppercase sm:text-xs">
                 Shree Ganesh Agro
@@ -141,11 +147,58 @@ const OrderConfirmation = () => {
                 <span>Order ID:</span>
                 <span className="break-all">{orderNumber}</span>
               </div>
+
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setInvoiceViewMode("invoice")}
+                  className="gap-1.5 rounded-full border-[#276132]/25 text-[#163B22] hover:bg-[#EAF7DD]"
+                >
+                  <Printer className="h-4 w-4" />
+                  Print Bill
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setInvoiceViewMode("pdf")}
+                  className="gap-1.5 rounded-full border-[#276132]/25 text-[#163B22] hover:bg-[#EAF7DD]"
+                >
+                  <Eye className="h-4 w-4 text-[#276132]" />
+                  View PDF
+                </Button>
+
+                <Button
+                  type="button"
+                  onClick={() => downloadOrderBillPdf(order)}
+                  className="gap-1.5 rounded-full bg-[#163B22] font-semibold text-white hover:bg-[#276132]"
+                >
+                  <Download className="h-4 w-4 text-[#D9A404]" />
+                  Download PDF Bill
+                </Button>
+              </div>
             </div>
           </section>
 
+          <OrderInvoiceDialog
+            order={order}
+            open={Boolean(invoiceViewMode)}
+            initialView={invoiceViewMode ?? "invoice"}
+            onOpenChange={(open) => {
+              if (!open) setInvoiceViewMode(null)
+            }}
+          />
+
+          <FadeIn delay={0.12} className="mt-6">
+            <OrderTimeline order={order} viewer="customer" />
+          </FadeIn>
+
           {/* Order and Delivery Information */}
-          <div className="mt-6 grid min-w-0 grid-cols-1 items-start gap-6 lg:mt-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(300px,0.85fr)] lg:gap-8">
+          <FadeIn
+            delay={0.18}
+            className="mt-6 grid min-w-0 grid-cols-1 items-start gap-6 lg:mt-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(300px,0.85fr)] lg:gap-8"
+          >
             {/* Ordered Products */}
             <section className="min-w-0 rounded-lg border border-[#276132]/10 bg-white p-4 shadow-[0_15px_50px_rgba(22,59,34,0.06)] sm:rounded-xl sm:p-6 lg:p-8">
               <div className="flex items-center gap-3">
@@ -265,8 +318,16 @@ const OrderConfirmation = () => {
                     <p className="mt-2">{shippingAddress.addressLine}</p>
 
                     <p>
-                      {shippingAddress.city}, {shippingAddress.state} -{" "}
-                      {shippingAddress.pincode}
+                      {[
+                        shippingAddress.city,
+                        shippingAddress.taluka && `Ta: ${shippingAddress.taluka}`,
+                        shippingAddress.district &&
+                          `Dist: ${shippingAddress.district}`,
+                        shippingAddress.state,
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}{" "}
+                      - {shippingAddress.pincode}
                     </p>
                   </div>
                 </div>
@@ -305,7 +366,7 @@ const OrderConfirmation = () => {
                 </div>
               </div>
             </section>
-          </div>
+          </FadeIn>
 
           {/* Continue Shopping */}
           <section className="mt-6 rounded-lg border border-[#276132]/10 bg-white p-5 text-center shadow-[0_10px_35px_rgba(22,59,34,0.05)] sm:mt-8 sm:rounded-xl sm:p-8">

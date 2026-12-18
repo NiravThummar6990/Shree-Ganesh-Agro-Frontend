@@ -1,10 +1,23 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
-import { MapPin, PackageOpen } from "lucide-react"
+import {
+  CheckCircle2,
+  Download,
+  Eye,
+  FileText,
+  MapPin,
+  PackageOpen,
+  Star,
+} from "lucide-react"
+import { toast } from "sonner"
 
 import PageContent from "@/components/layout/PageContent"
+import OrderInvoiceDialog from "@/components/order-invoice-dialog"
 import OrderStatusBadge from "@/components/order-status-badge"
+import OrderTimeline from "@/components/order-timeline"
 import PaginationNav from "@/components/pagination-nav"
+import { ReviewDialog } from "@/components/product-reviews"
+import { FadeIn } from "@/components/ui/motion-primitives"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,9 +31,14 @@ import {
 import { Button } from "@/components/ui/button"
 import { paymentLabels } from "@/features/orders/order-status"
 import type { Order, OrderStatus } from "@/features/orders/order.types"
-import { useCancelOrder, useMyOrders } from "@/features/orders/use-orders"
+import {
+  useCancelOrder,
+  useConfirmOrderDelivery,
+  useMyOrders,
+} from "@/features/orders/use-orders"
 import { getErrorMessage } from "@/lib/errors"
 import { formatDate, formatPrice } from "@/lib/format"
+import { downloadOrderBillPdf } from "@/lib/invoice"
 
 const ORDERS_PER_PAGE = 5
 const SKELETON_COUNT = 3
@@ -33,14 +51,36 @@ type OrderCardProps = {
 
 const OrderCard = ({ order }: OrderCardProps) => {
   const [isConfirmOpen, setIsConfirmOpen] = useState(false)
+  const [isDeliveryDialogOpen, setIsDeliveryDialogOpen] = useState(false)
+  const [invoiceViewMode, setInvoiceViewMode] = useState<
+    "invoice" | "pdf" | null
+  >(null)
+  const [reviewTarget, setReviewTarget] = useState<{
+    productId: string
+    name: string
+  } | null>(null)
   const cancelMutation = useCancelOrder()
+  const confirmDeliveryMutation = useConfirmOrderDelivery()
 
   const canCancel = CANCELLABLE_STATUSES.includes(order.status)
+  const canConfirmDelivery = order.status === "Shipped"
+  const isDelivered = order.status === "Delivered"
   const { shippingAddress } = order
 
   const handleCancel = () => {
     cancelMutation.mutate(order.id, {
+      onSuccess: () => toast.success(`Order ${order.orderNumber} cancelled`),
       onSettled: () => setIsConfirmOpen(false),
+    })
+  }
+
+  const handleConfirmDelivery = () => {
+    confirmDeliveryMutation.mutate(order.id, {
+      onSuccess: () =>
+        toast.success(`Thank you! Order ${order.orderNumber} marked delivered.`),
+      onError: (err) =>
+        toast.error(getErrorMessage(err, "Could not confirm delivery.")),
+      onSettled: () => setIsDeliveryDialogOpen(false),
     })
   }
 
@@ -64,6 +104,10 @@ const OrderCard = ({ order }: OrderCardProps) => {
         <OrderStatusBadge status={order.status} />
       </header>
 
+      <div className="border-b border-[#276132]/10 px-4 py-3.5 sm:px-6">
+        <OrderTimeline order={order} viewer="customer" />
+      </div>
+
       <div className="space-y-3 px-4 py-4 sm:px-6">
         {order.items.map((item) => (
           <div key={item.id} className="flex items-center gap-3">
@@ -86,9 +130,28 @@ const OrderCard = ({ order }: OrderCardProps) => {
               </p>
             </div>
 
-            <p className="shrink-0 font-['Inter'] text-sm font-semibold text-[#276132]">
-              {formatPrice(item.subTotal)}
-            </p>
+            <div className="flex shrink-0 flex-col items-end gap-1.5">
+              <p className="font-['Inter'] text-sm font-semibold text-[#276132]">
+                {formatPrice(item.subTotal)}
+              </p>
+              {isDelivered && (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={() =>
+                    setReviewTarget({
+                      productId: item.productId,
+                      name: item.name,
+                    })
+                  }
+                  className="gap-1 border-[#D9A404]/50 bg-[#FAF3E4] text-[11px] font-semibold text-[#163B22] hover:bg-[#D9A404]"
+                >
+                  <Star className="h-3 w-3 fill-[#D9A404] text-[#D9A404]" />
+                  Rate &amp; Review
+                </Button>
+              )}
+            </div>
           </div>
         ))}
       </div>
@@ -103,8 +166,15 @@ const OrderCard = ({ order }: OrderCardProps) => {
             </p>
             <p>{shippingAddress.addressLine}</p>
             <p>
-              {shippingAddress.city}, {shippingAddress.state} -{" "}
-              {shippingAddress.pincode}
+              {[
+                shippingAddress.city,
+                shippingAddress.taluka && `Ta: ${shippingAddress.taluka}`,
+                shippingAddress.district && `Dist: ${shippingAddress.district}`,
+                shippingAddress.state,
+              ]
+                .filter(Boolean)
+                .join(", ")}{" "}
+              - {shippingAddress.pincode}
             </p>
             <p>{shippingAddress.phone}</p>
           </div>
@@ -135,14 +205,58 @@ const OrderCard = ({ order }: OrderCardProps) => {
         </dl>
       </div>
 
-      {(canCancel || cancelMutation.isError) && (
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#276132]/10 px-4 py-3 sm:px-6">
-          {cancelMutation.isError ? (
-            <p role="alert" className="font-['Inter'] text-xs text-red-700">
-              {getErrorMessage(cancelMutation.error, "Could not cancel order.")}
-            </p>
-          ) : (
-            <span />
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#276132]/10 px-4 py-3 sm:px-6">
+        {cancelMutation.isError ? (
+          <p role="alert" className="font-['Inter'] text-xs text-red-700">
+            {getErrorMessage(cancelMutation.error, "Could not cancel order.")}
+          </p>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setInvoiceViewMode("invoice")}
+              className="gap-1.5 border-[#276132]/25 text-[#163B22] hover:bg-[#EAF7DD]"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              View / Print Bill
+            </Button>
+
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setInvoiceViewMode("pdf")}
+              className="gap-1.5 border-[#276132]/25 bg-white text-[#163B22] hover:bg-[#EAF7DD]"
+            >
+              <Eye className="h-3.5 w-3.5 text-[#276132]" />
+              View PDF
+            </Button>
+
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => downloadOrderBillPdf(order)}
+              className="gap-1.5 border-[#D9A404]/50 bg-[#FAF3E4] text-[#163B22] hover:bg-[#D9A404]"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Download PDF
+            </Button>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-2">
+          {canConfirmDelivery && (
+            <Button
+              type="button"
+              onClick={() => setIsDeliveryDialogOpen(true)}
+              className="gap-1.5 bg-[#276132] font-semibold text-white hover:bg-[#163B22]"
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              I Received This Order
+            </Button>
           )}
 
           {canCancel && (
@@ -155,7 +269,54 @@ const OrderCard = ({ order }: OrderCardProps) => {
               Cancel Order
             </Button>
           )}
-        </footer>
+        </div>
+      </footer>
+
+      <OrderInvoiceDialog
+        order={order}
+        open={Boolean(invoiceViewMode)}
+        initialView={invoiceViewMode ?? "invoice"}
+        onOpenChange={(open) => {
+          if (!open) setInvoiceViewMode(null)
+        }}
+      />
+
+      <AlertDialog
+        open={isDeliveryDialogOpen}
+        onOpenChange={setIsDeliveryDialogOpen}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirm order delivery?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Confirm that you received order {order.orderNumber}. After
+              confirming, you can rate and review the delivered products.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Not Yet</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDelivery}
+              disabled={confirmDeliveryMutation.isPending}
+              className="bg-[#276132] text-white hover:bg-[#163B22]"
+            >
+              {confirmDeliveryMutation.isPending
+                ? "Confirming..."
+                : "Yes, Received"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {reviewTarget && (
+        <ReviewDialog
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          productId={reviewTarget.productId}
+          productName={reviewTarget.name}
+        />
       )}
 
       <AlertDialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
@@ -175,6 +336,7 @@ const OrderCard = ({ order }: OrderCardProps) => {
             <AlertDialogAction
               onClick={handleCancel}
               disabled={cancelMutation.isPending}
+              className="bg-[#C1440E] text-white hover:bg-[#a53311]"
             >
               {cancelMutation.isPending ? "Cancelling..." : "Yes, Cancel"}
             </AlertDialogAction>
@@ -273,7 +435,11 @@ const Orders = () => {
             )}
 
             {!isError &&
-              orders.map((order) => <OrderCard key={order.id} order={order} />)}
+              orders.map((order, index) => (
+                <FadeIn key={order.id} delay={Math.min(index, 5) * 0.06}>
+                  <OrderCard order={order} />
+                </FadeIn>
+              ))}
           </div>
 
           <PaginationNav

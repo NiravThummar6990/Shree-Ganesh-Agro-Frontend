@@ -15,6 +15,8 @@ export type ShippingAddress = {
   phone: string
   addressLine: string
   city: string
+  taluka?: string
+  district?: string
   state: string
   pincode: string
 }
@@ -23,8 +25,10 @@ export type OrderItem = {
   id: string
   productId: string
   name: string
+  nameGu?: string
   image: string
   unit: string
+  unitGu?: string
   price: number
   quantity: number
   subTotal: number
@@ -42,6 +46,13 @@ export type Order = {
   totalAmount: number
   shippingAddress: ShippingAddress
   items: OrderItem[]
+  deliveryOtp?: string
+  courierName?: string
+  trackingNumber?: string
+  confirmedAt?: string | null
+  processingAt?: string | null
+  shippedAt?: string | null
+  deliveredAt?: string | null
   createdAt: string
 }
 
@@ -57,10 +68,24 @@ export type OrderListParams = {
   status?: OrderStatus
 }
 
+export type RazorpayOrderPayload = {
+  keyId: string
+  orderId: string
+  amount: number
+  currency: string
+}
+
+export type VerifyPaymentInput = {
+  razorpayOrderId: string
+  razorpayPaymentId: string
+  razorpaySignature: string
+}
+
 export type OrderResponse = {
   success: boolean
   message?: string
   data: Order
+  razorpay?: RazorpayOrderPayload
 }
 
 export type OrderListResponse = {

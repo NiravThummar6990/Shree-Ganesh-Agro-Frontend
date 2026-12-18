@@ -10,8 +10,10 @@ import {
   Plus,
   Sparkles,
 } from "lucide-react"
+import { AnimatePresence, motion } from "motion/react"
 
 import PageContent from "@/components/layout/PageContent"
+import { FadeIn } from "@/components/ui/motion-primitives"
 import { useCart } from "@/context/cart-context"
 
 import {
@@ -141,9 +143,11 @@ export default function Cart() {
                     </div>
 
                     <div className="mt-4 h-2 overflow-hidden rounded-full bg-[#FAF3E4]">
-                      <div
-                        className="h-full rounded-full bg-[#276132] transition-all duration-500"
-                        style={{ width: `${deliveryProgress}%` }}
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${deliveryProgress}%` }}
+                        transition={{ duration: 0.45, ease: "easeOut" }}
+                        className="h-full rounded-full bg-[#276132]"
                       />
                     </div>
                   </>
@@ -167,9 +171,9 @@ export default function Cart() {
               </div>
 
               {/* MAIN GRID */}
-              <div className="grid gap-6 lg:grid-cols-[1fr_370px] lg:items-start">
+              <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
                 {/* PRODUCTS */}
-                <section className="overflow-hidden rounded border border-[#276132]/10 bg-white shadow-[0_15px_50px_rgba(22,59,34,0.08)]">
+                <section className="min-w-0 overflow-hidden rounded border border-[#276132]/10 bg-white shadow-[0_15px_50px_rgba(22,59,34,0.08)]">
                   {/* CARD HEADER */}
                   <div className="flex items-center justify-between border-b border-[#194023]/10 px-5 py-5 sm:px-7">
                     <div>
@@ -190,13 +194,18 @@ export default function Cart() {
 
                   {/* PRODUCT LIST */}
                   <div className="px-4 sm:px-6">
-                    {cart.map((item) => (
-                      <div
-                        key={item.id}
-                        className="group relative flex items-center gap-4 border-b border-[#194023]/10 py-5 last:border-b-0 sm:gap-5 sm:py-6"
-                      >
+                    <AnimatePresence initial={false}>
+                      {cart.map((item) => (
+                        <motion.div
+                          key={item.id}
+                          layout
+                          initial={{ opacity: 0, y: 12 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, x: -24, transition: { duration: 0.2 } }}
+                          className="group relative flex items-start gap-3 border-b border-[#194023]/10 py-4 last:border-b-0 sm:items-center sm:gap-5 sm:py-6"
+                        >
                         {/* PRODUCT IMAGE */}
-                        <div className="relative h-28 w-28 shrink-0 sm:h-40 sm:w-40">
+                        <div className="relative h-20 w-20 shrink-0 sm:h-32 sm:w-32 md:h-36 md:w-36">
                           <div className="h-full w-full overflow-hidden rounded border border-[#276132]/10 bg-[#FAF3E4]">
                             <img
                               src={item.image}
@@ -240,14 +249,14 @@ export default function Cart() {
                                 <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                               </AlertDialogTrigger>
 
-                              <AlertDialogContent className="border-[#276132]/20 sm:rounded-xl dark:border-[#276132]/40 dark:bg-[#19271a]">
+                              <AlertDialogContent className="border-[#276132]/20 bg-white sm:rounded-xl">
                                 <AlertDialogHeader>
-                                  <AlertDialogTitle className="font-['Fraunces'] text-xl text-[#163B22] dark:text-[#E3DBB0]">
+                                  <AlertDialogTitle className="font-heading text-xl text-[#163B22]">
                                     Remove Product from Cart
                                   </AlertDialogTitle>
-                                  <AlertDialogDescription className="font-['Inter'] text-sm leading-relaxed text-[#3A3229]/75 dark:text-[#cdcabe]/80">
+                                  <AlertDialogDescription className="text-sm leading-relaxed text-[#3A3229]/75">
                                     You are about to remove{" "}
-                                    <span className="font-semibold text-[#163B22] dark:text-[#FFD700]">
+                                    <span className="font-semibold text-[#163B22]">
                                       {item.name}
                                     </span>{" "}
                                     from your cart.
@@ -258,14 +267,12 @@ export default function Cart() {
                                 </AlertDialogHeader>
 
                                 <AlertDialogFooter className="gap-2">
-                                  <AlertDialogCancel
-                                    className="border-[#276132]/30 font-['Inter'] transition-colors hover:border-[#276132] hover:bg-[#E8EFE4] hover:text-[#163B22] dark:border-[#276132]/60 dark:hover:border-[#FFD700] dark:hover:bg-[#26452C] dark:hover:text-[#F3FFEC]"
-                                  >
+                                  <AlertDialogCancel className="border-[#276132]/30 hover:bg-[#EAF7DD] hover:text-[#163B22]">
                                     Keep Product
                                   </AlertDialogCancel>
                                   <AlertDialogAction
                                     onClick={() => handleRemove(item.id)}
-                                    className="flex items-center bg-[#C1440E] font-['Inter'] text-white transition-colors hover:bg-[#b03012] dark:bg-[#992910] dark:text-[#FDF6ED] dark:hover:bg-[#a53311]"
+                                    className="flex items-center bg-[#C1440E] text-white hover:bg-[#a53311]"
                                   >
                                     <Trash2 className="mr-2 h-4 w-4" />
                                     Remove
@@ -334,8 +341,9 @@ export default function Cart() {
                             </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
+                        </motion.div>
+                      ))}
+                    </AnimatePresence>
                   </div>
 
                   {/* CONTINUE SHOPPING */}
@@ -351,7 +359,7 @@ export default function Cart() {
                 </section>
 
                 {/* ORDER SUMMARY */}
-                <aside className="lg:sticky lg:top-24">
+                <FadeIn delay={0.1} className="lg:sticky lg:top-24">
                   <div className="overflow-hidden rounded border border-[#276132]/10 bg-[#163B22] shadow-[0_15px_50px_rgba(22,59,34,0.16)]">
                     <div className="border-b border-white/10 px-6 py-6 sm:px-7">
                       <p className="font-['Inter'] text-[10px] font-semibold tracking-[0.2em] text-[#D9A404] uppercase">
@@ -473,7 +481,7 @@ export default function Cart() {
                       </div>
                     </div>
                   </div>
-                </aside>
+                </FadeIn>
               </div>
             </>
           )}

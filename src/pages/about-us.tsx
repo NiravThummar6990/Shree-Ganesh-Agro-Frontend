@@ -1,4 +1,7 @@
+import { motion } from "motion/react"
+
 import PageContent from "@/components/layout/PageContent"
+import { FadeIn, ScalePop } from "@/components/ui/motion-primitives"
 
 const features = [
   "Wide selection of agricultural products",
@@ -34,7 +37,10 @@ const AboutUs = () => {
           </div>
 
           {/* Intro + seal */}
-          <div className="mb-10 grid grid-cols-1 gap-8 rounded-2xl bg-white p-8 shadow-[0_4px_20px_rgba(22,59,34,0.08)] sm:grid-cols-[1fr_auto] sm:items-center sm:p-10">
+          <FadeIn
+            delay={0.05}
+            className="mb-10 grid grid-cols-1 gap-6 rounded-2xl bg-white p-5 shadow-[0_4px_20px_rgba(22,59,34,0.08)] sm:grid-cols-[1fr_auto] sm:items-center sm:gap-8 sm:p-10"
+          >
             <div>
               <p className="mb-4 font-['Inter'] text-lg leading-relaxed text-[#3A3229]">
                 Welcome to{" "}
@@ -51,7 +57,7 @@ const AboutUs = () => {
                 nutritious products at fair prices.
               </p>
             </div>
-            <div className="flex shrink-0 items-center justify-center">
+            <ScalePop delay={0.18} className="flex shrink-0 items-center justify-center">
               <div className="flex h-28 w-28 rotate-[-6deg] flex-col items-center justify-center rounded-full border-2 border-dashed border-[#B5651D] font-['Inter'] text-[#B5651D]">
                 <span className="text-[10px] font-bold tracking-wide uppercase">
                   Farm to
@@ -66,11 +72,15 @@ const AboutUs = () => {
                   Day One
                 </span>
               </div>
-            </div>
-          </div>
+            </ScalePop>
+          </FadeIn>
 
           {/* Values statement */}
-          <div className="mb-10 rounded-2xl bg-white p-8 shadow-[0_4px_20px_rgba(22,59,34,0.08)] sm:p-10">
+          <FadeIn
+            inView
+            delay={0.06}
+            className="mb-10 rounded-2xl bg-white p-5 shadow-[0_4px_20px_rgba(22,59,34,0.08)] sm:p-10"
+          >
             <h2 className="mb-3 font-['Fraunces'] text-2xl font-semibold text-[#163B22]">
               What We Stand For
             </h2>
@@ -80,14 +90,19 @@ const AboutUs = () => {
               responsible farming practices and ensure you receive genuine,
               top-quality produce.
             </p>
-          </div>
+          </FadeIn>
 
           {/* Feature checklist */}
           <div className="mb-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {features.map((feature) => (
-              <div
+            {features.map((feature, idx) => (
+              <motion.div
                 key={feature}
-                className="flex items-start gap-3 rounded-xl bg-white p-5 shadow-[0_4px_20px_rgba(22,59,34,0.08)] transition-transform duration-200 hover:-translate-y-0.5"
+                initial={{ opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.35, delay: idx * 0.07 }}
+                whileHover={{ y: -3 }}
+                className="flex items-start gap-3 rounded-xl bg-white p-5 shadow-[0_4px_20px_rgba(22,59,34,0.08)]"
               >
                 <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#D9A404]/15 font-['Inter'] text-xs font-bold text-[#B5651D]">
                   ✓
@@ -95,7 +110,7 @@ const AboutUs = () => {
                 <span className="font-['Inter'] text-sm leading-relaxed text-[#3A3229]">
                   {feature}
                 </span>
-              </div>
+              </motion.div>
             ))}
           </div>
 
@@ -106,13 +121,13 @@ const AboutUs = () => {
           </p>
 
           {/* Contact card */}
-          <div className="mx-auto flex max-w-md flex-col items-center gap-2 rounded-2xl border border-dashed border-[#194023]/25 bg-white px-8 py-7 text-center shadow-[0_4px_20px_rgba(22,59,34,0.08)]">
+          <div className="mx-auto flex max-w-md flex-col items-center gap-2 rounded-2xl border border-dashed border-[#194023]/25 bg-white px-5 py-6 text-center shadow-[0_4px_20px_rgba(22,59,34,0.08)] sm:px-8 sm:py-7">
             <span className="font-['Inter'] text-xs font-semibold tracking-[0.2em] text-[#B5651D] uppercase">
               Get In Touch
             </span>
             <a
               href="mailto:info@shreeganeshagro.com"
-              className="font-['JetBrains_Mono'] text-lg font-medium text-[#163B22] underline decoration-[#D9A404] decoration-2 underline-offset-4 transition-colors hover:text-[#276132]"
+              className="break-all font-['JetBrains_Mono'] text-sm font-medium text-[#163B22] underline decoration-[#D9A404] decoration-2 underline-offset-4 transition-colors hover:text-[#276132] sm:text-lg"
             >
               info@shreeganeshagro.com
             </a>
