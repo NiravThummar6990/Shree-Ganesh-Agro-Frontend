@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react"
 import { AnimatePresence, motion } from "motion/react"
 
 import { useActiveOffers } from "@/features/products/use-products"
+import { useAppLanguage } from "@/i18n"
 
 interface OfferSlide {
   img: string
@@ -12,23 +13,26 @@ interface OfferSlide {
   href: string
 }
 
-const FALLBACK_OFFERS: OfferSlide[] = [
+const FALLBACK_OFFERS: Array<OfferSlide & { titleGu: string }> = [
   {
     img: "/image/offer1.jpg",
     title: "Organic Fertilizer Combo",
-    badge: "30% OFF",
+    titleGu: "સજીવ ખાતર કોમ્બો ઓફર",
+    badge: "30%",
     href: "/products?category=fertilizer",
   },
   {
     img: "/image/offer2.jpg",
     title: "Crop Care Package",
-    badge: "25% OFF",
+    titleGu: "પાક સંભાળ ખાસ પેકેજ",
+    badge: "25%",
     href: "/products?category=fertilizer",
   },
   {
     img: "/image/offer3.jpg",
     title: "Special Seed Offer",
-    badge: "20% OFF",
+    titleGu: "ખાસ બિયારણ ઓફર",
+    badge: "20%",
     href: "/products?category=seed",
   },
 ]
@@ -38,18 +42,24 @@ const AUTOPLAY_INTERVAL_MS = 3500
 const OfferSlider: React.FC = () => {
   const navigate = useNavigate()
   const { data: liveOffers } = useActiveOffers()
+  const { t, isGu, localizeText } = useAppLanguage()
 
   const slides: OfferSlide[] =
     liveOffers && liveOffers.length > 0
       ? liveOffers.map((offer) => ({
           img: offer.Product_id?.Images?.[0]?.url || "/image/offer1.jpg",
-          title: offer.Title,
-          badge: `${offer.discountPercentage}% OFF`,
+          title: localizeText(offer.Title, offer.Title_gu),
+          badge: `${offer.discountPercentage}% ${t("common.off")}`,
           href: offer.Product_id?.Slug
             ? `/products/${offer.Product_id.Slug}`
             : "/products",
         }))
-      : FALLBACK_OFFERS
+      : FALLBACK_OFFERS.map((offer) => ({
+          img: offer.img,
+          title: isGu ? offer.titleGu : offer.title,
+          badge: `${offer.badge} ${t("common.off")}`,
+          href: offer.href,
+        }))
 
   const [current, setCurrent] = useState(0)
   const [isPaused, setIsPaused] = useState(false)
@@ -118,13 +128,13 @@ const OfferSlider: React.FC = () => {
           >
             <p className="flex items-center gap-1 text-[10px] font-semibold tracking-wider text-[#B5651D] uppercase sm:text-xs">
               <Sparkles className="h-3 w-3 text-[#D9A404]" aria-hidden />
-              Special Offer
+              {t("home.specialOffersBadge")}
             </p>
             <h2 className="font-heading text-base font-extrabold text-[#163B22] sm:text-lg md:text-xl">
               {activeOffer.badge}
             </h2>
             <p className="text-[10px] font-medium text-[#3A3229]/70 sm:text-xs">
-              Limited Time
+              {t("home.specialOffersTitle")}
             </p>
           </motion.div>
 
@@ -146,7 +156,7 @@ const OfferSlider: React.FC = () => {
               onClick={() => navigate(activeOffer.href)}
               className="w-full rounded-full bg-[#D9A404] py-2 text-xs font-bold text-[#163B22] shadow-lg transition-colors duration-200 hover:bg-[#276132] hover:text-white hover:shadow-xl sm:py-2.5 sm:text-sm md:text-base"
             >
-              Shop Now
+              {t("home.shopNow")}
             </motion.button>
           </div>
 

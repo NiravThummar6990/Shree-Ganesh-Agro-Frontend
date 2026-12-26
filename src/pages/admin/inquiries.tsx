@@ -1,6 +1,7 @@
 import { CheckCircle2, Mail, RotateCcw } from "lucide-react"
 import { toast } from "sonner"
 
+import AdminPageHeader from "@/components/admin/admin-page-header"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -11,14 +12,17 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { InquiriesSkeleton } from "@/components/ui/page-loader"
+import MessageCircleIcon from "@/components/ui/message-circle-icon"
 import {
   useAdminInquiries,
   useUpdateInquiryStatus,
 } from "@/features/admin/use-admin"
+import { useAppLanguage } from "@/i18n"
 import { getErrorMessage } from "@/lib/errors"
 import { formatDateTime } from "@/lib/format"
 
 export default function AdminInquiries() {
+  const { isGu, t } = useAppLanguage()
   const inquiriesQuery = useAdminInquiries()
   const updateStatus = useUpdateInquiryStatus()
 
@@ -26,21 +30,18 @@ export default function AdminInquiries() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-heading text-2xl font-bold text-[#163B22] sm:text-3xl">
-          Customer Inquiries
-        </h1>
-        <p className="text-sm text-[#3A3229]/70">
-          Messages sent by visitors from the Contact Us page.
-        </p>
-      </div>
+      <AdminPageHeader
+        icon={MessageCircleIcon}
+        title={t("admin.inquiries.title")}
+        subtitle={t("admin.inquiries.subtitle")}
+      />
 
       {inquiriesQuery.isPending && <InquiriesSkeleton count={3} />}
 
       {messages.length === 0 && !inquiriesQuery.isPending && (
         <Card className="border-dashed border-[#276132]/25 bg-white">
           <CardContent className="py-12 text-center text-sm text-[#3A3229]/65">
-            No customer inquiries yet.
+            {isGu ? "હજી સુધી કોઈ પૂછપરછ નથી." : "No customer inquiries yet."}
           </CardContent>
         </Card>
       )}
@@ -79,7 +80,9 @@ export default function AdminInquiries() {
                         : "bg-[#D9A404]/20 text-[#8A6A00]"
                     }
                   >
-                    {item.status}
+                    {isResolved
+                      ? t("admin.inquiries.resolvedBadge")
+                      : t("admin.inquiries.newBadge")}
                   </Badge>
 
                   <Button
@@ -96,11 +99,18 @@ export default function AdminInquiries() {
                         {
                           onSuccess: () =>
                             toast.success(
-                              `Marked inquiry as ${isResolved ? "New" : "Resolved"}`
+                              isGu
+                                ? `પૂછપરછ ${isResolved ? "નવી" : "ઉકેલાયેલ"} તરીકે ચિહ્નિત થઈ`
+                                : `Marked inquiry as ${isResolved ? "New" : "Resolved"}`
                             ),
                           onError: (err) =>
                             toast.error(
-                              getErrorMessage(err, "Could not update inquiry.")
+                              getErrorMessage(
+                                err,
+                                isGu
+                                  ? "પૂછપરછ અપડેટ થઈ શકી નહીં."
+                                  : "Could not update inquiry."
+                              )
                             ),
                         }
                       )
@@ -109,12 +119,12 @@ export default function AdminInquiries() {
                     {isResolved ? (
                       <>
                         <RotateCcw className="mr-1 h-3.5 w-3.5" />
-                        Reopen
+                        {t("admin.inquiries.reopen")}
                       </>
                     ) : (
                       <>
                         <CheckCircle2 className="mr-1 h-3.5 w-3.5 text-[#276132]" />
-                        Mark Resolved
+                        {t("admin.inquiries.markResolved")}
                       </>
                     )}
                   </Button>

@@ -6,10 +6,12 @@ import PageContent from "@/components/layout/PageContent"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { useAppLanguage } from "@/i18n"
 import api from "@/lib/api"
 import { getErrorMessage } from "@/lib/errors"
 
 function ResetPassword() {
+  const { t } = useAppLanguage()
   const [searchParams] = useSearchParams()
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
@@ -69,7 +71,7 @@ function ResetPassword() {
                 <Lock className="h-7 w-7" />
               </span>
               <h1 className="mb-2 font-heading text-2xl font-semibold text-[#163B22] sm:text-3xl">
-                Reset Password
+                {t("auth.resetTitle")}
               </h1>
               <div className="mx-auto mb-3 flex items-center justify-center gap-2">
                 <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
@@ -79,7 +81,7 @@ function ResetPassword() {
                 <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
               </div>
               <p className="mb-0 text-sm text-[#3A3229]/80">
-                Enter your new password below.
+                {t("auth.resetSubtitle")}
               </p>
             </div>
 
@@ -89,14 +91,14 @@ function ResetPassword() {
                   htmlFor="password"
                   className="block text-sm font-semibold text-[#163B22]"
                 >
-                  New Password
+                  {t("auth.newPassword")}
                 </Label>
                 <Input
                   id="password"
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter new password"
+                  placeholder={t("auth.passwordPlaceholder")}
                   minLength={8}
                   autoComplete="new-password"
                   required
@@ -109,14 +111,14 @@ function ResetPassword() {
                   htmlFor="confirmPassword"
                   className="block text-sm font-semibold text-[#163B22]"
                 >
-                  Confirm New Password
+                  {t("auth.confirmPassword")}
                 </Label>
                 <Input
                   id="confirmPassword"
                   type="password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Confirm new password"
+                  placeholder={t("auth.passwordPlaceholder")}
                   minLength={8}
                   autoComplete="new-password"
                   required
@@ -129,7 +131,7 @@ function ResetPassword() {
                 disabled={loading}
                 className="h-11 w-full rounded-full bg-[#D9A404] text-base font-semibold text-[#163B22] transition-colors duration-200 hover:bg-[#276132] hover:text-white"
               >
-                {loading ? "Resetting..." : "Reset Password"}
+                {loading ? t("auth.resetting") : t("auth.resetPasswordBtn")}
               </Button>
 
               {error && (
@@ -155,7 +157,7 @@ function ResetPassword() {
                   to="/login"
                   className="font-semibold text-[#276132] underline-offset-2 hover:underline"
                 >
-                  {done ? "Go to login" : "Back to login"}
+                  {done ? t("auth.signIn") : t("auth.backToLogin")}
                 </Link>
               </p>
             </form>

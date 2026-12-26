@@ -13,6 +13,7 @@ import {
 } from "lucide-react"
 
 import PageContent from "@/components/layout/PageContent"
+import PageHeader from "@/components/layout/PageHeader"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -29,9 +30,11 @@ import { Textarea } from "@/components/ui/textarea"
 import { toast } from "sonner"
 import { useCart, type CartItem } from "@/context/cart-context"
 import {
+  DELIVERY_STATE,
   getDistrictsByState,
   getTalukasByDistrict,
-  INDIAN_STATES,
+  localizeGujaratDistrict,
+  localizeGujaratTaluka,
 } from "@/data/india-locations"
 import { createIdempotencyKey } from "@/features/orders/order.api"
 import type { PaymentMethod } from "@/features/orders/order.types"
@@ -40,6 +43,7 @@ import {
   useFailOrderPayment,
   useVerifyOrderPayment,
 } from "@/features/orders/use-orders"
+import { useAppLanguage } from "@/i18n"
 import { getErrorMessage } from "@/lib/errors"
 import {
   createRazorpayCheckout,
@@ -52,6 +56,7 @@ const DELIVERY_FEE = 49
 export default function Checkout() {
   const navigate = useNavigate()
   const { cartItems: cart, cartTotal, clearCart } = useCart()
+  const { t, isGu } = useAppLanguage()
   const createOrder = useCreateOrder()
   const verifyPayment = useVerifyOrderPayment()
   const failPayment = useFailOrderPayment()
@@ -66,7 +71,7 @@ export default function Checkout() {
   const [city, setCity] = useState("")
   const [taluka, setTaluka] = useState("")
   const [district, setDistrict] = useState("")
-  const [state, setState] = useState("")
+  const [state] = useState(DELIVERY_STATE)
   const [pincode, setPincode] = useState("")
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("COD")
   const [error, setError] = useState("")
@@ -92,32 +97,32 @@ export default function Checkout() {
     if (isSubmitting) return
 
     if (cart.length === 0) {
-      setError("Your cart is empty. Please add products first.")
+      setError(t("checkout.emptySubtitle"))
       return
     }
 
     if (!/^[6-9]\d{9}$/.test(phone.trim())) {
-      setError("Please enter a valid 10-digit Indian mobile number.")
+      setError(t("checkout.invalidPhone"))
       return
     }
 
     if (!state.trim()) {
-      setError("Please select your State.")
+      setError(t("checkout.selectState"))
       return
     }
 
     if (!district.trim()) {
-      setError("Please select your District.")
+      setError(t("checkout.selectDistrict"))
       return
     }
 
     if (!taluka.trim()) {
-      setError("Please select your Taluka.")
+      setError(t("checkout.selectTaluka"))
       return
     }
 
-    if (!/^\d{6}$/.test(pincode.trim())) {
-      setError("Please enter a valid 6-digit PIN code.")
+    if (!/^3[6-9]\d{4}$/.test(pincode.trim())) {
+      setError(t("checkout.invalidGujaratPincode"))
       return
     }
 
@@ -126,9 +131,7 @@ export default function Checkout() {
       const loaded = await loadRazorpayScript()
       if (!loaded) {
         setIsProcessingPayment(false)
-        setError(
-          "Could not load Razorpay checkout. Please check your internet connection or use Cash on Delivery."
-        )
+        setError(t("checkout.paymentVerifyFailed"))
         return
       }
     }
@@ -157,14 +160,14 @@ export default function Checkout() {
 
       if (paymentMethod === "COD") {
         clearCart()
-        toast.success("Order placed successfully!")
+        toast.success(t("checkout.orderPlacedSuccess"))
         navigate(`/order-confirmation/${response.data.id}`, { replace: true })
         return
       }
 
       if (!response.razorpay) {
         setIsProcessingPayment(false)
-        setError("Could not initialize online payment. Please try again.")
+        setError(t("checkout.paymentVerifyFailed"))
         return
       }
 
@@ -175,8 +178,8 @@ export default function Checkout() {
         key: response.razorpay.keyId,
         amount: response.razorpay.amount,
         currency: response.razorpay.currency,
-        name: "Shree Ganesh Agro",
-        description: `Order ${response.data.orderNumber}`,
+        name: t("brand.name"),
+        description: `${t("orders.orderNumber", { number: response.data.orderNumber })}`,
         order_id: response.razorpay.orderId,
         prefill: {
           name: fullName.trim(),
@@ -200,16 +203,13 @@ export default function Checkout() {
               },
             })
             clearCart()
-            toast.success("Payment successful! Order confirmed.")
+            toast.success(t("checkout.orderPlacedSuccess"))
             navigate(`/order-confirmation/${verifiedOrder.id}`, {
               replace: true,
             })
           } catch (verifyError) {
             setError(
-              getErrorMessage(
-                verifyError,
-                "Payment received, but verification failed. Please check My Orders or contact support."
-              )
+              getErrorMessage(verifyError, t("checkout.paymentVerifyFailed"))
             )
           } finally {
             setIsProcessingPayment(false)
@@ -222,9 +222,7 @@ export default function Checkout() {
             failPayment.mutate(localOrderId)
             idempotencyKey.current = createIdempotencyKey()
             setIsProcessingPayment(false)
-            setError(
-              "Payment popup was closed before completing payment. Your cart items are still saved—you can try again."
-            )
+            setError(t("checkout.paymentCancelled"))
           },
         },
       })
@@ -236,46 +234,39 @@ export default function Checkout() {
         idempotencyKey.current = createIdempotencyKey()
         setIsProcessingPayment(false)
         setError(
-          rpFailure.error?.description ||
-            "Online payment failed. Please try again or use Cash on Delivery."
+          rpFailure.error?.description || t("checkout.paymentVerifyFailed")
         )
       })
 
       razorpayInstance.open()
     } catch (mutationError) {
       setIsProcessingPayment(false)
-      setError(
-        getErrorMessage(
-          mutationError,
-          "We could not place your order. Please try again."
-        )
-      )
+      setError(getErrorMessage(mutationError, t("common.somethingWrong")))
     }
   }
 
   if (cart.length === 0) {
     return (
       <PageContent>
-        <div className="min-h-screen bg-[#F3F7F2] px-3 py-8 sm:px-6 lg:px-10">
-          <div className="mx-auto max-w-2xl rounded-3xl border border-dashed border-[#276132]/25 bg-white px-4 py-10 text-center shadow-[0_15px_50px_rgba(22,59,34,0.08)] sm:px-10 sm:py-16">
+        <div className="min-h-screen bg-[#F3F7F2] px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
+          <div className="mx-auto max-w-2xl rounded-2xl border border-dashed border-[#276132]/25 bg-white px-5 py-12 text-center shadow-[0_8px_24px_rgba(22,59,34,0.06)] sm:px-10 sm:py-16">
             <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-[#FAF3E4] ring-8 ring-[#276132]/5 sm:h-20 sm:w-20">
               <ShoppingBag className="h-7 w-7 text-[#B5651D] sm:h-9 sm:w-9" />
             </div>
 
-            <h1 className="font-['Fraunces'] text-2xl font-bold text-[#163B22] sm:text-3xl">
-              Your Cart is Empty
+            <h1 className="font-heading text-2xl font-bold text-[#163B22] sm:text-3xl">
+              {t("checkout.emptyTitle")}
             </h1>
 
-            <p className="mx-auto mt-3 max-w-md font-['Inter'] text-xs leading-6 text-[#3A3229]/60 sm:text-sm">
-              Add your favourite agricultural products before proceeding to
-              checkout.
+            <p className="mx-auto mt-3 max-w-md text-xs leading-6 text-[#3A3229]/60 sm:text-sm">
+              {t("checkout.emptySubtitle")}
             </p>
 
             <Link
               to="/products"
-              className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#D9A404] px-6 py-3 font-['Inter'] text-sm font-semibold text-[#163B22] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#276132] hover:text-white hover:shadow-lg"
+              className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#D9A404] px-6 py-3 text-sm font-semibold text-[#163B22] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#276132] hover:text-white hover:shadow-lg"
             >
-              Browse Products
+              {t("checkout.browseProducts")}
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -286,34 +277,21 @@ export default function Checkout() {
 
   return (
     <PageContent>
-      <div className="min-h-screen bg-[#F3F7F2] px-2 py-7 sm:px-6 lg:px-10 lg:py-10">
+      <div className="min-h-screen bg-[#F3F7F2] px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
         <div className="mx-auto max-w-6xl">
           {/* HEADER */}
-          <div className="mx-auto mb-8 max-w-2xl text-center sm:mb-12">
-            <span className="mb-3 inline-block font-['Inter'] text-[10px] font-semibold tracking-[0.25em] text-[#B5651D] uppercase sm:text-xs">
-              Complete Your Purchase
-            </span>
-
-            <h1 className="mb-4 font-['Fraunces'] text-2xl font-semibold text-[#163B22] sm:text-4xl">
-              Checkout
-            </h1>
-
-            <div className="mx-auto mb-5 flex items-center justify-center gap-2">
-              <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
-              <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
-              <span className="h-6 w-6 rounded-full border border-dashed border-[#276132]" />
-              <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
-              <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
-            </div>
-
-            <p className="font-['Inter'] text-xs leading-relaxed text-[#3A3229]/80 sm:text-base">
-              Provide your delivery details and review your selected
-              agricultural products before placing your order.
-            </p>
-          </div>
+          <FadeIn>
+            <PageHeader
+              eyebrow={t("checkout.title")}
+              eyebrowIcon={<CreditCard className="h-3.5 w-3.5" aria-hidden />}
+              title={t("checkout.title")}
+              subtitle={t("checkout.subtitle")}
+              className="mb-8"
+            />
+          </FadeIn>
 
           {/* DELIVERY MESSAGE */}
-          <div className="mb-6 rounded border border-[#276132]/10 bg-white p-3 shadow-sm sm:p-5">
+          <div className="mb-6 rounded-2xl border border-[#276132]/15 bg-white p-4 shadow-[0_8px_24px_rgba(22,59,34,0.06)] sm:p-5">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#276132]/10 sm:h-9 sm:w-9">
@@ -325,22 +303,22 @@ export default function Checkout() {
                 </div>
 
                 <div>
-                  <p className="font-['Inter'] text-xs font-semibold text-[#163B22] sm:text-sm">
+                  <p className="text-xs font-semibold text-[#163B22] sm:text-sm">
                     {deliveryFee === 0
-                      ? "Congratulations! Free Delivery Unlocked"
-                      : `Add ₹${(FREE_DELIVERY_THRESHOLD - subtotal).toLocaleString("en-IN")} more for Free Delivery`}
+                      ? t("cart.freeDeliveryUnlocked")
+                      : t("cart.freeDeliveryHint", {
+                          amount: `₹${(FREE_DELIVERY_THRESHOLD - subtotal).toLocaleString("en-IN")}`,
+                        })}
                   </p>
 
-                  <p className="font-['Inter'] text-[11px] text-[#3A3229]/60 sm:text-xs">
-                    {deliveryFee === 0
-                      ? "Your order qualifies for free delivery."
-                      : "Orders of ₹999 or more qualify for free delivery."}
+                  <p className="text-[11px] text-[#3A3229]/60 sm:text-xs">
+                    {t("productDetails.deliveryPromise")}
                   </p>
                 </div>
               </div>
 
-              <span className="font-['Inter'] text-[11px] font-semibold text-[#276132] sm:text-xs">
-                {deliveryFee === 0 ? "FREE DELIVERY" : "DELIVERY OFFER"}
+              <span className="text-[11px] font-semibold text-[#276132] sm:text-xs">
+                {deliveryFee === 0 ? t("common.freeDelivery") : t("common.deliveryFee")}
               </span>
             </div>
           </div>
@@ -363,18 +341,18 @@ export default function Checkout() {
             {/* LEFT SIDE */}
             <FadeIn delay={0.05} className="space-y-6">
               {/* CUSTOMER DETAILS */}
-              <section className="overflow-hidden rounded border border-[#276132]/10 bg-white shadow-[0_15px_50px_rgba(22,59,34,0.08)]">
+              <section className="overflow-hidden rounded-2xl border border-[#276132]/15 bg-white shadow-[0_8px_24px_rgba(22,59,34,0.06)]">
                 <div className="flex flex-col items-start gap-2 border-b border-[#194023]/10 px-4 py-4 sm:flex-row sm:items-center sm:gap-4 sm:px-7 sm:py-5">
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#276132]/10 sm:h-11 sm:w-11">
                     <MapPin className="h-5 w-5 text-[#276132]" />
                   </div>
 
                   <div>
-                    <h2 className="font-['Fraunces'] text-lg font-bold text-[#163B22] sm:text-xl">
-                      Delivery Address
+                    <h2 className="font-heading text-lg font-bold text-[#163B22] sm:text-xl">
+                      {t("checkout.deliveryDetails")}
                     </h2>
-                    <p className="mt-1 font-['Inter'] text-xs text-[#3A3229]/50">
-                      Enter the address where you want your order delivered.
+                    <p className="mt-1 text-xs text-[#3A3229]/50">
+                      {t("checkout.subtitle")}
                     </p>
                   </div>
                 </div>
@@ -385,7 +363,7 @@ export default function Checkout() {
                       htmlFor="fullName"
                       className="mb-2 block text-xs font-semibold text-[#163B22]"
                     >
-                      Full Name *
+                      {t("checkout.fullName")} *
                     </Label>
                     <Input
                       id="fullName"
@@ -395,7 +373,7 @@ export default function Checkout() {
                       autoComplete="name"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Enter your full name"
+                      placeholder={t("checkout.fullNamePlaceholder")}
                       className="h-11 border-[#276132]/20 bg-[#F3F7F2]/50 text-[#163B22] focus-visible:bg-white"
                     />
                   </div>
@@ -404,7 +382,7 @@ export default function Checkout() {
                       htmlFor="phone"
                       className="mb-2 block text-xs font-semibold text-[#163B22]"
                     >
-                      Mobile Number *
+                      {t("checkout.phone")} *
                     </Label>
 
                     <Input
@@ -419,7 +397,7 @@ export default function Checkout() {
                       onChange={(e) =>
                         setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
                       }
-                      placeholder="10-digit mobile number"
+                      placeholder={t("checkout.phonePlaceholder")}
                       className="h-11 border-[#276132]/20 bg-[#F3F7F2]/50 text-[#163B22] focus-visible:bg-white"
                     />
                   </div>
@@ -428,7 +406,7 @@ export default function Checkout() {
                       htmlFor="address"
                       className="mb-2 block text-xs font-semibold text-[#163B22]"
                     >
-                      House No. / Street / Area *
+                      {t("checkout.addressLine")} *
                     </Label>
 
                     <Textarea
@@ -440,40 +418,32 @@ export default function Checkout() {
                       rows={3}
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
-                      placeholder="Enter your complete address"
+                      placeholder={t("checkout.addressLinePlaceholder")}
                       className="resize-y border-[#276132]/20 bg-[#F3F7F2]/50 text-[#163B22] focus-visible:bg-white"
                     />
                   </div>
+                  <div className="rounded-lg border border-[#276132]/20 bg-[#EAF7DD]/65 px-3.5 py-2.5 text-xs font-medium text-[#163B22] sm:col-span-2">
+                    {t("checkout.gujaratOnlyNotice")}
+                  </div>
+
                   <div>
                     <Label
                       htmlFor="state"
                       className="mb-2 block text-xs font-semibold text-[#163B22]"
                     >
-                      State *
+                      {t("checkout.state")} *
                     </Label>
 
-                    <Select
-                      value={state}
-                      onValueChange={(val) => {
-                        setState(val ?? "")
-                        setDistrict("")
-                        setTaluka("")
-                      }}
+                    <div
+                      id="state"
+                      aria-readonly="true"
+                      className="flex h-11 w-full items-center justify-between rounded-md border border-[#276132]/20 bg-[#EAF7DD]/50 px-3 text-sm font-semibold text-[#163B22]"
                     >
-                      <SelectTrigger
-                        id="state"
-                        className="w-full border-[#276132]/20 bg-[#F3F7F2]/50 text-[#163B22] data-[size=default]:h-11 focus-visible:bg-white"
-                      >
-                        <SelectValue placeholder="Select State" />
-                      </SelectTrigger>
-                      <SelectContent className="max-h-72">
-                        {INDIAN_STATES.map((st) => (
-                          <SelectItem key={st} value={st}>
-                            {st}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                      <span>{isGu ? "ગુજરાત (Gujarat)" : "Gujarat"}</span>
+                      <span className="rounded bg-[#276132] px-2 py-0.5 text-[10px] font-bold text-white">
+                        {isGu ? "ફક્ત ગુજરાત" : "Gujarat Only"}
+                      </span>
+                    </div>
                   </div>
 
                   <div>
@@ -481,12 +451,11 @@ export default function Checkout() {
                       htmlFor="district"
                       className="mb-2 block text-xs font-semibold text-[#163B22]"
                     >
-                      District *
+                      {t("checkout.district")} *
                     </Label>
 
                     <Select
                       value={district}
-                      disabled={!state}
                       onValueChange={(val) => {
                         setDistrict(val ?? "")
                         setTaluka("")
@@ -496,16 +465,16 @@ export default function Checkout() {
                         id="district"
                         className="w-full border-[#276132]/20 bg-[#F3F7F2]/50 text-[#163B22] data-[size=default]:h-11 focus-visible:bg-white"
                       >
-                        <SelectValue
-                          placeholder={
-                            state ? "Select District" : "Select State first"
-                          }
-                        />
+                        <SelectValue placeholder={t("checkout.selectDistrict")}>
+                          {district
+                            ? localizeGujaratDistrict(district, isGu)
+                            : undefined}
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectContent className="max-h-72">
                         {availableDistricts.map((dist) => (
                           <SelectItem key={dist} value={dist}>
-                            {dist}
+                            {localizeGujaratDistrict(dist, isGu)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -517,7 +486,7 @@ export default function Checkout() {
                       htmlFor="taluka"
                       className="mb-2 block text-xs font-semibold text-[#163B22]"
                     >
-                      Taluka *
+                      {t("checkout.taluka")} *
                     </Label>
 
                     <Select
@@ -532,15 +501,19 @@ export default function Checkout() {
                         <SelectValue
                           placeholder={
                             district
-                              ? "Select Taluka"
-                              : "Select District first"
+                              ? t("checkout.selectTaluka")
+                              : t("checkout.selectDistrict")
                           }
-                        />
+                        >
+                          {taluka
+                            ? localizeGujaratTaluka(taluka, isGu)
+                            : undefined}
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectContent className="max-h-72">
                         {availableTalukas.map((tal) => (
                           <SelectItem key={tal} value={tal}>
-                            {tal}
+                            {localizeGujaratTaluka(tal, isGu)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -552,7 +525,7 @@ export default function Checkout() {
                       htmlFor="city"
                       className="mb-2 block text-xs font-semibold text-[#163B22]"
                     >
-                      City / Village *
+                      {t("checkout.cityVillage")} *
                     </Label>
 
                     <Input
@@ -563,7 +536,7 @@ export default function Checkout() {
                       autoComplete="address-level2"
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
-                      placeholder="Enter city or village"
+                      placeholder={t("checkout.cityPlaceholder")}
                       className="h-11 border-[#276132]/20 bg-[#F3F7F2]/50 text-[#163B22] focus-visible:bg-white"
                     />
                   </div>
@@ -572,7 +545,7 @@ export default function Checkout() {
                       htmlFor="pincode"
                       className="mb-2 block text-xs font-semibold text-[#163B22]"
                     >
-                      PIN Code *
+                      {t("checkout.pincode")} *
                     </Label>
 
                     <Input
@@ -588,7 +561,7 @@ export default function Checkout() {
                           e.target.value.replace(/\D/g, "").slice(0, 6)
                         )
                       }
-                      placeholder="6-digit PIN code"
+                      placeholder={t("checkout.pincodePlaceholder")}
                       className="h-11 border-[#276132]/20 bg-[#F3F7F2]/50 text-[#163B22] focus-visible:bg-white"
                     />
                   </div>
@@ -596,18 +569,18 @@ export default function Checkout() {
               </section>
 
               {/* PAYMENT METHOD */}
-              <section className="overflow-hidden rounded border border-[#276132]/10 bg-white shadow-[0_15px_50px_rgba(22,59,34,0.08)]">
+              <section className="overflow-hidden rounded-2xl border border-[#276132]/15 bg-white shadow-[0_8px_24px_rgba(22,59,34,0.06)]">
                 <div className="flex flex-col items-start gap-2 border-b border-[#194023]/10 px-4 py-4 sm:flex-row sm:items-center sm:gap-4 sm:px-7 sm:py-5">
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#276132]/10 sm:h-11 sm:w-11">
                     <CreditCard className="h-5 w-5 text-[#276132]" />
                   </div>
 
                   <div>
-                    <h2 className="font-['Fraunces'] text-lg font-bold text-[#163B22] sm:text-xl">
-                      Payment Method
+                    <h2 className="font-heading text-lg font-bold text-[#163B22] sm:text-xl">
+                      {t("checkout.paymentMethod")}
                     </h2>
-                    <p className="mt-1 font-['Inter'] text-xs text-[#3A3229]/50">
-                      Select your preferred payment option.
+                    <p className="mt-1 text-xs text-[#3A3229]/50">
+                      {t("checkout.subtitle")}
                     </p>
                   </div>
                 </div>
@@ -631,13 +604,10 @@ export default function Checkout() {
                       />
                       <span className="flex-1">
                         <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[#163B22]">
-                          Online Payment (Razorpay)
-                          <span className="rounded-full bg-[#EAF7DD] px-2 py-0.5 text-[11px] font-medium text-[#276132]">
-                            UPI • Card • Netbanking
-                          </span>
+                          {t("checkout.onlineTitle")}
                         </span>
                         <span className="mt-1 block text-xs leading-relaxed text-[#3A3229]/65">
-                          Pay securely using Google Pay, PhonePe, Paytm, Debit/Credit Card, or Netbanking.
+                          {t("checkout.onlineDesc")}
                         </span>
                       </span>
                     </label>
@@ -653,10 +623,10 @@ export default function Checkout() {
                       />
                       <span>
                         <span className="block text-sm font-semibold text-[#163B22]">
-                          Cash on Delivery (COD)
+                          {t("checkout.codTitle")}
                         </span>
                         <span className="mt-1 block text-xs leading-relaxed text-[#3A3229]/65">
-                          Pay when your order is delivered to your address.
+                          {t("checkout.codDesc")}
                         </span>
                       </span>
                     </label>
@@ -665,15 +635,14 @@ export default function Checkout() {
               </section>
 
               {/* TRUST MESSAGE */}
-              <div className="flex flex-col items-start gap-2 rounded border border-[#276132]/10 bg-white p-3 shadow-sm sm:flex-row sm:items-center sm:gap-3 sm:p-4">
+              <div className="flex flex-col items-start gap-2 rounded-2xl border border-[#276132]/15 bg-white p-4 shadow-[0_8px_24px_rgba(22,59,34,0.06)] sm:flex-row sm:items-center sm:gap-3 sm:p-5">
                 <ShieldCheck className="h-5 w-5 shrink-0 text-[#276132] sm:h-6 sm:w-6" />
                 <div>
-                  <p className="font-['Inter'] text-xs font-semibold text-[#163B22] sm:text-sm">
-                    Secure &amp; Trusted Checkout
+                  <p className="text-xs font-semibold text-[#163B22] sm:text-sm">
+                    {t("home.trustPriceTitle")}
                   </p>
-                  <p className="mt-1 font-['Inter'] text-[11px] leading-relaxed text-[#3A3229]/60 sm:text-xs">
-                    Please review your delivery details before placing your
-                    order.
+                  <p className="mt-1 text-[11px] leading-relaxed text-[#3A3229]/60 sm:text-xs">
+                    {t("home.trustPriceDesc")}
                   </p>
                 </div>
               </div>
@@ -740,12 +709,17 @@ function PlaceOrderButton({
   total,
   className = "",
 }: PlaceOrderButtonProps) {
+  const { t, isGu } = useAppLanguage()
   const idleLabel =
     paymentMethod === "ONLINE"
-      ? `Pay ₹${total.toLocaleString("en-IN")} Online`
-      : "Place Order"
+      ? `${t("checkout.payAndOrder")} (₹${total.toLocaleString("en-IN")})`
+      : t("checkout.placeOrder")
   const busyLabel =
-    paymentMethod === "ONLINE" ? "Processing Payment..." : "Placing Order..."
+    paymentMethod === "ONLINE"
+      ? isGu
+        ? "પેમેન્ટ ચાલુ છે..."
+        : "Processing Payment..."
+      : t("checkout.processingOrder")
 
   return (
     <Button
@@ -776,70 +750,75 @@ function OrderSummaryMobile({
   deliveryFee,
   total,
 }: OrderSummaryProps) {
+  const { t, localizeText, localizeUnit } = useAppLanguage()
   return (
-    <section className="overflow-hidden rounded border border-[#276132]/10 bg-white shadow-[0_15px_50px_rgba(22,59,34,0.08)]">
+    <section className="overflow-hidden rounded-2xl border border-[#276132]/15 bg-white shadow-[0_8px_24px_rgba(22,59,34,0.06)]">
       <div className="border-b border-[#194023]/10 px-4 py-4 sm:px-7 sm:py-5">
-        <p className="font-['Inter'] text-[10px] font-semibold tracking-[0.2em] text-[#B5651D] uppercase">
-          Order Summary
+        <p className="text-[10px] font-semibold tracking-[0.2em] text-[#B5651D] uppercase">
+          {t("checkout.orderSummary")}
         </p>
-        <h2 className="mt-2 font-['Fraunces'] text-xl font-bold text-[#163B22]">
-          Your Order
+        <h2 className="mt-2 font-heading text-xl font-bold text-[#163B22]">
+          {t("cart.itemsLabel", { count: itemCount })}
         </h2>
-        <p className="mt-1 font-['Inter'] text-xs text-[#3A3229]/50">
-          {itemCount} item{itemCount !== 1 ? "s" : ""} in your cart
-        </p>
       </div>
       <div className="px-4 py-5 sm:px-7 sm:py-6">
         {/* PRODUCTS */}
         <div className="space-y-4">
-          {cart.map((item) => (
-            <div key={item.id} className="flex items-center gap-3">
-              <div className="h-14 w-14 shrink-0 overflow-hidden rounded border border-[#276132]/10 bg-[#FAF3E4]">
-                <img
-                  src={item.image}
-                  alt={item.name}
-                  className="h-full w-full object-cover"
-                />
+          {cart.map((item) => {
+            const itemName = localizeText(item.name, item.nameGu)
+            const itemUnit = localizeUnit(item.unit, item.unitGu)
+            return (
+              <div key={item.id} className="flex items-center gap-3">
+                <div className="h-14 w-14 shrink-0 overflow-hidden rounded border border-[#276132]/10 bg-[#FAF3E4]">
+                  <img
+                    src={item.image}
+                    alt={itemName}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="truncate font-heading text-sm font-bold text-[#163B22]">
+                    {itemName}
+                  </h3>
+                  <p className="mt-1 text-xs text-[#3A3229]/60">
+                    {t("common.qty")}: {item.quantity} × ₹
+                    {item.price.toLocaleString("en-IN")}
+                  </p>
+                  <p className="mt-1 text-[11px] text-[#276132]">
+                    {itemUnit}
+                  </p>
+                </div>
+                <span className="shrink-0 font-mono text-xs font-bold text-[#163B22]">
+                  ₹{(item.price * item.quantity).toLocaleString("en-IN")}
+                </span>
               </div>
-              <div className="min-w-0 flex-1">
-                <h3 className="truncate font-['Fraunces'] text-sm font-bold text-[#163B22]">
-                  {item.name}
-                </h3>
-                <p className="mt-1 font-['Inter'] text-xs text-[#3A3229]/60">
-                  Qty: {item.quantity} × ₹{item.price.toLocaleString("en-IN")}
-                </p>
-                <p className="mt-1 font-['Inter'] text-[11px] text-[#276132]">
-                  Per {item.unit}
-                </p>
-              </div>
-              <span className="shrink-0 font-['JetBrains_Mono'] text-xs font-bold text-[#163B22]">
-                ₹{(item.price * item.quantity).toLocaleString("en-IN")}
-              </span>
-            </div>
-          ))}
+            )
+          })}
         </div>
         <div className="my-5 border-t border-dashed border-[#276132]/20" />
         {/* PRICE DETAILS */}
-        <div className="space-y-3 font-['Inter'] text-xs">
+        <div className="space-y-3 text-xs">
           <div className="flex items-center justify-between text-[#3A3229]/70">
-            <span>Items</span>
+            <span>{t("cart.itemsLabel", { count: itemCount })}</span>
             <span className="font-semibold text-[#163B22]">{itemCount}</span>
           </div>
           <div className="flex items-center justify-between text-[#3A3229]/70">
-            <span>Subtotal</span>
-            <span className="font-['JetBrains_Mono'] text-[#163B22]">
+            <span>{t("cart.subtotal")}</span>
+            <span className="font-mono text-[#163B22]">
               ₹{subtotal.toLocaleString("en-IN")}
             </span>
           </div>
           <div className="flex items-center justify-between text-[#3A3229]/70">
             <span className="flex items-center gap-2">
               <Truck className="h-4 w-4 text-[#276132]" />
-              Delivery
+              {t("cart.deliveryFee")}
             </span>
             {deliveryFee === 0 ? (
-              <span className="font-semibold text-[#276132]">FREE</span>
+              <span className="font-semibold text-[#276132]">
+                {t("cart.free")}
+              </span>
             ) : (
-              <span className="font-['JetBrains_Mono'] text-[#163B22]">
+              <span className="font-mono text-[#163B22]">
                 ₹{deliveryFee.toLocaleString("en-IN")}
               </span>
             )}
@@ -848,64 +827,21 @@ function OrderSummaryMobile({
         <div className="my-5 border-t border-dashed border-[#276132]/20" />
         <div className="flex items-end justify-between gap-3">
           <div>
-            <p className="font-['Inter'] text-[11px] text-[#3A3229]/60">
-              Total Amount
-            </p>
-            <p className="mt-1 font-['Fraunces'] text-base font-semibold text-[#163B22]">
-              Payable
+            <p className="text-[11px] text-[#3A3229]/60">{t("common.total")}</p>
+            <p className="mt-1 font-heading text-base font-semibold text-[#163B22]">
+              {t("cart.totalPayable")}
             </p>
           </div>
-          <span className="font-['JetBrains_Mono'] text-xl font-bold text-[#B5651D]">
+          <span className="font-mono text-xl font-bold text-[#B5651D]">
             ₹{total.toLocaleString("en-IN")}
           </span>
         </div>
-        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <div className="flex items-center gap-2 rounded border border-[#276132]/10 bg-white px-2 py-2 shadow-sm">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#276132]/10">
-              <ShieldCheck className="h-4 w-4 text-[#276132]" />
-            </div>
-            <div>
-              <p className="font-['Inter'] text-[11px] font-semibold text-[#163B22]">
-                Secure
-              </p>
-              <p className="font-['Inter'] text-[10px] text-[#3A3229]/50">
-                Safe checkout
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 rounded border border-[#276132]/10 bg-white px-2 py-2 shadow-sm">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#276132]/10">
-              <Truck className="h-4 w-4 text-[#276132]" />
-            </div>
-            <div>
-              <p className="font-['Inter'] text-[11px] font-semibold text-[#163B22]">
-                Fast Delivery
-              </p>
-              <p className="font-['Inter'] text-[10px] text-[#3A3229]/50">
-                Pan-India dispatch
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 rounded border border-[#276132]/10 bg-white px-2 py-2 shadow-sm">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#276132]/10">
-              <Leaf className="h-4 w-4 text-[#276132]" />
-            </div>
-            <div>
-              <p className="font-['Inter'] text-[11px] font-semibold text-[#163B22]">
-                Trusted
-              </p>
-              <p className="font-['Inter'] text-[10px] text-[#3A3229]/50">
-                Quality products
-              </p>
-            </div>
-          </div>
-        </div>
         <Link
           to="/cart"
-          className="mt-4 inline-flex items-center gap-2 font-['Inter'] text-xs font-semibold text-[#276132] transition-colors hover:text-[#B5651D]"
+          className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-[#276132] transition-colors hover:text-[#B5651D]"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Cart
+          {t("common.back")}
         </Link>
       </div>
     </section>
@@ -929,71 +865,76 @@ function OrderSummaryDesktop({
   isSubmitting,
   paymentMethod,
 }: OrderSummaryDesktopProps) {
+  const { t, localizeText, localizeUnit } = useAppLanguage()
   return (
     <>
-      <section className="overflow-hidden rounded border border-[#276132]/10 bg-white shadow-[0_15px_50px_rgba(22,59,34,0.08)]">
+      <section className="overflow-hidden rounded-2xl border border-[#276132]/15 bg-white shadow-[0_8px_24px_rgba(22,59,34,0.06)]">
         <div className="border-b border-[#194023]/10 px-5 py-5 sm:px-7">
-          <p className="font-['Inter'] text-[10px] font-semibold tracking-[0.2em] text-[#B5651D] uppercase">
-            Order Summary
+          <p className="text-[10px] font-semibold tracking-[0.2em] text-[#B5651D] uppercase">
+            {t("checkout.orderSummary")}
           </p>
-          <h2 className="mt-2 font-['Fraunces'] text-2xl font-bold text-[#163B22]">
-            Your Order
+          <h2 className="mt-2 font-heading text-2xl font-bold text-[#163B22]">
+            {t("cart.itemsLabel", { count: itemCount })}
           </h2>
-          <p className="mt-1 font-['Inter'] text-xs text-[#3A3229]/50">
-            {itemCount} item{itemCount !== 1 ? "s" : ""} in your cart
-          </p>
         </div>
         <div className="px-5 py-6 sm:px-7">
           {/* PRODUCTS */}
           <div className="space-y-5">
-            {cart.map((item) => (
-              <div key={item.id} className="flex items-center gap-3">
-                <div className="h-16 w-16 shrink-0 overflow-hidden rounded border border-[#276132]/10 bg-[#FAF3E4]">
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    className="h-full w-full object-cover"
-                  />
+            {cart.map((item) => {
+              const itemName = localizeText(item.name, item.nameGu)
+              const itemUnit = localizeUnit(item.unit, item.unitGu)
+              return (
+                <div key={item.id} className="flex items-center gap-3">
+                  <div className="h-16 w-16 shrink-0 overflow-hidden rounded border border-[#276132]/10 bg-[#FAF3E4]">
+                    <img
+                      src={item.image}
+                      alt={itemName}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="truncate font-heading text-sm font-bold text-[#163B22]">
+                      {itemName}
+                    </h3>
+                    <p className="mt-1 text-xs text-[#3A3229]/60">
+                      {t("common.qty")}: {item.quantity} × ₹
+                      {item.price.toLocaleString("en-IN")}
+                    </p>
+                    <p className="mt-1 text-[11px] text-[#276132]">
+                      {itemUnit}
+                    </p>
+                  </div>
+                  <span className="shrink-0 font-mono text-sm font-bold text-[#163B22]">
+                    ₹{(item.price * item.quantity).toLocaleString("en-IN")}
+                  </span>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <h3 className="truncate font-['Fraunces'] text-sm font-bold text-[#163B22]">
-                    {item.name}
-                  </h3>
-                  <p className="mt-1 font-['Inter'] text-xs text-[#3A3229]/60">
-                    Qty: {item.quantity} × ₹{item.price.toLocaleString("en-IN")}
-                  </p>
-                  <p className="mt-1 font-['Inter'] text-[11px] text-[#276132]">
-                    Per {item.unit}
-                  </p>
-                </div>
-                <span className="shrink-0 font-['JetBrains_Mono'] text-sm font-bold text-[#163B22]">
-                  ₹{(item.price * item.quantity).toLocaleString("en-IN")}
-                </span>
-              </div>
-            ))}
+              )
+            })}
           </div>
           <div className="my-6 border-t border-dashed border-[#276132]/20" />
           {/* PRICE DETAILS */}
-          <div className="space-y-4 font-['Inter'] text-sm">
+          <div className="space-y-4 text-sm">
             <div className="flex items-center justify-between text-[#3A3229]/70">
-              <span>Items</span>
+              <span>{t("cart.itemsLabel", { count: itemCount })}</span>
               <span className="font-semibold text-[#163B22]">{itemCount}</span>
             </div>
             <div className="flex items-center justify-between text-[#3A3229]/70">
-              <span>Subtotal</span>
-              <span className="font-['JetBrains_Mono'] text-[#163B22]">
+              <span>{t("cart.subtotal")}</span>
+              <span className="font-mono text-[#163B22]">
                 ₹{subtotal.toLocaleString("en-IN")}
               </span>
             </div>
             <div className="flex items-center justify-between text-[#3A3229]/70">
               <span className="flex items-center gap-2">
                 <Truck className="h-4 w-4 text-[#276132]" />
-                Delivery
+                {t("cart.deliveryFee")}
               </span>
               {deliveryFee === 0 ? (
-                <span className="font-semibold text-[#276132]">FREE</span>
+                <span className="font-semibold text-[#276132]">
+                  {t("cart.free")}
+                </span>
               ) : (
-                <span className="font-['JetBrains_Mono'] text-[#163B22]">
+                <span className="font-mono text-[#163B22]">
                   ₹{deliveryFee.toLocaleString("en-IN")}
                 </span>
               )}
@@ -1002,14 +943,12 @@ function OrderSummaryDesktop({
           <div className="my-6 border-t border-dashed border-[#276132]/20" />
           <div className="flex items-end justify-between gap-3">
             <div>
-              <p className="font-['Inter'] text-xs text-[#3A3229]/60">
-                Total Amount
-              </p>
-              <p className="mt-1 font-['Fraunces'] text-lg font-semibold text-[#163B22]">
-                Payable
+              <p className="text-xs text-[#3A3229]/60">{t("common.total")}</p>
+              <p className="mt-1 font-heading text-lg font-semibold text-[#163B22]">
+                {t("cart.totalPayable")}
               </p>
             </div>
-            <span className="font-['JetBrains_Mono'] text-2xl font-bold text-[#B5651D]">
+            <span className="font-mono text-2xl font-bold text-[#B5651D]">
               ₹{total.toLocaleString("en-IN")}
             </span>
           </div>
@@ -1022,8 +961,8 @@ function OrderSummaryDesktop({
           />
           <div className="mt-5 flex items-center justify-center gap-2 text-center">
             <ShieldCheck className="h-4 w-4 text-[#276132]" />
-            <span className="font-['Inter'] text-[11px] text-[#3A3229]/50">
-              Secure &amp; trusted checkout
+            <span className="text-[11px] text-[#3A3229]/50">
+              {t("home.trustPriceTitle")}
             </span>
           </div>
         </div>
@@ -1035,11 +974,11 @@ function OrderSummaryDesktop({
             <ShieldCheck className="h-4 w-4 text-[#276132]" />
           </div>
           <div>
-            <p className="font-['Inter'] text-xs font-semibold text-[#163B22]">
-              Secure Checkout
+            <p className="text-xs font-semibold text-[#163B22]">
+              {t("home.trustPriceTitle")}
             </p>
-            <p className="font-['Inter'] text-[10px] text-[#3A3229]/50">
-              Safe &amp; protected checkout
+            <p className="text-[10px] text-[#3A3229]/50">
+              {t("home.trustPriceDesc")}
             </p>
           </div>
         </div>
@@ -1048,11 +987,11 @@ function OrderSummaryDesktop({
             <Truck className="h-4 w-4 text-[#276132]" />
           </div>
           <div>
-            <p className="font-['Inter'] text-xs font-semibold text-[#163B22]">
-              Fast Delivery
+            <p className="text-xs font-semibold text-[#163B22]">
+              {t("home.trustDeliveryTitle")}
             </p>
-            <p className="font-['Inter'] text-[10px] text-[#3A3229]/50">
-              Reliable pan-India dispatch
+            <p className="text-[10px] text-[#3A3229]/50">
+              {t("home.trustDeliveryDesc")}
             </p>
           </div>
         </div>
@@ -1061,11 +1000,11 @@ function OrderSummaryDesktop({
             <Leaf className="h-4 w-4 text-[#276132]" />
           </div>
           <div>
-            <p className="font-['Inter'] text-xs font-semibold text-[#163B22]">
-              Trusted Products
+            <p className="text-xs font-semibold text-[#163B22]">
+              {t("home.trustQualityTitle")}
             </p>
-            <p className="font-['Inter'] text-[10px] text-[#3A3229]/50">
-              Quality agricultural products
+            <p className="text-[10px] text-[#3A3229]/50">
+              {t("home.trustQualityDesc")}
             </p>
           </div>
         </div>
@@ -1073,10 +1012,10 @@ function OrderSummaryDesktop({
       {/* BACK TO CART */}
       <Link
         to="/cart"
-        className="mt-5 inline-flex items-center gap-2 font-['Inter'] text-sm font-semibold text-[#276132] transition-colors hover:text-[#B5651D]"
+        className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#276132] transition-colors hover:text-[#B5651D]"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to Cart
+        {t("common.back")}
       </Link>
     </>
   )

@@ -140,7 +140,7 @@ export const en = {
     title: "Agricultural Store",
     subtitle:
       "Browse certified grains, high-yield seeds, pulses, and fertilizers at fair prices.",
-    searchPlaceholder: "Search seeds, grains, fertilizers, or brands...",
+    searchPlaceholder: "Search seeds, grains or fertilizers ...",
     searching: "Searching...",
     sortBy: "Sort by",
     sortOptions: {
@@ -283,6 +283,10 @@ export const en = {
     fillRequired: "Please fill in all required delivery address fields.",
     invalidPhone: "Please enter a valid 10-digit Indian mobile number.",
     invalidPincode: "Please enter a valid 6-digit PIN code.",
+    invalidGujaratPincode:
+      "Delivery is only available in Gujarat. Enter a valid 6-digit Gujarat PIN code (36xxxx–39xxxx).",
+    gujaratOnlyNotice:
+      "Currently we deliver only within Gujarat (all 33 districts & 251 talukas).",
   },
   orders: {
     pageTitle: "My Orders | Shree Ganesh Agro",
@@ -304,7 +308,7 @@ export const en = {
     downloadPdf: "Download PDF",
     deliveryOtpTitle: "Delivery Verification OTP",
     deliveryOtpDesc:
-      "Share this 6-digit OTP with the delivery partner only when receiving your parcel:",
+      "Share this 4-digit OTP with the delivery partner only when receiving your parcel:",
     courierInfo: "Courier: {{courier}} | Tracking: {{tracking}}",
     cancelOrder: "Cancel Order",
     cancelling: "Cancelling...",
@@ -506,6 +510,54 @@ export const en = {
       "Need bulk seeds or personal crop advice? Visit us or message us anytime.",
     shopCta: "Explore Store Catalog",
     contactCta: "Contact Us",
+    aiCta: "Ask Agro AI",
+    stats: {
+      coverageValue: "33 Districts",
+      coverageLabel: "All 251 talukas served across Gujarat",
+      qualityValue: "100% Tested",
+      qualityLabel: "Batch & expiry tracked certified inputs",
+      packValue: "1 kg – 50 kg",
+      packLabel: "Retail packs to bulk farm bags",
+      hoursValue: "Mon – Sat",
+      hoursLabel: "8:00 AM – 7:30 PM store & WhatsApp support",
+    },
+    missionBadge: "Purpose & Direction",
+    missionTitle: "Our Mission",
+    missionDesc:
+      "To supply farmers and rural households with pure, germination-verified seeds, balanced nutrients, and clean grains at honest rates—backed by transparent tax billing.",
+    visionTitle: "Our Vision",
+    visionDesc:
+      "To modernize local agricultural commerce in Gujarat by blending trusted neighborhood store relationships with effortless online ordering and Gujarati AI crop guidance.",
+    offerBadge: "Our Core Catalogue",
+    offerTitle: "What We Supply Every Season",
+    offerSubtitle:
+      "Carefully sourced essentials for Kharif, Rabi, and everyday household kitchens.",
+    pillars: {
+      grainTitle: "Pure Grains",
+      grainDesc: "Aromatic Basmati rice & cleaned whole wheat lots.",
+      seedTitle: "Certified Seeds",
+      seedDesc: "High-germination groundnut, mustard, sesame & wheat seeds.",
+      pulseTitle: "Protein Pulses",
+      pulseDesc: "Farm-graded soybean and wholesome pulses.",
+      fertilizerTitle: "Crop Care & Organics",
+      fertilizerDesc: "Organic fertilizers & complete crop-care combos.",
+    },
+    processBadge: "Quality Promise",
+    processTitle: "How Every Order Reaches Your Farm",
+    process: {
+      s1Title: "Batch Verification",
+      s1Desc:
+        "Every lot is checked for moisture, purity, expiry date, and batch traceability before listing.",
+      s2Title: "Safe Packing & GST Bill",
+      s2Desc:
+        "Packed in protective retail pouches or 50 kg sacks with an instant downloadable PDF tax invoice.",
+      s3Title: "OTP Delivery & Care",
+      s3Desc:
+        "Dispatched across Gujarat with 4-digit OTP delivery confirmation and post-order AI & WhatsApp help.",
+    },
+    storeBadge: "Visit or Connect",
+    storeSub:
+      "Walk into our Dhargani agro store for bulk inquiries, seed selection advice, or local pickup.",
   },
   contact: {
     pageTitle: "Contact Us | Shree Ganesh Agro",
@@ -544,26 +596,37 @@ export const en = {
     pageTitle: "Agro AI Assistant | Shree Ganesh Agro",
     customerTitle: "Agro AI Assistant",
     customerSubtitle:
-      "Ask about seeds, sowing season, fertilizers, or crop care in Gujarati, Hindi, or English.",
+      "Ask about seeds, crops, fertilizers, or upload crop photos—primary focus in Gujarati (ગુજરાતી) with English support.",
     adminTitle: "Admin AI Copilot",
     adminSubtitle:
-      "Draft product descriptions, festival offer ideas, and inventory plans in Gujarati, Hindi, or English.",
+      "Draft Gujarati & English product descriptions, festival offer ideas, and inventory plans.",
     newChat: "New Chat",
     history: "Recent Chats",
     noHistory: "No conversations yet.",
     languageLabel: "Reply Language",
     langOptions: {
       auto: "Auto Detect",
-      gu: "Gujarati (ગુજરાતી)",
+      gu: "ગુજરાતી",
       en: "English",
-      hi: "Hindi (हिन्दी)",
     },
-    placeholder: "Type your farming or product question...",
+    placeholder: "Type your farming question or attach a crop photo...",
     send: "Send",
-    thinking: "Thinking...",
+    thinking: "Analyzing...",
+    uploadPhoto: "Upload Photo",
+    takePhoto: "Take Photo",
+    photoHint: "Take or upload a crop photo to get instant problem diagnosis & solution",
+    photoAttached: "Crop photo attached",
+    photoSentFallback: "Crop photo sent for diagnosis",
+    invalidImageType: "Please choose a valid image file (JPG, PNG, WebP).",
+    imageTooLarge: "Photo must be 5 MB or smaller.",
+    photoDiagnosisBadge: "Crop Photo Diagnosis",
+    photoDiagnosisDesc:
+      "Snap or upload a photo of diseased leaves, pests, or damaged crops to get step-by-step remedies.",
+    recommendedProductsTitle: "Suggested Store Products",
+    viewProduct: "View Product",
     emptyCustomerTitle: "Namaste! How can Agro AI help your farm today?",
     emptyCustomerDesc:
-      "Ask anything about groundnut seeds, wheat varieties, organic fertilizers, or pest care.",
+      "Ask anything or share a crop photo for disease diagnosis, pest control, and fertilizer advice.",
     emptyAdminTitle: "Admin AI Assistant Ready",
     emptyAdminDesc:
       "Ask me to write Gujarati/English product descriptions, seasonal offer copy, or stock insights.",
@@ -608,7 +671,7 @@ export const en = {
     },
     dashboard: {
       title: "Store Dashboard",
-      subtitle: "Live snapshot of orders, revenue, stock health, and customer activity.",
+      subtitle: "Live snapshot of orders, revenue, stock, and customer activity.",
       totalRevenue: "Delivered Revenue",
       openPipeline: "Open Pipeline",
       totalOrders: "Total Orders",
@@ -628,7 +691,7 @@ export const en = {
     orders: {
       title: "Order Management",
       subtitle: "Review customer orders, update fulfillment stages, and verify delivery OTP.",
-      searchPlaceholder: "Search by order #, customer name, or phone...",
+      searchPlaceholder: "Search by Order ID, name, or mobile...",
       allStatuses: "All",
       orderCol: "Order",
       customerCol: "Customer",
@@ -642,7 +705,7 @@ export const en = {
       updateStatus: "Update Order Status",
       courierName: "Courier / Transport Name",
       trackingNumber: "Tracking / Lorry Receipt No.",
-      verifyOtpLabel: "Customer 6-Digit Delivery OTP",
+      verifyOtpLabel: "Customer 4-Digit Delivery OTP",
       verifyOtpHint: "Ask customer for their delivery OTP before marking as Delivered.",
       saveStatus: "Update Status",
       statusUpdated: "Order status updated successfully.",

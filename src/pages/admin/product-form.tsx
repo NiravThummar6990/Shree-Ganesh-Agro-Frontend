@@ -1,9 +1,13 @@
 import { useState, type FormEvent, type ReactNode } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
+import { ArrowLeft, ExternalLink } from "lucide-react"
 import { toast } from "sonner"
 
+import AdminPageHeader from "@/components/admin/admin-page-header"
 import ImagePicker from "@/components/admin/image-picker"
 import { Button } from "@/components/ui/button"
+import PenIcon from "@/components/ui/pen-icon"
+import SparklesIcon from "@/components/ui/sparkles-icon"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
@@ -27,7 +31,8 @@ import {
   buildProductFormData,
   checkImageFiles,
   countImages,
-  emptyProductForm,
+  createEmptyProductForm,
+  getTodayDateInput,
   toFormValues,
   validateProductForm,
   type ProductFormErrors,
@@ -41,6 +46,7 @@ import {
   useUpdateProduct,
 } from "@/features/admin/use-admin"
 import { useBrands } from "@/features/products/use-products"
+import { useAppLanguage } from "@/i18n"
 import { getErrorMessage, isNotFoundError } from "@/lib/errors"
 
 type FieldProps = {
@@ -92,12 +98,13 @@ type ProductFormProps = {
 
 function ProductForm({ product, subcategories, offers }: ProductFormProps) {
   const navigate = useNavigate()
+  const { isGu, t, localizeText } = useAppLanguage()
   const createMutation = useCreateProduct()
   const updateMutation = useUpdateProduct()
   const { data: brands = [] } = useBrands()
 
   const [values, setValues] = useState<ProductFormValues>(() =>
-    product ? toFormValues(product) : emptyProductForm
+    product ? toFormValues(product) : createEmptyProductForm()
   )
   const [newFiles, setNewFiles] = useState<File[]>([])
   const [removedIds, setRemovedIds] = useState<string[]>([])
@@ -145,27 +152,46 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
     event.preventDefault()
     setServerError("")
 
+    const effectiveValues: ProductFormValues =
+      !product && !values.manufacturedDate.trim()
+        ? { ...values, manufacturedDate: getTodayDateInput() }
+        : values
+
     const found = validateProductForm(
-      values,
+      effectiveValues,
       countImages(existingImages, removedIds, newFiles)
     )
     setErrors(found)
 
     if (Object.keys(found).length > 0) {
-      toast.error("Please check the highlighted fields.")
+      toast.error(
+        isGu
+          ? "કૃપા કરીને હાઇલાઇટ કરેલ વિગતો તપાસો."
+          : "Please check the highlighted fields."
+      )
       return
     }
 
-    const formData = buildProductFormData(values, newFiles, removedIds)
+    const formData = buildProductFormData(
+      effectiveValues,
+      newFiles,
+      removedIds
+    )
 
     const options = {
       onSuccess: (saved: AdminProduct) => {
-        const msg = `${saved.Name} was ${product ? "updated" : "created"}.`
+        const displayName = localizeText(saved.Name, saved.Name_gu)
+        const msg = isGu
+          ? `${displayName} ${product ? "અપડેટ થયું" : "ઉમેરાયું"}.`
+          : `${displayName} was ${product ? "updated" : "created"}.`
         toast.success(msg)
         navigate("/admin/products", { state: { notice: msg } })
       },
       onError: (error: unknown) => {
-        const msg = getErrorMessage(error, "Could not save the product.")
+        const msg = getErrorMessage(
+          error,
+          isGu ? "પ્રોડક્ટ સેવ થઈ શક્યું નથી." : "Could not save the product."
+        )
         setServerError(msg)
         toast.error(msg)
       },
@@ -180,7 +206,14 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
 
   const groups = new Map<string, SubcategoryOption[]>()
   for (const subcategory of subcategories) {
-    const key = subcategory.Category_id?.Name ?? "Other"
+    const key = subcategory.Category_id
+      ? localizeText(
+          subcategory.Category_id.Name,
+          subcategory.Category_id.Name_gu
+        )
+      : isGu
+        ? "અન્ય"
+        : "Other"
     groups.set(key, [...(groups.get(key) ?? []), subcategory])
   }
 
@@ -188,13 +221,24 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
     (item) => item._id === values.subcategoryId
   )
   const selectedCategoryLabel = selectedSubcategory
-    ? `${selectedSubcategory.Category_id?.Name ?? "Other"} › ${selectedSubcategory.Name}`
+    ? `${
+        selectedSubcategory.Category_id
+          ? localizeText(
+              selectedSubcategory.Category_id.Name,
+              selectedSubcategory.Category_id.Name_gu
+            )
+          : isGu
+            ? "અન્ય"
+            : "Other"
+      } › ${localizeText(selectedSubcategory.Name, selectedSubcategory.Name_gu)}`
     : undefined
 
   const selectedOffer = offers.find((offer) => offer._id === values.offerId)
   const selectedOfferLabel = selectedOffer
-    ? `${selectedOffer.Title} (${selectedOffer.discountPercentage}% OFF)`
-    : "No offer"
+    ? `${localizeText(selectedOffer.Title, selectedOffer.Title_gu)} (${selectedOffer.discountPercentage}% ${isGu ? "છૂટ" : "OFF"})`
+    : isGu
+      ? "કોઈ ઓફર નહીં"
+      : "No offer"
 
   const fieldProps = (id: keyof ProductFormValues) => ({
     id,
@@ -205,55 +249,86 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
   const hasErrors = Object.keys(errors).length > 0
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="max-w-3xl space-y-6">
-      <div>
-        <h1 className="font-heading text-2xl font-bold text-[#163B22] sm:text-3xl">
-          {product ? `Edit ${product.Name}` : "Add a New Product"}
-        </h1>
-
-        {product ? (
-          <p className="mt-1 text-xs text-[#3A3229]/65">
-            Store link: /products/{product.Slug}
-            {product.isActive && (
-              <>
-                {" · "}
-                <Link
-                  to={`/products/${product.Slug}`}
-                  className="font-semibold text-[#276132] underline"
-                >
-                  View in shop
-                </Link>
-              </>
+    <div className="space-y-6">
+      <AdminPageHeader
+        icon={product ? PenIcon : SparklesIcon}
+        title={
+          product
+            ? `${t("admin.productForm.editTitle")}: ${localizeText(product.Name, product.Name_gu)}`
+            : t("admin.productForm.addTitle")
+        }
+        subtitle={
+          product
+            ? `${isGu ? "સ્ટોર લિંક" : "Store link"}: /products/${product.Slug}`
+            : t("admin.productForm.subtitle")
+        }
+        actions={
+          <>
+            {product?.isActive && (
+              <Button
+                render={<Link to={`/products/${product.Slug}`} />}
+                variant="outline"
+                className="border-[#276132]/25 bg-white text-[#163B22] hover:bg-[#EAF7DD]"
+              >
+                <ExternalLink className="mr-1.5 h-4 w-4" />
+                {isGu ? "દુકાનમાં જુઓ" : "View in shop"}
+              </Button>
             )}
-          </p>
-        ) : (
-          <p className="mt-1 text-sm text-[#3A3229]/70">
-            Fill in the details below to list a product in your store.
-          </p>
-        )}
-      </div>
+            <Button
+              render={<Link to="/admin/products" />}
+              variant="outline"
+              className="border-[#276132]/25 bg-white text-[#163B22] hover:bg-[#EAF7DD]"
+            >
+              <ArrowLeft className="mr-1.5 h-4 w-4" />
+              {isGu ? "પ્રોડક્ટ્સ" : "All Products"}
+            </Button>
+          </>
+        }
+      />
+
+      <form onSubmit={handleSubmit} noValidate className="max-w-3xl space-y-6">
 
       <Card className="border-[#276132]/15 bg-white shadow-sm">
         <CardHeader>
           <CardTitle className="font-heading text-lg text-[#163B22]">
-            Basic Information
+            {isGu ? "મૂળભૂત માહિતી" : "Basic Information"}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <Field id="name" label="Product Name *" error={errors.name}>
-            <Input
-              {...fieldProps("name")}
-              type="text"
-              placeholder="e.g. Premium Basmati Rice"
-              value={values.name}
-              onChange={(event) => setField("name", event.target.value)}
-            />
-          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              id="name"
+              label={`${t("admin.productForm.nameEn")} *`}
+              error={errors.name}
+            >
+              <Input
+                {...fieldProps("name")}
+                type="text"
+                placeholder="e.g. Premium Basmati Rice"
+                value={values.name}
+                onChange={(event) => setField("name", event.target.value)}
+              />
+            </Field>
+
+            <Field
+              id="nameGu"
+              label={t("admin.productForm.nameGu")}
+              error={errors.nameGu}
+            >
+              <Input
+                {...fieldProps("nameGu")}
+                type="text"
+                placeholder="દા.ત. પ્રીમિયમ બાસમતી ચોખા"
+                value={values.nameGu}
+                onChange={(event) => setField("nameGu", event.target.value)}
+              />
+            </Field>
+          </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
               id="subcategoryId"
-              label="Category *"
+              label={`${t("admin.productForm.category")} *`}
               error={errors.subcategoryId}
             >
               <Select
@@ -261,7 +336,11 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
                 onValueChange={(val) => setField("subcategoryId", val ?? "")}
               >
                 <SelectTrigger id="subcategoryId" className="w-full">
-                  <SelectValue placeholder="Choose a category">
+                  <SelectValue
+                    placeholder={
+                      isGu ? "કેટેગરી પસંદ કરો" : "Choose a category"
+                    }
+                  >
                     {selectedCategoryLabel}
                   </SelectValue>
                 </SelectTrigger>
@@ -271,7 +350,8 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
                       <SelectLabel>{categoryName}</SelectLabel>
                       {items.map((item) => (
                         <SelectItem key={item._id} value={item._id}>
-                          {categoryName} › {item.Name}
+                          {categoryName} ›{" "}
+                          {localizeText(item.Name, item.Name_gu)}
                         </SelectItem>
                       ))}
                     </SelectGroup>
@@ -282,8 +362,12 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
 
             <Field
               id="brandName"
-              label="Brand (optional)"
-              hint="Pick an existing brand or type a new brand name"
+              label={t("admin.productForm.brand")}
+              hint={
+                isGu
+                  ? "હાલની બ્રાન્ડ પસંદ કરો અથવા નવી બ્રાન્ડ લખો"
+                  : "Pick an existing brand or type a new brand name"
+              }
             >
               <Input
                 id="brandName"
@@ -302,8 +386,16 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
 
             <Field
               id="offerId"
-              label="Offer / Discount (optional)"
-              hint="Automatically applies discount on store"
+              label={
+                isGu
+                  ? "ઓફર / ડિસ્કાઉન્ટ (વૈકલ્પિક)"
+                  : "Offer / Discount (optional)"
+              }
+              hint={
+                isGu
+                  ? "સ્ટોર પર આપમેળે ડિસ્કાઉન્ટ લાગુ થશે"
+                  : "Automatically applies discount on store"
+              }
             >
               <Select
                 value={values.offerId || "NONE"}
@@ -312,15 +404,18 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
                 }
               >
                 <SelectTrigger id="offerId" className="w-full">
-                  <SelectValue placeholder="No offer">
+                  <SelectValue placeholder={isGu ? "કોઈ ઓફર નહીં" : "No offer"}>
                     {selectedOfferLabel}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="NONE">No offer</SelectItem>
+                  <SelectItem value="NONE">
+                    {isGu ? "કોઈ ઓફર નહીં" : "No offer"}
+                  </SelectItem>
                   {offers.map((offer) => (
                     <SelectItem key={offer._id} value={offer._id}>
-                      {offer.Title} ({offer.discountPercentage}% OFF)
+                      {localizeText(offer.Title, offer.Title_gu)} (
+                      {offer.discountPercentage}% {isGu ? "છૂટ" : "OFF"})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -328,34 +423,52 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
             </Field>
           </div>
 
-          <Field
-            id="description"
-            label="Description"
-            error={errors.description}
-          >
-            <Textarea
-              {...fieldProps("description")}
-              rows={4}
-              placeholder="Describe the quality, uses, and benefits..."
-              value={values.description}
-              onChange={(event) => setField("description", event.target.value)}
-            />
-          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              id="description"
+              label={t("admin.productForm.descEn")}
+              error={errors.description}
+            >
+              <Textarea
+                {...fieldProps("description")}
+                rows={4}
+                placeholder="Describe the quality, uses, and benefits..."
+                value={values.description}
+                onChange={(event) => setField("description", event.target.value)}
+              />
+            </Field>
+
+            <Field
+              id="descriptionGu"
+              label={t("admin.productForm.descGu")}
+              error={errors.descriptionGu}
+            >
+              <Textarea
+                {...fieldProps("descriptionGu")}
+                rows={4}
+                placeholder="ગુણવત્તા, ઉપયોગ અને ફાયદાઓ ગુજરાતીમાં લખો..."
+                value={values.descriptionGu}
+                onChange={(event) =>
+                  setField("descriptionGu", event.target.value)
+                }
+              />
+            </Field>
+          </div>
         </CardContent>
       </Card>
 
       <Card className="border-[#276132]/15 bg-white shadow-sm">
         <CardHeader>
           <CardTitle className="font-heading text-lg text-[#163B22]">
-            Price, Stock &amp; Packaging
+            {isGu ? "કિંમત, સ્ટોક અને પેકેજિંગ" : "Price, Stock & Packaging"}
           </CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <Field
             id="price"
-            label="Price (₹) *"
+            label={`${t("admin.productForm.price")} *`}
             error={errors.price}
-            hint="Price including GST"
+            hint={isGu ? "GST સહિત કિંમત" : "Price including GST"}
           >
             <Input
               {...fieldProps("price")}
@@ -370,9 +483,13 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
 
           <Field
             id="unit"
-            label="Unit *"
+            label={`${t("admin.productForm.unitEn")} *`}
             error={errors.unit}
-            hint="For example: 50kg bag, 1 kg pack, 5L can"
+            hint={
+              isGu
+                ? "દા.ત.: 50kg bag, 1 kg pack, 5L can"
+                : "For example: 50kg bag, 1 kg pack, 5L can"
+            }
           >
             <Input
               {...fieldProps("unit")}
@@ -382,7 +499,26 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
             />
           </Field>
 
-          <Field id="stock" label="Stock Quantity *" error={errors.stock}>
+          <Field
+            id="unitGu"
+            label={t("admin.productForm.unitGu")}
+            error={errors.unitGu}
+            hint="દા.ત. 50 કિગ્રા થેલી, 1 કિગ્રા પેક"
+          >
+            <Input
+              {...fieldProps("unitGu")}
+              type="text"
+              placeholder="50 કિગ્રા થેલી"
+              value={values.unitGu}
+              onChange={(event) => setField("unitGu", event.target.value)}
+            />
+          </Field>
+
+          <Field
+            id="stock"
+            label={`${t("admin.productForm.stock")} *`}
+            error={errors.stock}
+          >
             <Input
               {...fieldProps("stock")}
               type="number"
@@ -395,9 +531,13 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
 
           <Field
             id="lowStockLimit"
-            label="Low Stock Alert At *"
+            label={`${t("admin.productForm.lowStockLimit")} *`}
             error={errors.lowStockLimit}
-            hint="Shows warning when stock reaches this number"
+            hint={
+              isGu
+                ? "આ સંખ્યા સુધી સ્ટોક પહોંચે ત્યારે ચેતવણી બતાવશે"
+                : "Shows warning when stock reaches this number"
+            }
           >
             <Input
               {...fieldProps("lowStockLimit")}
@@ -411,7 +551,11 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
             />
           </Field>
 
-          <Field id="weight" label="Weight (kg) *" error={errors.weight}>
+          <Field
+            id="weight"
+            label={`${t("admin.productForm.weight")} *`}
+            error={errors.weight}
+          >
             <Input
               {...fieldProps("weight")}
               type="number"
@@ -425,7 +569,7 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
 
           <Field
             id="gstPercentage"
-            label="GST (%) *"
+            label={`${t("admin.productForm.gst")} *`}
             error={errors.gstPercentage}
           >
             <Input
@@ -444,7 +588,7 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
 
           <Field
             id="batchNumber"
-            label="Batch Number *"
+            label={`${t("admin.productForm.batchNumber")} *`}
             error={errors.batchNumber}
           >
             <Input
@@ -455,9 +599,10 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
             />
           </Field>
 
-          <div className="hidden sm:block" />
-
-          <Field id="manufacturedDate" label="Manufactured Date (optional)">
+          <Field
+            id="manufacturedDate"
+            label={`${t("admin.productForm.manufacturedDate")} (${isGu ? "વૈકલ્પિક" : "optional"})`}
+          >
             <Input
               {...fieldProps("manufacturedDate")}
               type="date"
@@ -470,7 +615,7 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
 
           <Field
             id="expiryDate"
-            label="Expiry Date (optional)"
+            label={`${t("admin.productForm.expiryDate")} (${isGu ? "વૈકલ્પિક" : "optional"})`}
             error={errors.expiryDate}
           >
             <Input
@@ -486,7 +631,7 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
       <Card className="border-[#276132]/15 bg-white shadow-sm">
         <CardHeader>
           <CardTitle className="font-heading text-lg text-[#163B22]">
-            Product Photos
+            {t("admin.productForm.images")}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -507,7 +652,7 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
       <Card className="border-[#276132]/15 bg-white shadow-sm">
         <CardHeader>
           <CardTitle className="font-heading text-lg text-[#163B22]">
-            Store Visibility
+            {isGu ? "સ્ટોર દૃશ્યતા" : "Store Visibility"}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -525,10 +670,12 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
                 htmlFor="isActive"
                 className="cursor-pointer font-semibold text-[#163B22]"
               >
-                Active (Visible in Store)
+                {t("admin.productForm.isActive")}
               </Label>
               <p className="text-xs text-[#3A3229]/60">
-                Customers can see and buy this product on the website.
+                {isGu
+                  ? "ગ્રાહકો આ પ્રોડક્ટ વેબસાઇટ પર જોઈ અને ખરીદી શકે છે."
+                  : "Customers can see and buy this product on the website."}
               </p>
             </div>
           </div>
@@ -547,11 +694,12 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
                 htmlFor="isFeatured"
                 className="cursor-pointer font-semibold text-[#163B22]"
               >
-                Best Selling (Featured on Home Page)
+                {t("admin.productForm.isFeatured")}
               </Label>
               <p className="text-xs text-[#3A3229]/60">
-                Display this product in the &ldquo;Best Selling Products&rdquo;
-                section on the home page.
+                {isGu
+                  ? 'હોમ પેજ પર "સૌથી વધુ વેચાતા પ્રોડક્ટ્સ" વિભાગમાં દર્શાવો.'
+                  : 'Display this product in the "Best Selling Products" section on the home page.'}
               </p>
             </div>
           </div>
@@ -563,7 +711,9 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
           role="alert"
           className="rounded-lg border border-[#C1440E]/20 bg-[#C1440E]/10 px-4 py-3 text-sm text-[#C1440E]"
         >
-          Please fix the highlighted fields above.
+          {isGu
+            ? "કૃપા કરીને ઉપર હાઇલાઇટ કરેલી ભૂલો સુધારો."
+            : "Please fix the highlighted fields above."}
         </p>
       )}
 
@@ -585,11 +735,13 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
         >
           {isSaving
             ? newFiles.length > 0
-              ? "Saving & uploading photos..."
-              : "Saving..."
+              ? isGu
+                ? "સેવ અને ફોટા અપલોડ થઈ રહ્યા છે..."
+                : "Saving & uploading photos..."
+              : t("common.saving")
             : product
-              ? "Save Changes"
-              : "Create Product"}
+              ? t("admin.productForm.saveProduct")
+              : t("admin.productForm.createProduct")}
         </Button>
 
         <Button
@@ -597,10 +749,11 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
           variant="outline"
           className="h-11 rounded-full"
         >
-          Cancel
+          {t("common.cancel")}
         </Button>
       </div>
     </form>
+    </div>
   )
 }
 
@@ -623,6 +776,7 @@ function FormMessage({
 
 export default function AdminProductForm() {
   const { id } = useParams()
+  const { isGu } = useAppLanguage()
   const productQuery = useAdminProduct(id)
   const subcategoriesQuery = useSubcategories()
   const offersQuery = useAdminOffers()
@@ -638,22 +792,26 @@ export default function AdminProductForm() {
 
   if (id && productQuery.isError) {
     return isNotFoundError(productQuery.error) ? (
-      <FormMessage title="Product not found">
+      <FormMessage title={isGu ? "પ્રોડક્ટ મળ્યું નથી" : "Product not found"}>
         <Link
           to="/admin/products"
           className="mt-4 inline-block font-semibold text-[#276132] underline"
         >
-          Back to products
+          {isGu ? "પ્રોડક્ટ્સ પર પાછા જાઓ" : "Back to products"}
         </Link>
       </FormMessage>
     ) : (
-      <FormMessage title="Could not load this product">
+      <FormMessage
+        title={
+          isGu ? "આ પ્રોડક્ટ લોડ થઈ શક્યું નથી" : "Could not load this product"
+        }
+      >
         <Button
           type="button"
           onClick={() => void productQuery.refetch()}
           className="mt-5 rounded-full bg-[#D9A404] px-6 font-semibold text-[#163B22] hover:bg-[#276132] hover:text-white"
         >
-          Try again
+          {isGu ? "ફરી પ્રયાસ કરો" : "Try again"}
         </Button>
       </FormMessage>
     )
@@ -670,13 +828,15 @@ export default function AdminProductForm() {
 
   if (subcategoriesQuery.isError) {
     return (
-      <FormMessage title="Could not load categories">
+      <FormMessage
+        title={isGu ? "કેટેગરી લોડ થઈ શકી નથી" : "Could not load categories"}
+      >
         <Button
           type="button"
           onClick={() => void subcategoriesQuery.refetch()}
           className="mt-5 rounded-full bg-[#D9A404] px-6 font-semibold text-[#163B22] hover:bg-[#276132] hover:text-white"
         >
-          Try again
+          {isGu ? "ફરી પ્રયાસ કરો" : "Try again"}
         </Button>
       </FormMessage>
     )
@@ -684,7 +844,7 @@ export default function AdminProductForm() {
 
   return (
     <ProductForm
-      key={id ?? "new"}
+      key={productQuery.data?._id ?? id ?? "new"}
       product={id ? productQuery.data : undefined}
       subcategories={subcategoriesQuery.data}
       offers={offersQuery.data ?? []}

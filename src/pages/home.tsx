@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom"
-import { ArrowRight, Bot, ShieldCheck, Star, Truck } from "lucide-react"
+import { ArrowRight, Bot, ShieldCheck, Star, TrendingUp, Truck } from "lucide-react"
 import { motion, MotionConfig } from "motion/react"
 
 import HeroHeading from "@/components/home/hero/HeroHeading"
@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useCart } from "@/context/cart-context"
 import { useIsAdmin } from "@/features/auth/useCurrentUser"
 import { useProducts } from "@/features/products/use-products"
+import { useAppLanguage } from "@/i18n"
 
 const HERO_PRODUCT_COUNT = 4
 const BEST_SELLER_COUNT = 5
@@ -19,26 +20,26 @@ const BEST_SELLER_COUNT = 5
 const TRUST_HIGHLIGHTS = [
   {
     icon: ShieldCheck,
-    title: "Certified Quality",
-    desc: "Lab-tested seeds & genuine agro inputs",
+    titleKey: "home.trustQualityTitle",
+    descKey: "home.trustQualityDesc",
     accent: "bg-[#EAF7DD] text-[#276132]",
   },
   {
     icon: Truck,
-    title: "Doorstep Delivery",
-    desc: "Free shipping on orders of ₹999+",
+    titleKey: "home.trustDeliveryTitle",
+    descKey: "home.trustDeliveryDesc",
     accent: "bg-[#FAF3E4] text-[#B5651D]",
   },
   {
     icon: Star,
-    title: "Verified Buyer Reviews",
-    desc: "Real ratings from farmers across Gujarat",
+    titleKey: "home.trustPriceTitle",
+    descKey: "home.trustPriceDesc",
     accent: "bg-[#EAF7DD] text-[#163B22]",
   },
   {
     icon: Bot,
-    title: "3-Language AI Help",
-    desc: "Crop & product advice in EN / ગુજ / हिं",
+    titleKey: "home.trustSupportTitle",
+    descKey: "home.trustSupportDesc",
     accent: "bg-[#FAF3E4] text-[#8A6A00]",
   },
 ] as const
@@ -47,6 +48,7 @@ const Home = () => {
   const navigate = useNavigate()
   const { addToCart } = useCart()
   const isAdmin = useIsAdmin()
+  const { t, localizeText, localizeUnit } = useAppLanguage()
 
   // Live featured products for the hero cards
   const { data: heroData, isPending: isHeroPending } = useProducts({
@@ -80,7 +82,7 @@ const Home = () => {
           >
             <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-[11px] font-semibold tracking-wider text-[#EAF7DD] uppercase backdrop-blur-sm">
               <span className="h-2 w-2 animate-pulse rounded-full bg-[#D0FFAF]" />
-              Shree Ganesh Agro · Farm Store
+              {t("home.heroBadge")}
             </span>
 
             <HeroHeading />
@@ -105,7 +107,7 @@ const Home = () => {
                 onClick={() => navigate("/products")}
                 className="gap-1.5 rounded-full bg-[#D9A404] px-5 py-2.5 text-xs font-bold text-[#163B22] shadow-md transition hover:bg-white sm:text-sm"
               >
-                Explore All Products
+                {t("home.exploreProducts")}
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </motion.div>
@@ -134,44 +136,53 @@ const Home = () => {
                 </div>
               ))}
 
-            {heroProducts.map((product, index) => (
-              <motion.div
-                key={product.id}
-                initial={{ opacity: 0, y: 18 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: 0.4,
-                  delay: 0.12 + index * 0.07,
-                  ease: "easeOut",
-                }}
-                whileHover={{ y: -4 }}
-                className="h-full"
-              >
-                <HeroProductCard
-                  img={product.image}
-                  name={product.name}
-                  description={
-                    product.description ||
-                    `₹${product.price.toLocaleString("en-IN")} per ${product.unit}`
-                  }
-                  badge={
-                    product.discountPercentage
-                      ? `${product.discountPercentage}% OFF`
-                      : product.category
-                  }
-                  badgeColor={
-                    product.discountPercentage
-                      ? "red"
-                      : index % 2 === 0
-                        ? "yellow"
-                        : "green"
-                  }
-                  buttonLabel={`₹${product.price.toLocaleString("en-IN")} · View`}
-                  onButtonClick={() => navigate(`/products/${product.slug}`)}
+            {heroProducts.map((product, index) => {
+              const productName = localizeText(product.name, product.nameGu)
+              const productDesc = localizeText(
+                product.description,
+                product.descriptionGu
+              )
+              const productCat = localizeText(product.category, product.categoryGu)
+              const productUnit = localizeUnit(product.unit, product.unitGu)
+              return (
+                <motion.div
+                  key={product.id}
+                  initial={{ opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.4,
+                    delay: 0.12 + index * 0.07,
+                    ease: "easeOut",
+                  }}
+                  whileHover={{ y: -4 }}
                   className="h-full"
-                />
-              </motion.div>
-            ))}
+                >
+                  <HeroProductCard
+                    img={product.image}
+                    name={productName}
+                    description={
+                      productDesc ||
+                      `₹${product.price.toLocaleString("en-IN")} / ${productUnit}`
+                    }
+                    badge={
+                      product.discountPercentage
+                        ? `${product.discountPercentage}% ${t("common.off")}`
+                        : productCat
+                    }
+                    badgeColor={
+                      product.discountPercentage
+                        ? "red"
+                        : index % 2 === 0
+                          ? "yellow"
+                          : "green"
+                    }
+                    buttonLabel={`₹${product.price.toLocaleString("en-IN")} · ${t("common.view")}`}
+                    onButtonClick={() => navigate(`/products/${product.slug}`)}
+                    className="h-full"
+                  />
+                </motion.div>
+              )
+            })}
           </div>
         </div>
       </div>
@@ -183,7 +194,7 @@ const Home = () => {
             const Icon = item.icon
             return (
               <motion.div
-                key={item.title}
+                key={item.titleKey}
                 initial={{ opacity: 0, y: 14 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.25 }}
@@ -197,10 +208,10 @@ const Home = () => {
                 </div>
                 <div className="min-w-0">
                   <h2 className="font-heading text-xs font-bold text-[#163B22] sm:text-sm">
-                    {item.title}
+                    {t(item.titleKey)}
                   </h2>
                   <p className="mt-0.5 text-[11px] leading-snug text-[#3A3229]/70 sm:text-xs">
-                    {item.desc}
+                    {t(item.descKey)}
                   </p>
                 </div>
               </motion.div>
@@ -217,47 +228,50 @@ const Home = () => {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.2 }}
             transition={{ duration: 0.4 }}
-            className="mb-8 flex flex-col items-center text-center sm:mb-10"
+            className="mx-auto mb-8 max-w-3xl text-center sm:mb-10"
           >
-            <span className="mb-2 flex items-center justify-center text-xs font-semibold tracking-[0.25em] text-[#B5651D] uppercase sm:text-sm">
-              Handpicked for you
+            <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[#B5651D]/25 bg-[#FAF3E4] px-3.5 py-1 text-[11px] font-semibold tracking-[0.2em] text-[#B5651D] uppercase sm:text-xs">
+              <TrendingUp className="h-3.5 w-3.5" aria-hidden />
+              {t("home.topSellingBadge")}
             </span>
 
-            <h2 className="flex items-center justify-center font-heading text-2xl font-semibold text-[#163B22] sm:text-3xl md:text-4xl">
-              Best Selling Products
+            <h2 className="mb-4 font-heading text-3xl leading-tight font-semibold text-[#163B22] sm:text-4xl lg:text-5xl">
+              {t("home.bestSellersTitle")}
             </h2>
 
-            <div className="mt-4 mb-3 flex items-center justify-center gap-2">
+            <div
+              className="mx-auto mb-4 flex items-center justify-center gap-2 sm:mb-5"
+              aria-hidden="true"
+            >
               <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
               <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
-              <span className="h-5 w-5 rounded-full border border-dashed border-[#276132]" />
+              <span className="h-6 w-6 rounded-full border border-dashed border-[#276132]" />
               <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
               <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
             </div>
 
-            <p className="max-w-md text-sm text-[#3A3229]/70 sm:text-base">
-              Trusted by thousands of farmers for quality and results.
+            <p className="mx-auto max-w-2xl text-sm leading-relaxed text-[#3A3229]/80 sm:text-base">
+              {t("home.bestSellersSubtitle")}
             </p>
           </motion.div>
 
           <div
-            className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-5"
+            className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5"
             aria-busy={isPending}
           >
             {isPending &&
               Array.from({ length: BEST_SELLER_COUNT }, (_, index) => (
                 <div
                   key={index}
-                  className="flex flex-col overflow-hidden rounded-2xl border border-[#276132]/10 bg-white shadow-xs"
+                  className="flex flex-col overflow-hidden rounded-xl border border-[#276132]/10 bg-white shadow-xs"
                   aria-hidden="true"
                 >
-                  <Skeleton className="aspect-[4/3] w-full rounded-none bg-[#EAF2E7]" />
-                  <div className="space-y-3 p-3.5 sm:p-4">
+                  <Skeleton className="h-28 w-full rounded-none bg-[#EAF2E7] sm:h-32 md:h-36" />
+                  <div className="space-y-2 p-2.5 sm:p-3">
                     <Skeleton className="h-4 w-4/5 bg-[#EAF2E7]" />
-                    <Skeleton className="h-3.5 w-1/2 bg-[#F3F7F2]" />
-                    <div className="space-y-2 border-t border-dashed border-[#276132]/15 pt-2.5">
-                      <Skeleton className="h-5 w-24 bg-[#EAF2E7]" />
-                      <Skeleton className="h-9 w-full rounded-xl bg-[#F6E9BA]" />
+                    <div className="flex items-center justify-between border-t border-dashed border-[#276132]/12 pt-2">
+                      <Skeleton className="h-4 w-16 bg-[#EAF2E7]" />
+                      <Skeleton className="h-8 w-8 rounded-lg bg-[#F6E9BA]" />
                     </div>
                   </div>
                 </div>
@@ -275,12 +289,12 @@ const Home = () => {
                 <HeroTopSellingProductCard
                   slug={product.slug}
                   img={product.image}
-                  name={product.name}
+                  name={localizeText(product.name, product.nameGu)}
                   price={product.price}
                   originalPrice={product.originalPrice}
                   discount={product.discountPercentage}
-                  unit={product.unit}
-                  category={product.category}
+                  unit={localizeUnit(product.unit, product.unitGu)}
+                  category={localizeText(product.category, product.categoryGu)}
                   soldCount={product.soldCount}
                   rating={
                     product.reviewCount && product.reviewCount > 0
@@ -308,7 +322,7 @@ const Home = () => {
               onClick={() => navigate("/products")}
               className="rounded-full border-2 border-dashed border-[#194023] bg-transparent px-8 py-6 text-sm font-semibold text-[#163B22] transition-all duration-300 hover:border-solid hover:border-[#276132] hover:bg-[#276132] hover:text-white"
             >
-              View All Products
+              {t("home.viewAllProducts")}
             </Button>
           </motion.div>
         </div>

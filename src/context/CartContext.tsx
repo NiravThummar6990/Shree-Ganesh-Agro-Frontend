@@ -4,6 +4,7 @@ import { toast } from "sonner"
 
 import { getCurrentUser } from "@/features/auth/auth.api"
 import type { Product } from "@/features/products/product.types"
+import i18n, { getAppLanguage, pickLocalizedText } from "@/i18n"
 
 import {
   CartContext,
@@ -113,8 +114,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [activeStorageKey, prevStorageKey, cartItems])
 
   const addToCart = (product: Product, quantityToAdd = 1) => {
+    const lang = getAppLanguage()
+    const displayName = pickLocalizedText(product.name, product.nameGu, lang)
+
     if (!product.inStock || product.stock <= 0) {
-      toast.error(`${product.name} is currently out of stock.`)
+      toast.error(i18n.t("cart.outOfStockError", { name: displayName }))
       return
     }
 
@@ -124,9 +128,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const currentQty = existing?.quantity ?? 0
 
     if (currentQty >= maxAllowed) {
-      toast.warning(
-        `Maximum available quantity (${maxAllowed}) already in your cart.`
-      )
+      toast.warning(i18n.t("cart.maxLimitReached", { count: maxAllowed }))
       return
     }
 
@@ -143,9 +145,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     })
 
     if (nextQty < currentQty + safeAdd) {
-      toast.warning(`Only ${maxAllowed} available. Updated cart to ${nextQty}.`)
+      toast.warning(i18n.t("cart.maxLimitReached", { count: nextQty }))
     } else {
-      toast.success(`Added ${product.name} to cart`)
+      toast.success(i18n.t("products.addedToCart", { name: displayName }))
     }
   }
 
@@ -161,7 +163,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       : MAX_QUANTITY_PER_ITEM
 
     if (quantity > maxAllowed) {
-      toast.warning(`Maximum ${maxAllowed} allowed for this item.`)
+      toast.warning(i18n.t("cart.maxLimitReached", { count: maxAllowed }))
     }
 
     const clamped = Math.min(Math.floor(quantity), maxAllowed)
@@ -174,10 +176,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }
 
   const removeFromCart = (productId: string) => {
+    const lang = getAppLanguage()
     const target = cartItems.find((item) => item.id === productId)
     setCartItems((items) => items.filter((item) => item.id !== productId))
     if (target) {
-      toast.info(`Removed ${target.name} from cart`)
+      const displayName = pickLocalizedText(target.name, target.nameGu, lang)
+      toast.info(
+        lang === "gu"
+          ? `${displayName} કાર્ટમાંથી દૂર કર્યું`
+          : `Removed ${displayName} from cart`
+      )
     }
   }
 

@@ -39,15 +39,17 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import { LanguageSwitcher } from "@/components/language-switcher"
 import { useCart } from "@/context/cart-context"
 import { useLogout } from "@/features/auth/useLogout"
 import { useProductSearch } from "@/features/products/use-products"
+import { useAppLanguage } from "@/i18n"
 
 const navItems = [
-  { name: "Home", link: "/" },
-  { name: "Products", link: "/products" },
-  { name: "About Us", link: "/aboutus" },
-  { name: "Contact", link: "/contact" },
+  { key: "nav.home", link: "/" },
+  { key: "nav.products", link: "/products" },
+  { key: "nav.aboutUs", link: "/aboutus" },
+  { key: "nav.contact", link: "/contact" },
 ]
 
 interface NavigationProps {
@@ -76,6 +78,7 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
   const location = useLocation()
   const logoutMutation = useLogout()
   const { cartCount } = useCart()
+  const { t, localizeText, localizeUnit } = useAppLanguage()
 
   const isActive = (link: string) => location.pathname === link
   const isAdmin = isLoggedIn && user?.Role === "Admin"
@@ -166,59 +169,66 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
         {isSearching && suggestions.length === 0 ? (
           <div className="flex items-center justify-center gap-2 py-6 text-sm font-medium text-[#276132]">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-            <span>Searching products...</span>
+            <span>{t("products.searching")}</span>
           </div>
         ) : suggestions.length === 0 ? (
           <CommandEmpty className="py-4 text-sm text-[#3A3229]/60">
-            No matching products found.
+            {t("products.noProductsTitle")}
           </CommandEmpty>
         ) : (
           <CommandGroup
             heading={
               <div className="flex items-center justify-between">
-                <span>Products</span>
+                <span>{t("nav.products")}</span>
                 {isSearching && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#276132]">
                     <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
-                    Updating...
+                    {t("products.searching")}
                   </span>
                 )}
               </div>
             }
           >
-            {suggestions.map((product, index) => (
-              <CommandItem
-                key={product.id}
-                value={product.id}
-                onMouseEnter={() => setSelectedIndex(index)}
-                onSelect={() => handleProductSelect(product.slug)}
-                className={`cursor-pointer gap-3 p-3 ${
-                  selectedIndex === index ? "bg-[#EAF7DD] text-[#163B22]" : ""
-                }`}
-              >
-                <img
-                  src={product.image}
-                  alt={product.name}
-                  className="h-12 w-12 shrink-0 rounded-md border border-[#276132]/15 object-cover"
-                />
+            {suggestions.map((product, index) => {
+              const displayProductName = localizeText(product.name, product.nameGu)
+              return (
+                <CommandItem
+                  key={product.id}
+                  value={product.id}
+                  onMouseEnter={() => setSelectedIndex(index)}
+                  onSelect={() => handleProductSelect(product.slug)}
+                  className={`cursor-pointer gap-3 p-3 ${
+                    selectedIndex === index ? "bg-[#EAF7DD] text-[#163B22]" : ""
+                  }`}
+                >
+                  <img
+                    src={product.image}
+                    alt={displayProductName}
+                    className="h-12 w-12 shrink-0 rounded-md border border-[#276132]/15 object-cover"
+                  />
 
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium text-[#163B22]">
-                    {product.name}
-                  </p>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium text-[#163B22]">
+                      {displayProductName}
+                    </p>
 
-                  <p className="truncate text-xs text-[#3A3229]/60">
-                    {[product.brand, product.category, product.unit]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                </div>
+                    <p className="truncate text-xs text-[#3A3229]/60">
+                      {[
+                        product.brand,
+                        localizeText(product.category, product.categoryGu),
+                        localizeUnit(product.unit, product.unitGu),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  </div>
 
-                <span className="shrink-0 font-mono text-sm font-semibold text-[#276132]">
-                  ₹{product.price.toLocaleString("en-IN")}
-                </span>
-              </CommandItem>
-            ))}
+                  <span className="shrink-0 font-mono text-sm font-semibold text-[#276132]">
+                    ₹{product.price.toLocaleString("en-IN")}
+                  </span>
+                </CommandItem>
+              )
+            })}
           </CommandGroup>
         )}
       </CommandList>
@@ -258,7 +268,7 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
                     : "text-white/80"
                 }`}
               >
-                {item.name}
+                {t(item.key)}
               </Link>
             </li>
           ))}
@@ -277,7 +287,7 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
                     : "text-white/80"
                 }`}
               >
-                AI Assistant
+                {t("nav.aiAssistant")}
               </Link>
             </li>
           )}
@@ -296,7 +306,7 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
                     : "text-white/80"
                 }`}
               >
-                My Orders
+                {t("nav.orders")}
               </Link>
             </li>
           )}
@@ -307,7 +317,7 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
                 to="/admin"
                 className="rounded-full bg-[#D9A404] px-3 py-1 text-xs font-bold whitespace-nowrap text-[#163B22] transition-colors hover:bg-white"
               >
-                Admin Panel
+                {t("nav.adminPanel")}
               </Link>
             </li>
           )}
@@ -333,8 +343,8 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
             onBlur={() => {
               setTimeout(() => setIsSuggestionsOpen(false), 180)
             }}
-            placeholder="Search seeds, grains, fertilizers..."
-            aria-label="Search products"
+            placeholder={t("products.searchPlaceholder")}
+            aria-label={t("common.search")}
             autoComplete="off"
             className="w-full min-w-0 bg-transparent text-sm text-[#163B22] outline-none placeholder:text-[#3A3229]/50"
           />
@@ -342,7 +352,7 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
           {isSearching && (
             <Loader2
               className="h-4 w-4 shrink-0 animate-spin text-[#276132]"
-              aria-label="Searching"
+              aria-label={t("products.searching")}
             />
           )}
         </form>
@@ -355,7 +365,9 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
       </div>
 
       {/* Right Side Controls */}
-      <div className="flex shrink-0 items-center gap-1 sm:gap-2 md:gap-3">
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 md:gap-2.5">
+        <LanguageSwitcher variant="storefront" className="hidden sm:inline-flex" />
+        <LanguageSwitcher variant="compact" className="sm:hidden" />
         {/* Mobile Search Toggle */}
         <button
           type="button"
@@ -427,24 +439,24 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => navigate("/profile")}>
                   <UserRound className="mr-2 h-4 w-4 text-[#276132]" />
-                  My Profile
+                  {t("nav.profile")}
                 </DropdownMenuItem>
                 {!isAdmin && (
                   <DropdownMenuItem onClick={() => navigate("/orders")}>
                     <Package className="mr-2 h-4 w-4 text-[#276132]" />
-                    My Orders
+                    {t("nav.orders")}
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem onClick={() => navigate("/chat")}>
                   <Bot className="mr-2 h-4 w-4 text-[#276132]" />
-                  AI Assistant
+                  {t("nav.aiAssistant")}
                 </DropdownMenuItem>
                 {isAdmin && (
                   <>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => navigate("/admin")}>
                       <LayoutDashboard className="mr-2 h-4 w-4 text-[#B5651D]" />
-                      Admin Dashboard
+                      {t("nav.adminPanel")}
                     </DropdownMenuItem>
                   </>
                 )}
@@ -455,7 +467,7 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
                   className="text-[#C1440E] focus:text-[#C1440E]"
                 >
                   <LogOut className="mr-2 h-4 w-4" />
-                  {logoutMutation.isPending ? "Logging out..." : "Logout"}
+                  {logoutMutation.isPending ? t("common.loading") : t("nav.logout")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -466,14 +478,14 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
               to="/login"
               className="rounded-full border border-white/50 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/10"
             >
-              Login
+              {t("nav.login")}
             </Link>
 
             <Link
               to="/register"
               className="rounded-full bg-[#D9A404] px-4 py-2 text-sm font-semibold text-[#163B22] transition hover:bg-white xl:px-5"
             >
-              Register
+              {t("nav.register")}
             </Link>
           </div>
         )}
@@ -500,12 +512,18 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
           >
             <SheetHeader className="border-b border-white/10 pb-4 text-left">
               <SheetTitle className="font-heading text-lg font-bold text-white">
-                Shree Ganesh Agro
+                {t("brand.name")}
               </SheetTitle>
             </SheetHeader>
 
             <div className="flex flex-1 flex-col justify-between overflow-y-auto px-4 py-5">
               <div>
+                <div className="mb-4 flex items-center justify-between rounded-xl bg-white/5 px-3 py-2">
+                  <span className="text-xs font-medium text-white/80">
+                    {t("nav.language")}
+                  </span>
+                  <LanguageSwitcher variant="storefront" />
+                </div>
                 {isLoggedIn && (
                   <Link
                     to="/profile"
@@ -522,7 +540,9 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
                       <p className="truncate text-sm font-semibold text-white">
                         {displayName}
                       </p>
-                      <p className="text-xs text-[#D6F2C2]">View Profile</p>
+                      <p className="text-xs text-[#D6F2C2]">
+                        {t("nav.profile")}
+                      </p>
                     </div>
                   </Link>
                 )}
@@ -539,7 +559,7 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
                             : "text-white/80 hover:bg-white/10 hover:text-white"
                         }`}
                       >
-                        {item.name}
+                        {t(item.key)}
                       </Link>
                     </li>
                   ))}
@@ -556,7 +576,7 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
                               : "text-white/80 hover:bg-white/10 hover:text-white"
                           }`}
                         >
-                          AI Assistant
+                          {t("nav.aiAssistant")}
                         </Link>
                       </li>
                       {!isAdmin && (
@@ -570,7 +590,7 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
                                 : "text-white/80 hover:bg-white/10 hover:text-white"
                             }`}
                           >
-                            My Orders
+                            {t("nav.orders")}
                           </Link>
                         </li>
                       )}
@@ -585,7 +605,7 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
                         className="flex items-center justify-center gap-2 rounded-lg bg-[#D9A404] px-3 py-2.5 font-bold text-[#163B22] transition hover:bg-white"
                       >
                         <LayoutDashboard className="h-4 w-4" />
-                        Admin Panel
+                        {t("nav.adminPanel")}
                       </Link>
                     </li>
                   )}
@@ -602,7 +622,7 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
                     className="w-full rounded-full border-red-300/40 bg-transparent text-red-200 hover:bg-red-500/20 hover:text-white"
                   >
                     <LogOut className="mr-2 h-4 w-4" />
-                    {logoutMutation.isPending ? "Logging out..." : "Logout"}
+                    {logoutMutation.isPending ? t("common.loading") : t("nav.logout")}
                   </Button>
                 ) : (
                   <div className="flex flex-col gap-2.5">
@@ -611,7 +631,7 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
                       onClick={() => setIsMenuOpen(false)}
                       className="w-full rounded-full bg-[#D9A404] py-2.5 text-center text-sm font-bold text-[#163B22] transition hover:bg-white"
                     >
-                      Login
+                      {t("nav.login")}
                     </Link>
 
                     <Link
@@ -619,7 +639,7 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
                       onClick={() => setIsMenuOpen(false)}
                       className="w-full rounded-full border border-white/40 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-white/10"
                     >
-                      Register
+                      {t("nav.register")}
                     </Link>
                   </div>
                 )}
@@ -647,8 +667,8 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
               onFocus={() => {
                 if (searchQuery.trim()) setIsSuggestionsOpen(true)
               }}
-              placeholder="Search products..."
-              aria-label="Search products"
+              placeholder={t("products.searchPlaceholder")}
+              aria-label={t("common.search")}
               autoComplete="off"
               className="w-full bg-transparent px-2 text-sm text-white placeholder:text-white/60 focus:outline-none"
             />
@@ -656,7 +676,7 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
             {isSearching && (
               <Loader2
                 className="h-4 w-4 shrink-0 animate-spin text-[#D9A404]"
-                aria-label="Searching"
+                aria-label={t("products.searching")}
               />
             )}
 
@@ -664,7 +684,7 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
               type="submit"
               className="rounded-full bg-[#D9A404] px-3 py-1 text-sm font-semibold text-[#163B22]"
             >
-              Search
+              {t("common.search")}
             </button>
           </form>
 

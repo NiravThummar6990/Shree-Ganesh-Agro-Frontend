@@ -66,6 +66,7 @@ export type OrderListParams = {
   page?: number
   limit?: number
   status?: OrderStatus
+  q?: string
 }
 
 export type RazorpayOrderPayload = {

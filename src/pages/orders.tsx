@@ -6,12 +6,16 @@ import {
   Eye,
   FileText,
   MapPin,
+  PackageCheck,
   PackageOpen,
+  Printer,
+  Search,
   Star,
 } from "lucide-react"
 import { toast } from "sonner"
 
 import PageContent from "@/components/layout/PageContent"
+import PageHeader from "@/components/layout/PageHeader"
 import OrderInvoiceDialog from "@/components/order-invoice-dialog"
 import OrderStatusBadge from "@/components/order-status-badge"
 import OrderTimeline from "@/components/order-timeline"
@@ -29,16 +33,18 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { paymentLabels } from "@/features/orders/order-status"
+import { Input } from "@/components/ui/input"
 import type { Order, OrderStatus } from "@/features/orders/order.types"
 import {
   useCancelOrder,
   useConfirmOrderDelivery,
   useMyOrders,
 } from "@/features/orders/use-orders"
+import { useDebouncedValue } from "@/hooks/use-debounced-value"
+import { useAppLanguage } from "@/i18n"
 import { getErrorMessage } from "@/lib/errors"
 import { formatDate, formatPrice } from "@/lib/format"
-import { downloadOrderBillPdf } from "@/lib/invoice"
+import { downloadOrderBillPdf, printOrderBill } from "@/lib/invoice"
 
 const ORDERS_PER_PAGE = 5
 const SKELETON_COUNT = 3
@@ -50,6 +56,7 @@ type OrderCardProps = {
 }
 
 const OrderCard = ({ order }: OrderCardProps) => {
+  const { t, isGu, localizeText, localizeUnit } = useAppLanguage()
   const [isConfirmOpen, setIsConfirmOpen] = useState(false)
   const [isDeliveryDialogOpen, setIsDeliveryDialogOpen] = useState(false)
   const [invoiceViewMode, setInvoiceViewMode] = useState<
@@ -69,7 +76,7 @@ const OrderCard = ({ order }: OrderCardProps) => {
 
   const handleCancel = () => {
     cancelMutation.mutate(order.id, {
-      onSuccess: () => toast.success(`Order ${order.orderNumber} cancelled`),
+      onSuccess: () => toast.success(t("orders.orderCancelled")),
       onSettled: () => setIsConfirmOpen(false),
     })
   }
@@ -77,27 +84,31 @@ const OrderCard = ({ order }: OrderCardProps) => {
   const handleConfirmDelivery = () => {
     confirmDeliveryMutation.mutate(order.id, {
       onSuccess: () =>
-        toast.success(`Thank you! Order ${order.orderNumber} marked delivered.`),
+        toast.success(
+          isGu
+            ? `આભાર! ઓર્ડર ${order.orderNumber} પહોંચાડેલ તરીકે નોંધાયો.`
+            : `Thank you! Order ${order.orderNumber} marked delivered.`
+        ),
       onError: (err) =>
-        toast.error(getErrorMessage(err, "Could not confirm delivery.")),
+        toast.error(getErrorMessage(err, t("common.somethingWrong"))),
       onSettled: () => setIsDeliveryDialogOpen(false),
     })
   }
 
   return (
-    <article className="overflow-hidden rounded-lg border border-[#276132]/10 bg-white shadow-[0_10px_35px_rgba(22,59,34,0.06)]">
+    <article className="overflow-hidden rounded-2xl border border-[#276132]/15 bg-white shadow-[0_8px_24px_rgba(22,59,34,0.06)]">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-dashed border-[#276132]/20 bg-[#F3F7F2] px-4 py-4 sm:px-6">
         <div className="min-w-0">
-          <p className="font-['Inter'] text-[10px] font-semibold tracking-[0.18em] text-[#B5651D] uppercase">
-            Order
+          <p className="text-[10px] font-semibold tracking-[0.18em] text-[#B5651D] uppercase">
+            {t("admin.orders.orderCol")}
           </p>
 
-          <h2 className="font-['Fraunces'] text-base font-bold break-all text-[#163B22] sm:text-lg">
+          <h2 className="font-heading text-base font-bold break-all text-[#163B22] sm:text-lg">
             {order.orderNumber}
           </h2>
 
-          <p className="mt-0.5 font-['Inter'] text-xs text-[#3A3229]/60">
-            Placed on {formatDate(order.orderDate)}
+          <p className="mt-0.5 text-xs text-[#3A3229]/60">
+            {t("orders.placedOn", { date: formatDate(order.orderDate) })}
           </p>
         </div>
 
@@ -109,58 +120,62 @@ const OrderCard = ({ order }: OrderCardProps) => {
       </div>
 
       <div className="space-y-3 px-4 py-4 sm:px-6">
-        {order.items.map((item) => (
-          <div key={item.id} className="flex items-center gap-3">
-            <div className="h-14 w-14 shrink-0 overflow-hidden rounded border border-[#276132]/10 bg-[#FAF3E4]">
-              <img
-                src={item.image}
-                alt={item.name}
-                loading="lazy"
-                className="h-full w-full object-cover"
-              />
-            </div>
+        {order.items.map((item) => {
+          const itemName = localizeText(item.name, item.nameGu)
+          const itemUnit = localizeUnit(item.unit, item.unitGu)
+          return (
+            <div key={item.id} className="flex items-center gap-3">
+              <div className="h-14 w-14 shrink-0 overflow-hidden rounded border border-[#276132]/10 bg-[#FAF3E4]">
+                <img
+                  src={item.image}
+                  alt={itemName}
+                  loading="lazy"
+                  className="h-full w-full object-cover"
+                />
+              </div>
 
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-['Inter'] text-sm font-semibold text-[#163B22]">
-                {item.name}
-              </p>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-[#163B22]">
+                  {itemName}
+                </p>
 
-              <p className="font-['Inter'] text-xs text-[#3A3229]/60">
-                {item.quantity} × {formatPrice(item.price)} ({item.unit})
-              </p>
-            </div>
+                <p className="text-xs text-[#3A3229]/60">
+                  {item.quantity} × {formatPrice(item.price)} ({itemUnit})
+                </p>
+              </div>
 
-            <div className="flex shrink-0 flex-col items-end gap-1.5">
-              <p className="font-['Inter'] text-sm font-semibold text-[#276132]">
-                {formatPrice(item.subTotal)}
-              </p>
-              {isDelivered && (
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="outline"
-                  onClick={() =>
-                    setReviewTarget({
-                      productId: item.productId,
-                      name: item.name,
-                    })
-                  }
-                  className="gap-1 border-[#D9A404]/50 bg-[#FAF3E4] text-[11px] font-semibold text-[#163B22] hover:bg-[#D9A404]"
-                >
-                  <Star className="h-3 w-3 fill-[#D9A404] text-[#D9A404]" />
-                  Rate &amp; Review
-                </Button>
-              )}
+              <div className="flex shrink-0 flex-col items-end gap-1.5">
+                <p className="text-sm font-semibold text-[#276132]">
+                  {formatPrice(item.subTotal)}
+                </p>
+                {isDelivered && (
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    onClick={() =>
+                      setReviewTarget({
+                        productId: item.productId,
+                        name: itemName,
+                      })
+                    }
+                    className="gap-1 border-[#D9A404]/50 bg-[#FAF3E4] text-[11px] font-semibold text-[#163B22] hover:bg-[#D9A404]"
+                  >
+                    <Star className="h-3 w-3 fill-[#D9A404] text-[#D9A404]" />
+                    {t("reviews.writeReview")}
+                  </Button>
+                )}
+              </div>
             </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
 
       <div className="grid gap-4 border-t border-[#276132]/10 px-4 py-4 sm:grid-cols-2 sm:px-6">
         <div className="flex items-start gap-2">
           <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#276132]" />
 
-          <div className="min-w-0 font-['Inter'] text-xs leading-5 text-[#3A3229]/70">
+          <div className="min-w-0 text-xs leading-5 text-[#3A3229]/70">
             <p className="font-semibold text-[#163B22]">
               {shippingAddress.fullName}
             </p>
@@ -168,9 +183,11 @@ const OrderCard = ({ order }: OrderCardProps) => {
             <p>
               {[
                 shippingAddress.city,
-                shippingAddress.taluka && `Ta: ${shippingAddress.taluka}`,
-                shippingAddress.district && `Dist: ${shippingAddress.district}`,
-                shippingAddress.state,
+                shippingAddress.taluka &&
+                  `${isGu ? "તા." : "Ta:"} ${shippingAddress.taluka}`,
+                shippingAddress.district &&
+                  `${isGu ? "જિ." : "Dist:"} ${shippingAddress.district}`,
+                localizeText(shippingAddress.state),
               ]
                 .filter(Boolean)
                 .join(", ")}{" "}
@@ -180,35 +197,37 @@ const OrderCard = ({ order }: OrderCardProps) => {
           </div>
         </div>
 
-        <dl className="space-y-1.5 font-['Inter'] text-sm">
+        <dl className="space-y-1.5 text-sm">
           <div className="flex justify-between text-[#3A3229]/70">
-            <dt>Subtotal</dt>
+            <dt>{t("common.subtotal")}</dt>
             <dd>{formatPrice(order.subtotal)}</dd>
           </div>
 
           <div className="flex justify-between text-[#3A3229]/70">
-            <dt>Delivery</dt>
+            <dt>{t("common.deliveryFee")}</dt>
             <dd>
-              {order.deliveryFee === 0 ? "FREE" : formatPrice(order.deliveryFee)}
+              {order.deliveryFee === 0
+                ? t("common.free")
+                : formatPrice(order.deliveryFee)}
             </dd>
           </div>
 
           <div className="flex justify-between border-t border-[#276132]/10 pt-2 font-bold text-[#163B22]">
-            <dt>Total</dt>
+            <dt>{t("common.total")}</dt>
             <dd>{formatPrice(order.totalAmount)}</dd>
           </div>
 
           <div className="flex justify-between text-xs text-[#3A3229]/60">
-            <dt>{paymentLabels[order.paymentMethod]}</dt>
-            <dd>{order.paymentStatus}</dd>
+            <dt>{t(`orders.paymentLabels.${order.paymentMethod}`)}</dt>
+            <dd>{t(`orders.paymentStatuses.${order.paymentStatus}`)}</dd>
           </div>
         </dl>
       </div>
 
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#276132]/10 px-4 py-3 sm:px-6">
         {cancelMutation.isError ? (
-          <p role="alert" className="font-['Inter'] text-xs text-red-700">
-            {getErrorMessage(cancelMutation.error, "Could not cancel order.")}
+          <p role="alert" className="text-xs text-red-700">
+            {getErrorMessage(cancelMutation.error, t("common.somethingWrong"))}
           </p>
         ) : (
           <div className="flex flex-wrap items-center gap-2">
@@ -220,7 +239,18 @@ const OrderCard = ({ order }: OrderCardProps) => {
               className="gap-1.5 border-[#276132]/25 text-[#163B22] hover:bg-[#EAF7DD]"
             >
               <FileText className="h-3.5 w-3.5" />
-              View / Print Bill
+              {t("orders.viewPrintBill")}
+            </Button>
+
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => printOrderBill(order)}
+              className="gap-1.5 border-[#276132]/25 text-[#163B22] hover:bg-[#EAF7DD]"
+            >
+              <Printer className="h-3.5 w-3.5" />
+              {t("common.printBill")}
             </Button>
 
             <Button
@@ -231,7 +261,7 @@ const OrderCard = ({ order }: OrderCardProps) => {
               className="gap-1.5 border-[#276132]/25 bg-white text-[#163B22] hover:bg-[#EAF7DD]"
             >
               <Eye className="h-3.5 w-3.5 text-[#276132]" />
-              View PDF
+              {t("orders.viewPdf")}
             </Button>
 
             <Button
@@ -242,7 +272,7 @@ const OrderCard = ({ order }: OrderCardProps) => {
               className="gap-1.5 border-[#D9A404]/50 bg-[#FAF3E4] text-[#163B22] hover:bg-[#D9A404]"
             >
               <Download className="h-3.5 w-3.5" />
-              Download PDF
+              {t("orders.downloadPdf")}
             </Button>
           </div>
         )}
@@ -255,7 +285,7 @@ const OrderCard = ({ order }: OrderCardProps) => {
               className="gap-1.5 bg-[#276132] font-semibold text-white hover:bg-[#163B22]"
             >
               <CheckCircle2 className="h-4 w-4" />
-              I Received This Order
+              {isGu ? "મને ઓર્ડર મળી ગયો છે" : "I Received This Order"}
             </Button>
           )}
 
@@ -266,7 +296,7 @@ const OrderCard = ({ order }: OrderCardProps) => {
               onClick={() => setIsConfirmOpen(true)}
               className="border-red-300 text-red-700 hover:bg-red-50"
             >
-              Cancel Order
+              {t("orders.cancelOrder")}
             </Button>
           )}
         </div>
@@ -287,22 +317,27 @@ const OrderCard = ({ order }: OrderCardProps) => {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Confirm order delivery?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {isGu ? "ઓર્ડર ડિલિવરી કન્ફર્મ કરવી છે?" : "Confirm order delivery?"}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Confirm that you received order {order.orderNumber}. After
-              confirming, you can rate and review the delivered products.
+              {isGu
+                ? `ખાતરી કરો કે તમને ઓર્ડર ${order.orderNumber} મળી ગયો છે. કન્ફર્મ કર્યા પછી તમે પ્રોડક્ટ પર રિવ્યુ આપી શકશો.`
+                : `Confirm that you received order ${order.orderNumber}. After confirming, you can rate and review the delivered products.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Not Yet</AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmDelivery}
               disabled={confirmDeliveryMutation.isPending}
               className="bg-[#276132] text-white hover:bg-[#163B22]"
             >
               {confirmDeliveryMutation.isPending
-                ? "Confirming..."
-                : "Yes, Received"}
+                ? t("common.saving")
+                : isGu
+                  ? "હા, મળી ગયો છે"
+                  : "Yes, Received"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -322,23 +357,24 @@ const OrderCard = ({ order }: OrderCardProps) => {
       <AlertDialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Cancel this order?</AlertDialogTitle>
+            <AlertDialogTitle>{t("orders.cancelDialogTitle")}</AlertDialogTitle>
 
             <AlertDialogDescription>
-              Order {order.orderNumber} will be cancelled and the items go back
-              to stock. This cannot be undone.
+              {t("orders.cancelDialogDesc", { number: order.orderNumber })}
             </AlertDialogDescription>
           </AlertDialogHeader>
 
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep Order</AlertDialogCancel>
+            <AlertDialogCancel>{t("orders.keepOrder")}</AlertDialogCancel>
 
             <AlertDialogAction
               onClick={handleCancel}
               disabled={cancelMutation.isPending}
               className="bg-[#C1440E] text-white hover:bg-[#a53311]"
             >
-              {cancelMutation.isPending ? "Cancelling..." : "Yes, Cancel"}
+              {cancelMutation.isPending
+                ? t("orders.cancelling")
+                : t("orders.confirmCancel")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -349,17 +385,21 @@ const OrderCard = ({ order }: OrderCardProps) => {
 
 const OrderCardSkeleton = () => (
   <div
-    className="h-64 animate-pulse rounded-lg border border-[#276132]/10 bg-white"
+    className="h-64 animate-pulse rounded-2xl border border-[#276132]/15 bg-white"
     aria-hidden="true"
   />
 )
 
 const Orders = () => {
+  const { t, isGu } = useAppLanguage()
   const [page, setPage] = useState(1)
+  const [searchText, setSearchText] = useState("")
+  const search = useDebouncedValue(searchText.trim(), 300)
 
   const { data, isPending, isError, isPlaceholderData, refetch } = useMyOrders({
     page,
     limit: ORDERS_PER_PAGE,
+    q: search || undefined,
   })
 
   const orders = data?.data ?? []
@@ -372,15 +412,40 @@ const Orders = () => {
 
   return (
     <PageContent>
-      <section className="min-h-screen bg-[#F3F7F2] px-4 py-10 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-4xl">
-          <p className="font-['Inter'] text-xs font-semibold tracking-[0.2em] text-[#B5651D] uppercase">
-            My Account
-          </p>
+      <section className="min-h-screen bg-[#F3F7F2] px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
+        <div className="mx-auto max-w-6xl">
+          <PageHeader
+            eyebrow={t("nav.account")}
+            eyebrowIcon={<PackageCheck className="h-3.5 w-3.5" aria-hidden />}
+            title={t("orders.title")}
+            subtitle={t("orders.subtitle")}
+            className="mb-8"
+          />
 
-          <h1 className="mt-2 mb-8 font-['Fraunces'] text-3xl font-bold text-[#163B22] sm:text-4xl">
-            My Orders
-          </h1>
+          <div className="mb-6 flex justify-end">
+            <div className="relative w-full sm:w-80">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#3A3229]/50" />
+              <Input
+                type="search"
+                value={searchText}
+                onChange={(e) => {
+                  setSearchText(e.target.value)
+                  setPage(1)
+                }}
+                placeholder={
+                  isGu
+                    ? "ઓર્ડર ID, નામ કે મોબાઇલ નંબર શોધો..."
+                    : "Search by Order ID, name, or mobile..."
+                }
+                aria-label={
+                  isGu
+                    ? "ઓર્ડર ID, નામ કે મોબાઇલ નંબરથી શોધો"
+                    : "Search orders by Order ID, name, or mobile number"
+                }
+                className="bg-white pl-9"
+              />
+            </div>
+          </div>
 
           <div
             className={`space-y-6 transition-opacity ${
@@ -396,11 +461,11 @@ const Orders = () => {
             {isError && (
               <div role="alert" className="py-12 text-center">
                 <h2 className="text-xl font-semibold text-[#163B22]">
-                  Could not load your orders
+                  {t("common.somethingWrong")}
                 </h2>
 
                 <p className="mt-2 text-sm text-gray-600">
-                  Please check your connection and try again.
+                  {t("common.tryAgain")}
                 </p>
 
                 <Button
@@ -408,7 +473,7 @@ const Orders = () => {
                   onClick={() => void refetch()}
                   className="mt-5 rounded-full bg-[#D9A404] px-6 font-semibold text-[#163B22] hover:bg-[#276132] hover:text-white"
                 >
-                  Try again
+                  {t("common.reset")}
                 </Button>
               </div>
             )}
@@ -417,20 +482,41 @@ const Orders = () => {
               <div className="rounded-lg border border-dashed border-[#276132]/25 bg-white px-6 py-14 text-center">
                 <PackageOpen className="mx-auto h-10 w-10 text-[#276132]" />
 
-                <h2 className="mt-4 font-['Fraunces'] text-xl font-bold text-[#163B22]">
-                  No orders yet
+                <h2 className="mt-4 font-heading text-xl font-bold text-[#163B22]">
+                  {search
+                    ? isGu
+                      ? "કોઈ મેળ ખાતો ઓર્ડર મળ્યો નથી"
+                      : "No matching orders found"
+                    : t("orders.emptyTitle")}
                 </h2>
 
                 <p className="mt-2 text-sm text-gray-600">
-                  When you place an order it will show up here.
+                  {search
+                    ? isGu
+                      ? "અલગ ઓર્ડર ID, નામ અથવા મોબાઇલ નંબર વડે ફરી પ્રયાસ કરો."
+                      : "Try a different Order ID, customer name, or mobile number."
+                    : t("orders.emptySubtitle")}
                 </p>
 
-                <Link
-                  to="/products"
-                  className="mt-6 inline-flex rounded-full bg-[#D9A404] px-6 py-3 text-sm font-bold text-[#163B22] transition-colors hover:bg-[#276132] hover:text-white"
-                >
-                  Browse Products
-                </Link>
+                {search ? (
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      setSearchText("")
+                      setPage(1)
+                    }}
+                    className="mt-6 rounded-full bg-[#D9A404] px-6 py-3 text-sm font-bold text-[#163B22] transition-colors hover:bg-[#276132] hover:text-white"
+                  >
+                    {t("common.clear")}
+                  </Button>
+                ) : (
+                  <Link
+                    to="/products"
+                    className="mt-6 inline-flex rounded-full bg-[#D9A404] px-6 py-3 text-sm font-bold text-[#163B22] transition-colors hover:bg-[#276132] hover:text-white"
+                  >
+                    {t("orders.shopNow")}
+                  </Link>
+                )}
               </div>
             )}
 

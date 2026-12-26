@@ -1,3 +1,4 @@
+import { useAppLanguage } from "@/i18n"
 import { cn } from "@/lib/utils"
 
 export const WHATSAPP_NUMBER = "917069658405"
@@ -24,24 +25,31 @@ export const WhatsAppIcon = ({ className }: { className?: string }) => (
   </svg>
 )
 
-export const WhatsAppFloatingButton = () => (
-  <a
-    href={WHATSAPP_URL}
-    target="_blank"
-    rel="noopener noreferrer"
-    aria-label={`Chat on WhatsApp (${WHATSAPP_DISPLAY})`}
-    title={`Chat on WhatsApp (${WHATSAPP_DISPLAY})`}
-    className="group fixed right-5 bottom-5 z-50 flex flex-row-reverse items-center rounded-full bg-gradient-to-br from-[#25D366] to-[#128C7E] p-3.5 text-white shadow-[0_10px_28px_rgba(18,140,126,0.45)] ring-2 ring-white transition-all duration-300 hover:-translate-y-1 hover:pl-4 hover:shadow-[0_14px_32px_rgba(37,211,102,0.55)] focus-visible:ring-2 focus-visible:ring-[#D9A404] focus-visible:outline-none"
-  >
-    <span className="relative flex items-center justify-center">
-      <span
-        className="absolute inset-0 animate-ping rounded-full bg-[#25D366]/45"
-        aria-hidden
-      />
-      <WhatsAppIcon className="relative h-7 w-7 shrink-0" />
-    </span>
-    <span className="hidden max-w-0 overflow-hidden font-['Inter'] text-sm font-semibold whitespace-nowrap transition-all duration-300 group-hover:mr-2.5 group-hover:max-w-44 sm:inline-block">
-      Chat on WhatsApp
-    </span>
-  </a>
-)
+export const WhatsAppFloatingButton = () => {
+  const { t } = useAppLanguage()
+  const whatsappHref = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+    t("whatsapp.defaultText")
+  )}`
+
+  return (
+    <a
+      href={whatsappHref}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`${t("whatsapp.ariaLabel")} (${WHATSAPP_DISPLAY})`}
+      title={`${t("whatsapp.tooltip")} (${WHATSAPP_DISPLAY})`}
+      className="group fixed right-5 bottom-5 z-50 flex flex-row-reverse items-center rounded-full bg-gradient-to-br from-[#25D366] to-[#128C7E] p-3.5 text-white shadow-[0_10px_28px_rgba(18,140,126,0.45)] ring-2 ring-white transition-all duration-300 hover:-translate-y-1 hover:pl-4 hover:shadow-[0_14px_32px_rgba(37,211,102,0.55)] focus-visible:ring-2 focus-visible:ring-[#D9A404] focus-visible:outline-none"
+    >
+      <span className="relative flex items-center justify-center">
+        <span
+          className="absolute inset-0 animate-ping rounded-full bg-[#25D366]/45"
+          aria-hidden
+        />
+        <WhatsAppIcon className="relative h-7 w-7 shrink-0" />
+      </span>
+      <span className="hidden max-w-0 overflow-hidden text-sm font-semibold whitespace-nowrap transition-all duration-300 group-hover:mr-2.5 group-hover:max-w-44 sm:inline-block">
+        {t("whatsapp.tooltip")}
+      </span>
+    </a>
+  )
+}

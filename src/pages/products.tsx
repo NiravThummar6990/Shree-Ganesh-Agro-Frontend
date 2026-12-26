@@ -1,13 +1,22 @@
 import { useState, type FormEvent } from "react"
 import { Link, useSearchParams } from "react-router-dom"
-import { Loader2, SlidersHorizontal, Star, X } from "lucide-react"
+import { Loader2, ShoppingBag, SlidersHorizontal, Star, X } from "lucide-react"
 import { motion } from "motion/react"
 
 import PageContent from "@/components/layout/PageContent"
+import PageHeader from "@/components/layout/PageHeader"
 import PaginationNav from "@/components/pagination-nav"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { FadeIn } from "@/components/ui/motion-primitives"
 import {
   Select,
@@ -26,73 +35,72 @@ import {
   useProducts,
   usePublicSubcategories,
 } from "@/features/products/use-products"
+import { useAppLanguage } from "@/i18n"
 
 const PRODUCTS_PER_PAGE = 20
 const SKELETON_COUNT = 8
 
-const categoryStyles: Record<string, string> = {
-  Grain: "border-[#B5651D] text-[#B5651D]",
-  Seed: "border-[#276132] text-[#276132]",
-  Pulse: "border-[#194023] text-[#194023]",
-  Fertilizer: "border-[#8A6A00] text-[#8A6A00]",
-}
-
-const defaultCategoryStyle = "border-[#194023] text-[#194023]"
-
-const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
-  { value: "newest", label: "Newest First" },
-  { value: "bestselling", label: "Best Selling" },
-  { value: "rating", label: "Top Rated" },
-  { value: "price_asc", label: "Price: Low to High" },
-  { value: "price_desc", label: "Price: High to Low" },
-  { value: "name", label: "Name: A to Z" },
+const SORT_OPTION_VALUES: ProductSort[] = [
+  "newest",
+  "bestselling",
+  "rating",
+  "price_asc",
+  "price_desc",
+  "name",
 ]
 
 const PRICE_PRESETS = [
-  { value: "all", label: "All Prices", min: undefined, max: undefined },
-  { value: "under_500", label: "Under ₹500", min: undefined, max: "500" },
-  { value: "500_1000", label: "₹500 – ₹1,000", min: "500", max: "1000" },
-  { value: "1000_2500", label: "₹1,000 – ₹2,500", min: "1000", max: "2500" },
-  { value: "above_2500", label: "Above ₹2,500", min: "2500", max: undefined },
+  { value: "all", min: undefined, max: undefined },
+  { value: "under_500", min: undefined, max: "500" },
+  { value: "500_1000", min: "500", max: "1000" },
+  { value: "1000_2500", min: "1000", max: "2500" },
+  { value: "above_2500", min: "2500", max: undefined },
 ] as const
 
 const isSort = (value: string | null): value is ProductSort =>
-  SORT_OPTIONS.some((opt) => opt.value === value)
+  SORT_OPTION_VALUES.includes(value as ProductSort)
 
 const ProductCardSkeleton = () => (
   <div
-    className="animate-pulse overflow-hidden rounded-lg bg-white shadow-[0_4px_20px_rgba(22,59,34,0.08)]"
+    className="animate-pulse overflow-hidden rounded-xl border border-[#276132]/10 bg-white shadow-xs"
     aria-hidden="true"
   >
-    <div className="h-28 w-full bg-[#EAF2E7] sm:h-36 md:h-44 lg:h-48" />
-    <div className="space-y-3 p-3 md:p-5">
-      <div className="h-4 w-3/4 rounded bg-[#EAF2E7]" />
-      <div className="h-3 w-full rounded bg-[#EAF2E7]" />
-      <div className="h-3 w-2/3 rounded bg-[#EAF2E7]" />
+    <div className="h-28 w-full bg-[#EAF2E7] sm:h-32 md:h-36" />
+    <div className="space-y-2 p-2.5 sm:p-3">
+      <div className="h-3.5 w-3/4 rounded bg-[#EAF2E7]" />
+      <div className="h-2.5 w-full rounded bg-[#F3F7F2]" />
+      <div className="flex items-center justify-between border-t border-dashed border-[#276132]/10 pt-2">
+        <div className="h-4 w-16 rounded bg-[#EAF2E7]" />
+        <div className="h-8 w-8 rounded-lg bg-[#F6E9BA]" />
+      </div>
     </div>
   </div>
 )
 
 type ProductsErrorProps = {
   onRetry: () => void
+  title: string
+  subtitle: string
+  retryLabel: string
 }
 
-const ProductsError = ({ onRetry }: ProductsErrorProps) => (
+const ProductsError = ({
+  onRetry,
+  title,
+  subtitle,
+  retryLabel,
+}: ProductsErrorProps) => (
   <div role="alert" className="col-span-full py-12 text-center">
-    <h2 className="text-xl font-semibold text-[#163B22]">
-      Could not load products
-    </h2>
+    <h2 className="text-xl font-semibold text-[#163B22]">{title}</h2>
 
-    <p className="mt-2 text-sm text-[#3A3229]/70">
-      Please check your connection and try again.
-    </p>
+    <p className="mt-2 text-sm text-[#3A3229]/70">{subtitle}</p>
 
     <Button
       type="button"
       onClick={onRetry}
       className="mt-5 rounded-full bg-[#D9A404] px-6 font-semibold text-[#163B22] hover:bg-[#276132] hover:text-white"
     >
-      Try again
+      {retryLabel}
     </Button>
   </div>
 )
@@ -101,6 +109,20 @@ const Products = () => {
   const [searchParams, setSearchParams] = useSearchParams()
   const { addToCart } = useCart()
   const isAdmin = useIsAdmin()
+  const { t, isGu, localizeText, localizeUnit } = useAppLanguage()
+
+  const sortOptions = SORT_OPTION_VALUES.map((value) => ({
+    value,
+    label: t(`products.sortOptions.${value}`),
+  }))
+
+  const pricePresetLabels: Record<string, string> = {
+    all: isGu ? "બધી કિંમત" : "All Prices",
+    under_500: isGu ? "₹500 થી ઓછા" : "Under ₹500",
+    "500_1000": "₹500 – ₹1,000",
+    "1000_2500": "₹1,000 – ₹2,500",
+    above_2500: isGu ? "₹2,500 થી વધુ" : "Above ₹2,500",
+  }
 
   const searchQuery = (searchParams.get("search") ?? "").trim()
   const categoryQuery = (searchParams.get("category") ?? "").trim()
@@ -115,6 +137,7 @@ const Products = () => {
 
   const [minPriceDraft, setMinPriceDraft] = useState<string | null>(null)
   const [maxPriceDraft, setMaxPriceDraft] = useState<string | null>(null)
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
 
   const minInput = minPriceDraft ?? minPriceParam
   const maxInput = maxPriceDraft ?? maxPriceParam
@@ -215,52 +238,456 @@ const Products = () => {
       sort !== "newest"
   )
 
+  const secondaryFilterCount = [
+    Boolean(subcategoryQuery),
+    Boolean(brandQuery),
+    Boolean(minPriceParam || maxPriceParam),
+    inStockOnly,
+  ].filter(Boolean).length
+
+  const renderSubcategorySelect = (triggerClassName: string) =>
+    subcategories.length > 0 ? (
+      <Select
+        value={subcategoryQuery || "ALL"}
+        onValueChange={(value) =>
+          updateParams({
+            subcategory: value && value !== "ALL" ? value : undefined,
+            page: undefined,
+          })
+        }
+      >
+        <SelectTrigger className={triggerClassName}>
+          <SelectValue>
+            {subcategoryQuery
+              ? (() => {
+                  const found = subcategories.find(
+                    (sub) => sub.Slug === subcategoryQuery
+                  )
+                  return found
+                    ? localizeText(found.Name, found.Name_gu)
+                    : t("products.allSubcategories")
+                })()
+              : t("products.allSubcategories")}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="ALL">{t("products.allSubcategories")}</SelectItem>
+          {subcategories.map((sub) => (
+            <SelectItem key={sub._id} value={sub.Slug}>
+              {localizeText(sub.Name, sub.Name_gu)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    ) : null
+
+  const renderBrandSelect = (triggerClassName: string) => (
+    <Select
+      value={brandQuery || "ALL"}
+      onValueChange={(value) =>
+        updateParams({
+          brand: value && value !== "ALL" ? value : undefined,
+          page: undefined,
+        })
+      }
+    >
+      <SelectTrigger className={triggerClassName}>
+        <SelectValue>
+          {brandQuery
+            ? (brands.find((b) => b.Slug === brandQuery)?.Name ??
+              t("products.allBrands"))
+            : t("products.allBrands")}
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="ALL">{t("products.allBrands")}</SelectItem>
+        {brands.map((brand) => (
+          <SelectItem key={brand._id} value={brand.Slug}>
+            {brand.Name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+
+  const renderPricePresetSelect = (triggerClassName: string) => (
+    <Select value={activePricePreset} onValueChange={handlePricePresetChange}>
+      <SelectTrigger className={triggerClassName}>
+        <SelectValue>
+          {pricePresetLabels[activePricePreset] ??
+            (isGu ? "કસ્ટમ કિંમત" : "Custom Price")}
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        {PRICE_PRESETS.map((preset) => (
+          <SelectItem key={preset.value} value={preset.value}>
+            {pricePresetLabels[preset.value]}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+
+  const renderSortSelect = (triggerClassName: string) => (
+    <Select
+      value={sort}
+      onValueChange={(value) =>
+        updateParams({
+          sort: value && value !== "newest" ? value : undefined,
+          page: undefined,
+        })
+      }
+    >
+      <SelectTrigger className={triggerClassName}>
+        <SelectValue>
+          {sortOptions.find((opt) => opt.value === sort)?.label ??
+            t("products.sortOptions.newest")}
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        {sortOptions.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+
   return (
     <PageContent>
-      <div className="bg-[#F3F7F2] px-3 py-8 sm:px-6 md:px-8">
+      <div className="bg-[#F3F7F2] px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
         {/* Hero */}
-        <FadeIn className="mx-auto mb-8 max-w-2xl text-center sm:mb-10">
-          <span className="mb-3 inline-block text-xs font-semibold tracking-[0.25em] text-[#B5651D] uppercase">
-            From the Fields of Gujarat
-          </span>
-
-          <h1 className="mb-4 font-heading text-3xl font-semibold text-[#163B22] sm:text-4xl md:text-5xl">
-            {searchQuery ? "Search Results" : "Our Products"}
-          </h1>
-
-          <div className="mx-auto mb-5 flex items-center justify-center gap-2">
-            <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
-            <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
-            <span className="h-6 w-6 rounded-full border border-dashed border-[#276132]" />
-            <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
-            <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
-          </div>
-
-          <p className="text-sm leading-relaxed text-[#3A3229]/80 sm:text-base">
-            {searchQuery
-              ? `Showing results for "${searchQuery}"`
-              : "Sourced directly from local farmers and graded for quality, every sack we sell carries the same promise: freshness you can trust."}
-          </p>
-
-          {(hasActiveFilters || total > 0) && !isPending && (
-            <p className="mt-2 inline-flex items-center justify-center gap-2 text-sm font-medium text-[#276132]">
-              <span>
-                {total} product{total !== 1 ? "s" : ""} found
-              </span>
-              {isPlaceholderData && (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-              )}
-            </p>
-          )}
+        <FadeIn>
+          <PageHeader
+            eyebrow={t("home.heroBadge")}
+            eyebrowIcon={<ShoppingBag className="h-3.5 w-3.5" aria-hidden />}
+            title={
+              searchQuery
+                ? isGu
+                  ? `"${searchQuery}" માટે પરિણામ`
+                  : "Search Results"
+                : t("products.title")
+            }
+            subtitle={
+              searchQuery
+                ? isGu
+                  ? `"${searchQuery}" માટેના પરિણામો બતાવે છે`
+                  : `Showing results for "${searchQuery}"`
+                : t("products.subtitle")
+            }
+            meta={
+              (hasActiveFilters || total > 0) && !isPending ? (
+                <p className="inline-flex items-center justify-center gap-2 text-xs font-medium text-[#276132] sm:text-sm">
+                  <span>
+                    {t("products.showingResults", {
+                      count: products.length,
+                      total,
+                    })}
+                  </span>
+                  {isPlaceholderData && (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                  )}
+                </p>
+              ) : null
+            }
+            className="mb-5 sm:mb-8"
+          />
         </FadeIn>
 
-        {/* Category, Brand, Price & Sort Bar */}
-        <div className="mx-auto mb-8 max-w-7xl space-y-4 rounded-xl border border-[#276132]/10 bg-white p-4 shadow-sm">
+        {/* Compact Mobile Filter Strip (< md) */}
+        <div className="mx-auto mb-4 max-w-7xl space-y-2 rounded-xl border border-[#276132]/10 bg-white p-2.5 shadow-sm md:hidden">
+          <div
+            className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            role="group"
+            aria-label={t("products.categories")}
+          >
+            <button
+              type="button"
+              onClick={() =>
+                updateParams({
+                  category: undefined,
+                  subcategory: undefined,
+                  page: undefined,
+                })
+              }
+              className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                !categoryQuery
+                  ? "border-[#163B22] bg-[#163B22] text-white"
+                  : "border-[#276132]/20 bg-[#F3F7F2] text-[#163B22]"
+              }`}
+            >
+              {t("products.allCategories")}
+            </button>
+
+            {categories.map((cat) => {
+              const active = categoryQuery === cat.Slug
+              return (
+                <button
+                  key={cat._id}
+                  type="button"
+                  onClick={() =>
+                    updateParams({
+                      category: active ? undefined : cat.Slug,
+                      subcategory: undefined,
+                      page: undefined,
+                    })
+                  }
+                  className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                    active
+                      ? "border-[#163B22] bg-[#163B22] text-white"
+                      : "border-[#276132]/20 bg-[#F3F7F2] text-[#163B22]"
+                  }`}
+                >
+                  {localizeText(cat.Name, cat.Name_gu)}
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="flex items-center justify-between gap-2 border-t border-[#276132]/10 pt-2">
+            <div className="flex items-center gap-1.5">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setMobileFiltersOpen(true)}
+                className="h-8 gap-1.5 border-[#276132]/25 bg-[#F3F7F2] px-2.5 text-xs font-semibold text-[#163B22] hover:bg-[#EAF7DD]"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5 text-[#276132]" />
+                <span>{t("products.filters")}</span>
+                {secondaryFilterCount > 0 && (
+                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#163B22] px-1 text-[10px] font-bold text-white">
+                    {secondaryFilterCount}
+                  </span>
+                )}
+              </Button>
+
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={clearAllFilters}
+                  aria-label={t("products.clearFilters")}
+                  className="inline-flex h-8 items-center gap-0.5 rounded-md px-2 text-xs font-medium text-[#B5651D] hover:bg-[#FAF3E4]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  <span>{isGu ? "સાફ" : "Clear"}</span>
+                </button>
+              )}
+            </div>
+
+            {renderSortSelect(
+              "h-8 max-w-[165px] flex-1 bg-[#F3F7F2] text-xs font-semibold text-[#163B22]"
+            )}
+          </div>
+
+          {secondaryFilterCount > 0 && (
+            <div className="flex items-center gap-1.5 overflow-x-auto border-t border-dashed border-[#276132]/10 pt-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {inStockOnly && (
+                <button
+                  type="button"
+                  onClick={() => updateParams({ inStock: undefined, page: undefined })}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#EAF7DD] px-2.5 py-0.5 text-[11px] font-medium text-[#163B22]"
+                >
+                  {t("products.onlyInStock")}
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+              {subcategoryQuery && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateParams({ subcategory: undefined, page: undefined })
+                  }
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#EAF7DD] px-2.5 py-0.5 text-[11px] font-medium text-[#163B22]"
+                >
+                  {(() => {
+                    const found = subcategories.find(
+                      (sub) => sub.Slug === subcategoryQuery
+                    )
+                    return found
+                      ? localizeText(found.Name, found.Name_gu)
+                      : subcategoryQuery
+                  })()}
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+              {brandQuery && (
+                <button
+                  type="button"
+                  onClick={() => updateParams({ brand: undefined, page: undefined })}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#EAF7DD] px-2.5 py-0.5 text-[11px] font-medium text-[#163B22]"
+                >
+                  {brands.find((b) => b.Slug === brandQuery)?.Name ?? brandQuery}
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+              {(minPriceParam || maxPriceParam) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMinPriceDraft(null)
+                    setMaxPriceDraft(null)
+                    updateParams({
+                      minPrice: undefined,
+                      maxPrice: undefined,
+                      page: undefined,
+                    })
+                  }}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FAF3E4] px-2.5 py-0.5 text-[11px] font-medium text-[#8A6A00]"
+                >
+                  {minPriceParam && maxPriceParam
+                    ? `₹${minPriceParam}–₹${maxPriceParam}`
+                    : minPriceParam
+                      ? `₹${minPriceParam}+`
+                      : `≤ ₹${maxPriceParam}`}
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Mobile Filters Modal */}
+        <Dialog open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
+          <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 font-heading text-lg text-[#163B22]">
+                <SlidersHorizontal className="h-4 w-4 text-[#276132]" />
+                {t("products.filters")}
+              </DialogTitle>
+            </DialogHeader>
+
+            <div className="space-y-4">
+              {subcategories.length > 0 && (
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-[#163B22]">
+                    {t("admin.productForm.subcategory")}
+                  </Label>
+                  {renderSubcategorySelect(
+                    "w-full bg-[#F3F7F2] text-xs font-semibold text-[#163B22]"
+                  )}
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-[#163B22]">
+                  {t("admin.productForm.brand")}
+                </Label>
+                {renderBrandSelect(
+                  "w-full bg-[#F3F7F2] text-xs font-semibold text-[#163B22]"
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-[#163B22]">
+                  {isGu ? "કિંમત રેન્જ" : "Price Range"}
+                </Label>
+                {renderPricePresetSelect(
+                  "w-full bg-[#F3F7F2] text-xs font-semibold text-[#163B22]"
+                )}
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  handleCustomPriceSubmit(e)
+                  setMobileFiltersOpen(false)
+                }}
+                className="space-y-1.5"
+              >
+                <Label className="text-xs font-semibold text-[#163B22]">
+                  {isGu ? "કસ્ટમ કિંમત (₹)" : "Custom Price (₹)"}
+                </Label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    type="number"
+                    min={0}
+                    inputMode="numeric"
+                    placeholder={t("products.minPrice")}
+                    aria-label={t("products.minPrice")}
+                    value={minInput}
+                    onChange={(e) => setMinPriceDraft(e.target.value)}
+                    className="h-9 flex-1 bg-[#F3F7F2] px-2.5 text-xs"
+                  />
+                  <span className="text-xs text-[#3A3229]/50">–</span>
+                  <Input
+                    type="number"
+                    min={0}
+                    inputMode="numeric"
+                    placeholder={t("products.maxPrice")}
+                    aria-label={t("products.maxPrice")}
+                    value={maxInput}
+                    onChange={(e) => setMaxPriceDraft(e.target.value)}
+                    className="h-9 flex-1 bg-[#F3F7F2] px-2.5 text-xs"
+                  />
+                  <Button
+                    type="submit"
+                    size="sm"
+                    variant="outline"
+                    className="h-9 border-[#276132]/25 bg-white px-3 text-xs font-semibold text-[#163B22] hover:bg-[#EAF7DD]"
+                  >
+                    {t("common.apply")}
+                  </Button>
+                </div>
+              </form>
+
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateParams({
+                      inStock: inStockOnly ? undefined : "true",
+                      page: undefined,
+                    })
+                  }
+                  className={`w-full rounded-lg border px-3.5 py-2.5 text-left text-xs font-semibold transition-colors ${
+                    inStockOnly
+                      ? "border-[#276132] bg-[#EAF7DD] text-[#163B22]"
+                      : "border-[#276132]/20 bg-[#F3F7F2] text-[#3A3229]/80"
+                  }`}
+                >
+                  {inStockOnly ? "✓ " : ""}
+                  {t("products.onlyInStock")}
+                </button>
+              </div>
+            </div>
+
+            <DialogFooter className="flex-row items-center justify-between gap-2 pt-2">
+              {hasActiveFilters ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    clearAllFilters()
+                    setMobileFiltersOpen(false)
+                  }}
+                  className="border-[#C1440E]/30 text-xs text-[#C1440E] hover:bg-[#C1440E]/10"
+                >
+                  {t("products.clearFilters")}
+                </Button>
+              ) : (
+                <span />
+              )}
+              <Button
+                type="button"
+                onClick={() => setMobileFiltersOpen(false)}
+                className="bg-[#163B22] text-xs font-semibold text-white hover:bg-[#276132]"
+              >
+                {isGu
+                  ? `${total} પ્રોડક્ટ્સ જુઓ`
+                  : `Show ${total} Products`}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Desktop Category, Brand, Price & Sort Bar (md+) */}
+        <div className="mx-auto mb-8 hidden max-w-7xl space-y-4 rounded-xl border border-[#276132]/10 bg-white p-4 shadow-sm md:block">
           {/* Row 1: Category Pills + In Stock + Clear */}
           <div
             className="flex flex-wrap items-center gap-2"
             role="group"
-            aria-label="Filter by category"
+            aria-label={t("products.categories")}
           >
             <button
               type="button"
@@ -277,7 +704,7 @@ const Products = () => {
                   : "border-[#276132]/20 bg-[#F3F7F2] text-[#163B22] hover:bg-[#EAF7DD]"
               }`}
             >
-              All Categories
+              {t("products.allCategories")}
             </button>
 
             {categories.map((cat) => {
@@ -299,7 +726,7 @@ const Products = () => {
                       : "border-[#276132]/20 bg-[#F3F7F2] text-[#163B22] hover:bg-[#EAF7DD]"
                   }`}
                 >
-                  {cat.Name}
+                  {localizeText(cat.Name, cat.Name_gu)}
                 </button>
               )
             })}
@@ -318,7 +745,7 @@ const Products = () => {
                   : "border-[#276132]/20 bg-white text-[#3A3229]/80 hover:bg-[#F3F7F2]"
               }`}
             >
-              In Stock Only
+              {t("products.onlyInStock")}
             </button>
 
             {hasActiveFilters && (
@@ -328,7 +755,7 @@ const Products = () => {
                 className="ml-auto inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium text-[#B5651D] hover:bg-[#FAF3E4]"
               >
                 <X className="h-3.5 w-3.5" />
-                Clear all
+                {t("products.clearFilters")}
               </button>
             )}
           </div>
@@ -338,109 +765,45 @@ const Products = () => {
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex w-full items-center gap-1.5 text-xs font-semibold text-[#163B22] sm:w-auto">
                 <SlidersHorizontal className="h-3.5 w-3.5 text-[#276132]" />
-                Filters:
+                {t("products.filters")}:
               </span>
 
-              {subcategories.length > 0 && (
-                <Select
-                  value={subcategoryQuery || "ALL"}
-                  onValueChange={(value) =>
-                    updateParams({
-                      subcategory: value && value !== "ALL" ? value : undefined,
-                      page: undefined,
-                    })
-                  }
-                >
-                  <SelectTrigger className="min-w-[135px] flex-1 bg-[#F3F7F2] text-xs font-semibold text-[#163B22] sm:w-40 sm:flex-none">
-                    <SelectValue>
-                      {subcategoryQuery
-                        ? (subcategories.find(
-                            (sub) => sub.Slug === subcategoryQuery
-                          )?.Name ?? "All Types")
-                        : "All Types"}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="ALL">All Types</SelectItem>
-                    {subcategories.map((sub) => (
-                      <SelectItem key={sub._id} value={sub.Slug}>
-                        {sub.Name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              {renderSubcategorySelect(
+                "w-40 bg-[#F3F7F2] text-xs font-semibold text-[#163B22]"
               )}
 
-              <Select
-                value={brandQuery || "ALL"}
-                onValueChange={(value) =>
-                  updateParams({
-                    brand: value && value !== "ALL" ? value : undefined,
-                    page: undefined,
-                  })
-                }
-              >
-                <SelectTrigger className="min-w-[135px] flex-1 bg-[#F3F7F2] text-xs font-semibold text-[#163B22] sm:w-40 sm:flex-none">
-                  <SelectValue>
-                    {brandQuery
-                      ? (brands.find((b) => b.Slug === brandQuery)?.Name ??
-                        "All Brands")
-                      : "All Brands"}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">All Brands</SelectItem>
-                  {brands.map((brand) => (
-                    <SelectItem key={brand._id} value={brand.Slug}>
-                      {brand.Name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {renderBrandSelect(
+                "w-40 bg-[#F3F7F2] text-xs font-semibold text-[#163B22]"
+              )}
 
-              <Select
-                value={activePricePreset}
-                onValueChange={handlePricePresetChange}
-              >
-                <SelectTrigger className="min-w-[135px] flex-1 bg-[#F3F7F2] text-xs font-semibold text-[#163B22] sm:w-40 sm:flex-none">
-                  <SelectValue>
-                    {PRICE_PRESETS.find((p) => p.value === activePricePreset)
-                      ?.label ?? "Custom Price"}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {PRICE_PRESETS.map((preset) => (
-                    <SelectItem key={preset.value} value={preset.value}>
-                      {preset.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {renderPricePresetSelect(
+                "w-40 bg-[#F3F7F2] text-xs font-semibold text-[#163B22]"
+              )}
 
               <form
                 onSubmit={handleCustomPriceSubmit}
-                className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto"
+                className="flex flex-wrap items-center gap-1.5"
               >
                 <Input
                   type="number"
                   min={0}
                   inputMode="numeric"
-                  placeholder="Min ₹"
-                  aria-label="Minimum price"
+                  placeholder={t("products.minPrice")}
+                  aria-label={t("products.minPrice")}
                   value={minInput}
                   onChange={(e) => setMinPriceDraft(e.target.value)}
-                  className="h-8 w-20 flex-1 bg-[#F3F7F2] px-2 text-xs sm:flex-none"
+                  className="h-8 w-20 bg-[#F3F7F2] px-2 text-xs"
                 />
                 <span className="text-xs text-[#3A3229]/50">–</span>
                 <Input
                   type="number"
                   min={0}
                   inputMode="numeric"
-                  placeholder="Max ₹"
-                  aria-label="Maximum price"
+                  placeholder={t("products.maxPrice")}
+                  aria-label={t("products.maxPrice")}
                   value={maxInput}
                   onChange={(e) => setMaxPriceDraft(e.target.value)}
-                  className="h-8 w-20 flex-1 bg-[#F3F7F2] px-2 text-xs sm:flex-none"
+                  className="h-8 w-20 bg-[#F3F7F2] px-2 text-xs"
                 />
                 <Button
                   type="submit"
@@ -448,45 +811,25 @@ const Products = () => {
                   variant="outline"
                   className="h-8 border-[#276132]/25 bg-white px-2.5 text-xs font-semibold text-[#163B22] hover:bg-[#EAF7DD]"
                 >
-                  Apply
+                  {t("common.apply")}
                 </Button>
               </form>
             </div>
 
-            <div className="flex items-center justify-between gap-2 sm:justify-end">
+            <div className="flex items-center justify-end gap-2">
               <span className="text-xs font-medium text-[#3A3229]/70">
-                Sort by:
+                {t("products.sortBy")}:
               </span>
-              <Select
-                value={sort}
-                onValueChange={(value) =>
-                  updateParams({
-                    sort: value && value !== "newest" ? value : undefined,
-                    page: undefined,
-                  })
-                }
-              >
-                <SelectTrigger className="w-44 bg-[#F3F7F2] text-xs font-semibold text-[#163B22]">
-                  <SelectValue>
-                    {SORT_OPTIONS.find((opt) => opt.value === sort)?.label ??
-                      "Newest First"}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {SORT_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {renderSortSelect(
+                "w-44 bg-[#F3F7F2] text-xs font-semibold text-[#163B22]"
+              )}
             </div>
           </div>
         </div>
 
         {/* Products Grid */}
         <div
-          className={`mx-auto grid max-w-7xl grid-cols-2 gap-3 transition-opacity sm:grid-cols-3 sm:gap-5 md:grid-cols-4 md:gap-6 xl:grid-cols-5 xl:gap-7 ${
+          className={`mx-auto grid max-w-7xl grid-cols-2 gap-3 transition-opacity sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 ${
             isPlaceholderData ? "opacity-60" : ""
           }`}
           aria-busy={isPending || isPlaceholderData}
@@ -496,142 +839,154 @@ const Products = () => {
               <ProductCardSkeleton key={index} />
             ))}
 
-          {isError && <ProductsError onRetry={() => void refetch()} />}
+          {isError && (
+            <ProductsError
+              onRetry={() => void refetch()}
+              title={t("common.somethingWrong")}
+              subtitle={t("common.tryAgain")}
+              retryLabel={t("common.reset")}
+            />
+          )}
 
           {!isPending &&
             !isError &&
-            products.map((product, index) => (
-              <motion.div
-                key={product.id}
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: 0.3,
-                  delay: Math.min(index, 9) * 0.035,
-                  ease: "easeOut",
-                }}
-                whileHover={{ y: -4 }}
-                className="group relative flex flex-col overflow-hidden rounded-lg bg-white shadow-[0_4px_20px_rgba(22,59,34,0.08)] transition-shadow duration-300 hover:shadow-[0_12px_28px_rgba(22,59,34,0.16)]"
-              >
-                {/* Product Image */}
-                <div className="relative h-28 w-full overflow-hidden sm:h-36 md:h-44 lg:h-48">
-                  <Link
-                    to={`/products/${product.slug}`}
-                    aria-label={`View ${product.name}`}
-                  >
-                    <img
-                      src={product.image}
-                      alt={product.name}
-                      loading="lazy"
-                      className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${
-                        product.inStock ? "" : "opacity-60 grayscale-[30%]"
-                      }`}
-                    />
-                  </Link>
-
-                  <div
-                    className={`absolute top-1.5 right-1.5 flex h-9 w-9 rotate-6 items-center justify-center rounded-full border border-dashed bg-white/90 text-[7px] font-bold tracking-wide uppercase backdrop-blur-sm sm:top-2 sm:right-2 sm:h-11 sm:w-11 sm:border-2 sm:text-[8px] md:h-14 md:w-14 md:text-[10px] ${categoryStyles[product.category] ?? defaultCategoryStyle}`}
-                  >
-                    {product.category}
-                  </div>
-
-                  {product.discountPercentage && (
-                    <Badge className="absolute top-2 left-2 bg-[#C1440E] text-[10px] font-bold text-white">
-                      {product.discountPercentage}% OFF
-                    </Badge>
-                  )}
-
-                  {!product.inStock && (
-                    <Badge className="absolute bottom-2 left-2 bg-[#163B22]/90 text-[10px] font-semibold text-white">
-                      Out of Stock
-                    </Badge>
-                  )}
-                </div>
-
-                {/* Product Details */}
-                <div className="flex flex-1 flex-col p-2.5 sm:p-3.5 md:p-5">
-                  {product.brand && (
-                    <span className="mb-1 text-[10px] font-semibold tracking-wider text-[#B5651D] uppercase">
-                      {product.brand}
-                    </span>
-                  )}
-
-                  <h2 className="mb-1 line-clamp-1 font-heading text-sm font-semibold text-[#163B22] sm:mb-1.5 sm:text-base md:text-xl">
+            products.map((product, index) => {
+              const productName = localizeText(product.name, product.nameGu)
+              const productDesc = localizeText(
+                product.description,
+                product.descriptionGu
+              )
+              const productCat = localizeText(product.category, product.categoryGu)
+              const productUnit = localizeUnit(product.unit, product.unitGu)
+              return (
+                <motion.div
+                  key={product.id}
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.28,
+                    delay: Math.min(index, 9) * 0.03,
+                    ease: "easeOut",
+                  }}
+                  whileHover={{ y: -3 }}
+                  className="group relative flex flex-col overflow-hidden rounded-xl border border-[#276132]/12 bg-white shadow-xs transition-all duration-300 hover:border-[#276132]/30 hover:shadow-[0_10px_24px_rgba(22,59,34,0.12)]"
+                >
+                  {/* Product Image */}
+                  <div className="relative h-28 w-full shrink-0 overflow-hidden bg-[#FAF3E4] sm:h-32 md:h-36">
                     <Link
                       to={`/products/${product.slug}`}
-                      className="hover:underline"
+                      aria-label={productName}
+                      className="block h-full w-full"
                     >
-                      {product.name}
+                      <img
+                        src={product.image}
+                        alt={productName}
+                        loading="lazy"
+                        className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${
+                          product.inStock ? "" : "opacity-60 grayscale-[30%]"
+                        }`}
+                      />
                     </Link>
-                  </h2>
 
-                  {Boolean(product.reviewCount && product.reviewCount > 0) && (
-                    <div className="mb-1.5 inline-flex w-fit items-center gap-1 rounded-full bg-[#FAF3E4] px-2 py-0.5 text-[11px] font-semibold text-[#163B22]">
-                      <Star className="h-3 w-3 fill-[#D9A404] text-[#D9A404]" />
-                      <span>{(product.averageRating ?? 0).toFixed(1)}</span>
-                      <span className="text-[#3A3229]/60">
-                        ({product.reviewCount})
-                      </span>
-                    </div>
-                  )}
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/25 to-transparent" />
 
-                  <p className="mb-2.5 line-clamp-2 flex-1 text-[11px] leading-snug text-[#3A3229]/75 sm:mb-4 sm:text-xs md:mb-5 md:text-sm md:leading-relaxed">
-                    {product.description}
-                  </p>
+                    {product.discountPercentage && (
+                      <Badge className="absolute top-2 left-2 rounded-full bg-[#C1440E] px-2 py-0.5 font-mono text-[10px] font-bold text-white shadow-xs">
+                        {product.discountPercentage}% {t("common.off")}
+                      </Badge>
+                    )}
 
-                  <div className="flex justify-between gap-2 border-t border-dashed border-[#194023]/15 pt-2.5 sm:flex-row sm:items-end sm:justify-between sm:gap-0 sm:pt-4">
-                    <div className="flex flex-col">
-                      <div className="flex items-baseline gap-1.5">
-                        <span className="font-mono text-sm font-semibold text-[#163B22] sm:text-base md:text-lg">
-                          ₹{product.price.toLocaleString("en-IN")}
-                        </span>
-                        {product.originalPrice && (
-                          <span className="font-mono text-[10px] text-[#3A3229]/45 line-through sm:text-xs">
-                            ₹{product.originalPrice.toLocaleString("en-IN")}
-                          </span>
-                        )}
+                    {Boolean(product.reviewCount && product.reviewCount > 0) && (
+                      <div className="absolute top-2 right-2 inline-flex items-center gap-0.5 rounded-full bg-white/95 px-1.5 py-0.5 text-[10px] font-semibold text-[#163B22] shadow-xs backdrop-blur-sm">
+                        <Star className="h-2.5 w-2.5 fill-[#D9A404] text-[#D9A404]" />
+                        <span>{(product.averageRating ?? 0).toFixed(1)}</span>
                       </div>
+                    )}
 
-                      <span className="text-[10px] text-[#3A3229]/60 sm:text-xs">
-                        per {product.unit}
-                      </span>
-                    </div>
+                    <span className="absolute bottom-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-[#163B22] shadow-xs backdrop-blur-sm">
+                      {productCat}
+                    </span>
 
-                    {isAdmin ? (
-                      <Link
-                        to={`/admin/products/${product.id}`}
-                        className="inline-flex items-center rounded-sm border border-[#276132]/25 bg-[#F3F7F2] px-3 py-2 text-xs font-semibold text-[#163B22] transition-colors hover:bg-[#163B22] hover:text-white"
-                      >
-                        Edit
-                      </Link>
-                    ) : (
-                      <Button
-                        type="button"
-                        aria-label={
-                          product.inStock
-                            ? `Add ${product.name} to cart`
-                            : `${product.name} is out of stock`
-                        }
-                        disabled={!product.inStock}
-                        onClick={() => addToCart(product)}
-                        className="rounded-sm bg-[#D9A404] px-2.5 py-2.5 font-semibold text-[#163B22] transition-colors duration-200 hover:bg-[#276132] hover:text-white disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:px-3 sm:py-2 sm:text-sm"
-                      >
-                        <ShoppingCartIcon size={20} />
-                      </Button>
+                    {!product.inStock && (
+                      <Badge className="absolute right-2 bottom-2 bg-[#163B22]/90 px-2 py-0.5 text-[9px] font-semibold text-white">
+                        {t("common.outOfStock")}
+                      </Badge>
                     )}
                   </div>
-                </div>
-              </motion.div>
-            ))}
+
+                  {/* Product Details */}
+                  <div className="flex flex-1 flex-col justify-between p-2.5 sm:p-3">
+                    <div>
+                      {product.brand && (
+                        <span className="mb-0.5 block truncate text-[10px] font-semibold tracking-wider text-[#B5651D] uppercase">
+                          {product.brand}
+                        </span>
+                      )}
+
+                      <h2 className="mb-1 line-clamp-1 font-heading text-xs font-bold text-[#163B22] sm:text-sm">
+                        <Link
+                          to={`/products/${product.slug}`}
+                          className="transition-colors hover:text-[#276132]"
+                        >
+                          {productName}
+                        </Link>
+                      </h2>
+
+                      <p className="mb-2 line-clamp-2 text-[11px] leading-snug text-[#3A3229]/70">
+                        {productDesc}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 border-t border-dashed border-[#194023]/12 pt-2">
+                      <div className="min-w-0">
+                        <div className="flex items-baseline gap-1">
+                          <span className="font-mono text-sm font-bold text-[#163B22] sm:text-base">
+                            ₹{product.price.toLocaleString("en-IN")}
+                          </span>
+                          {product.originalPrice && (
+                            <span className="font-mono text-[10px] text-[#3A3229]/45 line-through">
+                              ₹{product.originalPrice.toLocaleString("en-IN")}
+                            </span>
+                          )}
+                        </div>
+
+                        <span className="block truncate text-[10px] text-[#3A3229]/60">
+                          {t("products.perUnit", { unit: productUnit })}
+                        </span>
+                      </div>
+
+                      {isAdmin ? (
+                        <Link
+                          to={`/admin/products/${product.id}`}
+                          className="inline-flex h-8 shrink-0 items-center rounded-lg border border-[#276132]/25 bg-[#F3F7F2] px-2.5 text-[11px] font-semibold text-[#163B22] transition-colors hover:bg-[#163B22] hover:text-white"
+                        >
+                          {t("common.edit")}
+                        </Link>
+                      ) : (
+                        <Button
+                          type="button"
+                          aria-label={productName}
+                          disabled={!product.inStock}
+                          onClick={() => addToCart(product)}
+                          className="h-8 w-8 shrink-0 rounded-lg bg-[#D9A404] p-0 font-semibold text-[#163B22] shadow-xs transition-colors duration-200 hover:bg-[#276132] hover:text-white disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 sm:w-9"
+                        >
+                          <ShoppingCartIcon size={17} />
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </motion.div>
+              )
+            })}
 
           {!isPending && !isError && products.length === 0 && (
             <div className="col-span-full rounded-xl border border-dashed border-[#276132]/25 bg-white py-12 text-center">
               <h2 className="font-heading text-xl font-semibold text-[#163B22]">
-                No products found
+                {t("products.noProductsTitle")}
               </h2>
 
               <p className="mt-2 text-sm text-[#3A3229]/70">
-                Try clearing filters or searching with another product name.
+                {t("products.noProductsSubtitle")}
               </p>
 
               {hasActiveFilters && (
@@ -640,7 +995,7 @@ const Products = () => {
                   onClick={clearAllFilters}
                   className="mt-4 rounded-full bg-[#D9A404] font-semibold text-[#163B22] hover:bg-[#276132] hover:text-white"
                 >
-                  Show all products
+                  {t("products.clearFilters")}
                 </Button>
               )}
             </div>

@@ -20,3 +20,28 @@ export const formatDateTime = (value: string): string =>
     hour: "numeric",
     minute: "2-digit",
   })
+
+export type ExpiryStatus = "none" | "expired" | "today" | "soon" | "ok"
+
+export const getExpiryMeta = (
+  expiryDate: string | null | undefined,
+  windowDays = 30
+): { status: ExpiryStatus; daysDiff: number | null } => {
+  if (!expiryDate) return { status: "none", daysDiff: null }
+  const parsed = new Date(expiryDate)
+  if (Number.isNaN(parsed.getTime())) return { status: "none", daysDiff: null }
+
+  const now = new Date()
+  const todayUtcMs = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+  const expiryUtcMs = Date.UTC(
+    parsed.getUTCFullYear(),
+    parsed.getUTCMonth(),
+    parsed.getUTCDate()
+  )
+  const daysDiff = Math.round((expiryUtcMs - todayUtcMs) / 86_400_000)
+
+  if (daysDiff < 0) return { status: "expired", daysDiff }
+  if (daysDiff === 0) return { status: "today", daysDiff: 0 }
+  if (daysDiff <= windowDays) return { status: "soon", daysDiff }
+  return { status: "ok", daysDiff }
+}

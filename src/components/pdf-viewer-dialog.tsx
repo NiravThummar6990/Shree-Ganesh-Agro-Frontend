@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { useAppLanguage } from "@/i18n"
 import { triggerFileDownload } from "@/lib/pdf-builder"
 
 type PdfViewerDialogProps = {
@@ -26,6 +27,7 @@ export default function PdfViewerDialog({
   filename,
   pdfBlob,
 }: PdfViewerDialogProps) {
+  const { t } = useAppLanguage()
   const pdfUrl = useMemo(() => {
     if (!open || !pdfBlob) return null
     return URL.createObjectURL(pdfBlob)
@@ -48,8 +50,7 @@ export default function PdfViewerDialog({
             {title}
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Previewing {filename} right inside the page. You can zoom, print, or
-            download directly.
+            {filename}
           </DialogDescription>
         </DialogHeader>
 
@@ -63,7 +64,7 @@ export default function PdfViewerDialog({
           </div>
         ) : (
           <div className="flex h-[50vh] items-center justify-center rounded-lg border border-dashed border-[#276132]/25 bg-[#F3F7F2] text-sm text-[#3A3229]/70">
-            Generating PDF preview...
+            {t("invoice.loadingPdf")}
           </div>
         )}
 
@@ -76,7 +77,7 @@ export default function PdfViewerDialog({
               className="gap-1.5 border-[#276132]/25 text-[#163B22] hover:bg-[#EAF7DD]"
             >
               <ExternalLink className="h-4 w-4" />
-              Open Full Screen
+              {t("common.openFullScreen")}
             </Button>
           )}
           <Button
@@ -86,7 +87,7 @@ export default function PdfViewerDialog({
             className="gap-1.5 bg-[#D9A404] font-semibold text-[#163B22] hover:bg-[#276132] hover:text-white"
           >
             <Download className="h-4 w-4" />
-            Download PDF
+            {t("common.downloadPdf")}
           </Button>
         </div>
       </DialogContent>

@@ -7,7 +7,6 @@ import { MotionConfig } from "motion/react"
 import Navigation from "@/components/home/Navigation"
 import { BrandLoader } from "@/components/ui/page-loader"
 import {
-  STORE_ADDRESS_TEXT,
   STORE_EMAIL,
   STORE_MAP_URL,
   STORE_PHONE_DISPLAY,
@@ -15,16 +14,21 @@ import {
   WhatsAppFloatingButton,
 } from "@/components/WhatsAppButton"
 import { getCurrentUser } from "@/features/auth/auth.api"
+import { useAppLanguage } from "@/i18n"
 
-const PageLoader = () => (
-  <BrandLoader
-    label="Loading Shree Ganesh Agro..."
-    className="min-h-[60vh] bg-[#F3F7F2]"
-  />
-)
+const PageLoader = () => {
+  const { t } = useAppLanguage()
+  return (
+    <BrandLoader
+      label={t("common.loading")}
+      className="min-h-[60vh] bg-[#F3F7F2]"
+    />
+  )
+}
 
 const MainLayout = () => {
   const location = useLocation()
+  const { t } = useAppLanguage()
 
   const isAuthPage =
     location.pathname === "/login" || location.pathname === "/register"
@@ -78,36 +82,35 @@ const MainLayout = () => {
                 className="mb-3 h-10 w-auto"
               />
               <p className="text-xs leading-relaxed text-white/70">
-                Trusted agricultural partner for certified seeds, grains,
-                pulses, and organic crop care solutions.
+                {t("home.footerAbout")}
               </p>
             </div>
 
             <div>
               <h3 className="mb-3 font-heading text-sm font-semibold text-[#D9A404]">
-                Quick Links
+                {t("home.footerQuickLinks")}
               </h3>
               <ul className="space-y-2 text-xs">
                 <li>
                   <Link to="/" className="hover:text-white">
-                    Home
+                    {t("nav.home")}
                   </Link>
                 </li>
                 <li>
                   <Link to="/products" className="hover:text-white">
-                    All Products
+                    {t("home.exploreProducts")}
                   </Link>
                 </li>
                 {!isAdmin && (
                   <>
                     <li>
                       <Link to="/aboutus" className="hover:text-white">
-                        About Us
+                        {t("nav.aboutUs")}
                       </Link>
                     </li>
                     <li>
                       <Link to="/contact" className="hover:text-white">
-                        Contact Us
+                        {t("nav.contact")}
                       </Link>
                     </li>
                   </>
@@ -117,29 +120,29 @@ const MainLayout = () => {
 
             <div>
               <h3 className="mb-3 font-heading text-sm font-semibold text-[#D9A404]">
-                {isAdmin ? "Admin Shortcuts" : "Customer Care"}
+                {isAdmin ? t("nav.adminPanel") : t("nav.account")}
               </h3>
               <ul className="space-y-2 text-xs">
                 {isAdmin ? (
                   <>
                     <li>
                       <Link to="/admin" className="hover:text-white">
-                        Admin Dashboard
+                        {t("admin.nav.dashboard")}
                       </Link>
                     </li>
                     <li>
                       <Link to="/admin/orders" className="hover:text-white">
-                        Manage Orders
+                        {t("admin.nav.orders")}
                       </Link>
                     </li>
                     <li>
                       <Link to="/admin/assistant" className="hover:text-white">
-                        Admin AI Assistant
+                        {t("admin.nav.aiAssistant")}
                       </Link>
                     </li>
                     <li>
                       <Link to="/profile" className="hover:text-white">
-                        My Account
+                        {t("nav.profile")}
                       </Link>
                     </li>
                   </>
@@ -147,22 +150,22 @@ const MainLayout = () => {
                   <>
                     <li>
                       <Link to="/cart" className="hover:text-white">
-                        Shopping Cart
+                        {t("nav.cart")}
                       </Link>
                     </li>
                     <li>
                       <Link to="/orders" className="hover:text-white">
-                        My Orders
+                        {t("nav.orders")}
                       </Link>
                     </li>
                     <li>
                       <Link to="/chat" className="hover:text-white">
-                        AI Farming Assistant
+                        {t("nav.aiAssistant")}
                       </Link>
                     </li>
                     <li>
                       <Link to="/profile" className="hover:text-white">
-                        My Account
+                        {t("nav.profile")}
                       </Link>
                     </li>
                   </>
@@ -172,7 +175,7 @@ const MainLayout = () => {
 
             <div>
               <h3 className="mb-3 font-heading text-sm font-semibold text-[#D9A404]">
-                Store Address
+                {t("home.footerContact")}
               </h3>
               <ul className="space-y-2 text-xs text-white/75">
                 <li className="flex items-start gap-2">
@@ -183,7 +186,7 @@ const MainLayout = () => {
                     rel="noopener noreferrer"
                     className="transition-colors hover:text-white hover:underline"
                   >
-                    {STORE_ADDRESS_TEXT}
+                    {t("brand.address")}
                   </a>
                 </li>
                 <li className="flex items-center gap-2">
@@ -209,7 +212,7 @@ const MainLayout = () => {
           </div>
 
           <div className="mx-auto mt-8 max-w-6xl border-t border-white/10 pt-5 text-center text-[11px] text-white/50">
-            © {new Date().getFullYear()} Shree Ganesh Agro. All rights reserved.
+            © {new Date().getFullYear()} {t("brand.name")}. {t("home.footerRights")}
           </div>
           </footer>
         )}

@@ -8,7 +8,7 @@ import i18n, {
   pickLocalizedText,
   pickLocalizedUnit,
 } from "@/i18n"
-import { formatDate, formatDateTime } from "@/lib/format"
+import { formatDate, formatDateTime, formatPrice } from "@/lib/format"
 import {
   PDF_LAYOUT,
   SimplePdfDocument,
@@ -300,6 +300,402 @@ export function downloadOrderBillPdf(order: Order) {
     buildOrderBillPdfBlob(order),
     `Invoice-${order.orderNumber}.pdf`
   )
+}
+
+const escapeHtml = (value: unknown) =>
+  String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;")
+
+export function printOrderBill(order: Order) {
+  if (typeof document === "undefined") return
+
+  const lang = getAppLanguage()
+  const isGu = lang === "gu"
+  const t = i18n.t.bind(i18n)
+
+  const brandName = isGu ? t("brand.name") : "SHREE GANESH AGRO"
+  const localizedState = pickLocalizedText(order.shippingAddress.state, null, lang)
+  const taPrefix = isGu ? "તા." : "Ta:"
+  const distPrefix = isGu ? "જિ." : "Dist:"
+  const regionParts = [
+    order.shippingAddress.city,
+    order.shippingAddress.taluka && `${taPrefix} ${order.shippingAddress.taluka}`,
+    order.shippingAddress.district &&
+      `${distPrefix} ${order.shippingAddress.district}`,
+    localizedState,
+  ].filter(Boolean)
+
+  const fullAddress = `${order.shippingAddress.addressLine}, ${regionParts.join(", ")} - ${order.shippingAddress.pincode}`
+  const paymentMethodLabel = t(`orders.paymentLabels.${order.paymentMethod}`, {
+    defaultValue: order.paymentMethod,
+  })
+  const paymentStatusLabel = t(`orders.paymentStatuses.${order.paymentStatus}`, {
+    defaultValue: order.paymentStatus,
+  })
+  const orderStatusLabel = t(`orders.statuses.${order.status}`, {
+    defaultValue: order.status,
+  })
+
+  const itemsRowsHtml = order.items
+    .map((item, idx) => {
+      const name = pickLocalizedText(item.name, item.nameGu, lang)
+      const unit = pickLocalizedUnit(item.unit, item.unitGu, lang)
+      return `
+        <tr>
+          <td class="num">${idx + 1}</td>
+          <td class="item-name">${escapeHtml(name)}</td>
+          <td class="muted">${escapeHtml(unit)}</td>
+          <td class="right">${escapeHtml(item.quantity)}</td>
+          <td class="right">${escapeHtml(formatPrice(item.price))}</td>
+          <td class="right strong">${escapeHtml(formatPrice(item.subTotal))}</td>
+        </tr>`
+    })
+    .join("")
+
+  const trackingLine = order.trackingNumber
+    ? `<p><span>${escapeHtml(t("orders.courierInfo"))}:</span> ${escapeHtml(
+        `${order.courierName ? `${order.courierName} — ` : ""}${order.trackingNumber}`
+      )}</p>`
+    : ""
+
+  const html = `<!doctype html>
+<html lang="${isGu ? "gu" : "en"}">
+  <head>
+    <meta charset="utf-8" />
+    <title>${escapeHtml(`Invoice-${order.orderNumber}`)}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700&display=swap" rel="stylesheet" />
+    <style>
+      @page { size: A4; margin: 12mm; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 0;
+        background: #ffffff;
+        color: #1a241b;
+        font-family: "Noto Sans Gujarati", "Segoe UI", system-ui, -apple-system, sans-serif;
+        font-size: 13px;
+        line-height: 1.5;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .sheet {
+        max-width: 780px;
+        margin: 0 auto;
+        border: 1px solid #d5e2d2;
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .header {
+        background: #163b22;
+        color: #ffffff;
+        padding: 18px 22px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        border-bottom: 4px solid #d9a404;
+      }
+      .brand-title {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+      }
+      .brand-tagline {
+        margin: 3px 0 0;
+        font-size: 12px;
+        color: #d6f2c2;
+      }
+      .brand-meta {
+        margin: 4px 0 0;
+        font-size: 11px;
+        color: rgba(255, 255, 255, 0.85);
+      }
+      .invoice-badge {
+        text-align: right;
+        flex-shrink: 0;
+      }
+      .invoice-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #d9a404;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .invoice-no {
+        margin-top: 4px;
+        font-size: 14px;
+        font-weight: 700;
+        color: #ffffff;
+      }
+      .body {
+        padding: 20px 22px;
+      }
+      .meta-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        background: #f4f7f2;
+        border: 1px solid #dce6d8;
+        border-radius: 8px;
+        padding: 14px 16px;
+        margin-bottom: 18px;
+      }
+      .meta-title {
+        margin: 0 0 6px;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #276132;
+      }
+      .meta-box p {
+        margin: 2px 0;
+        font-size: 12px;
+        color: #3a3229;
+      }
+      .meta-box p span {
+        color: #5c5347;
+      }
+      .meta-box .customer-name {
+        font-size: 14px;
+        font-weight: 700;
+        color: #163b22;
+      }
+      .meta-right {
+        text-align: right;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 16px;
+        border: 1px solid #dce6d8;
+      }
+      thead th {
+        background: #276132;
+        color: #ffffff;
+        font-size: 11.5px;
+        font-weight: 700;
+        padding: 9px 10px;
+        text-align: left;
+      }
+      thead th.right {
+        text-align: right;
+      }
+      tbody td {
+        padding: 9px 10px;
+        border-top: 1px solid #e6ede3;
+        font-size: 12.5px;
+        vertical-align: top;
+      }
+      tbody td.num {
+        color: #5c5347;
+        width: 34px;
+      }
+      tbody td.item-name {
+        font-weight: 600;
+        color: #163b22;
+      }
+      tbody td.muted {
+        color: #5c5347;
+        font-size: 12px;
+      }
+      tbody td.right {
+        text-align: right;
+        white-space: nowrap;
+      }
+      tbody td.strong {
+        font-weight: 700;
+        color: #163b22;
+      }
+      .totals-wrap {
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: 16px;
+      }
+      .totals-box {
+        width: 270px;
+        border-top: 1px solid #dce6d8;
+        padding-top: 8px;
+      }
+      .total-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12.5px;
+        padding: 3px 6px;
+        color: #4b4237;
+      }
+      .total-row.free span:last-child {
+        color: #276132;
+        font-weight: 600;
+      }
+      .grand-total {
+        margin-top: 6px;
+        background: #f4f7f2;
+        border-top: 2px solid #163b22;
+        padding: 8px 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 15px;
+        font-weight: 700;
+        color: #163b22;
+      }
+      .footer {
+        border-top: 1px solid #dce6d8;
+        padding-top: 12px;
+        text-align: center;
+        font-size: 11px;
+        color: #5c5347;
+      }
+      .footer p {
+        margin: 2px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sheet">
+      <div class="header">
+        <div>
+          <h1 class="brand-title">${escapeHtml(brandName)}</h1>
+          <p class="brand-tagline">${escapeHtml(t("brand.tagline"))}</p>
+          <p class="brand-meta">${escapeHtml(t("brand.address"))} &bull; ${escapeHtml(STORE_PHONE_DISPLAY)} &bull; ${escapeHtml(STORE_EMAIL)}</p>
+        </div>
+        <div class="invoice-badge">
+          <div class="invoice-label">${escapeHtml(t("invoice.taxInvoice"))}</div>
+          <div class="invoice-no">${escapeHtml(order.orderNumber)}</div>
+        </div>
+      </div>
+
+      <div class="body">
+        <div class="meta-grid">
+          <div class="meta-box">
+            <h2 class="meta-title">${escapeHtml(t("invoice.billedAndShippedTo"))}</h2>
+            <p class="customer-name">${escapeHtml(order.shippingAddress.fullName)}</p>
+            <p><span>${escapeHtml(t("invoice.phone"))}:</span> ${escapeHtml(order.shippingAddress.phone)}</p>
+            <p>${escapeHtml(fullAddress)}</p>
+          </div>
+          <div class="meta-box meta-right">
+            <h2 class="meta-title">${escapeHtml(t("invoice.invoiceDetails"))}</h2>
+            <p><span>${escapeHtml(t("invoice.invoiceNo"))}:</span> <strong>${escapeHtml(order.orderNumber)}</strong></p>
+            <p><span>${escapeHtml(t("invoice.orderDate"))}:</span> ${escapeHtml(formatDateTime(order.orderDate))}</p>
+            <p><span>${escapeHtml(t("invoice.orderStatus"))}:</span> ${escapeHtml(orderStatusLabel)}</p>
+            <p><span>${escapeHtml(t("invoice.paymentMethod"))}:</span> ${escapeHtml(`${paymentMethodLabel} (${paymentStatusLabel})`)}</p>
+            ${trackingLine}
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>${escapeHtml(t("invoice.itemHeader"))}</th>
+              <th>${escapeHtml(t("invoice.unitHeader"))}</th>
+              <th class="right">${escapeHtml(t("invoice.qtyHeader"))}</th>
+              <th class="right">${escapeHtml(t("invoice.rateHeader"))}</th>
+              <th class="right">${escapeHtml(t("invoice.amountHeader"))}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${itemsRowsHtml}
+          </tbody>
+        </table>
+
+        <div class="totals-wrap">
+          <div class="totals-box">
+            <div class="total-row">
+              <span>${escapeHtml(t("invoice.subtotal"))}</span>
+              <span>${escapeHtml(formatPrice(order.subtotal))}</span>
+            </div>
+            <div class="total-row ${order.deliveryFee === 0 ? "free" : ""}">
+              <span>${escapeHtml(t("invoice.deliveryFee"))}</span>
+              <span>${
+                order.deliveryFee === 0
+                  ? escapeHtml(t("invoice.free"))
+                  : escapeHtml(formatPrice(order.deliveryFee))
+              }</span>
+            </div>
+            <div class="grand-total">
+              <span>${escapeHtml(t("invoice.grandTotal"))}</span>
+              <span>${escapeHtml(formatPrice(order.totalAmount))}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer">
+          <p>${escapeHtml(t("invoice.thankYouNote"))} (${escapeHtml(STORE_EMAIL)} | ${escapeHtml(STORE_PHONE_DISPLAY)})</p>
+          <p>${escapeHtml(t("invoice.generatedNote"))}</p>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>`
+
+  document.querySelectorAll("iframe[data-sga-print-frame]").forEach((node) => {
+    node.remove()
+  })
+
+  const iframe = document.createElement("iframe")
+  iframe.setAttribute("data-sga-print-frame", order.orderNumber)
+  iframe.setAttribute("aria-hidden", "true")
+  iframe.style.position = "fixed"
+  iframe.style.right = "0"
+  iframe.style.bottom = "0"
+  iframe.style.width = "0"
+  iframe.style.height = "0"
+  iframe.style.border = "0"
+  iframe.style.visibility = "hidden"
+  document.body.appendChild(iframe)
+
+  const frameWindow = iframe.contentWindow
+  const frameDoc = iframe.contentDocument ?? frameWindow?.document
+  if (!frameWindow || !frameDoc) {
+    iframe.remove()
+    window.print()
+    return
+  }
+
+  let cleanedUp = false
+  const cleanup = () => {
+    if (cleanedUp) return
+    cleanedUp = true
+    iframe.remove()
+  }
+
+  frameWindow.addEventListener("afterprint", cleanup, { once: true })
+  window.setTimeout(cleanup, 60_000)
+
+  frameDoc.open()
+  frameDoc.write(html)
+  frameDoc.close()
+
+  let printed = false
+  const triggerPrint = () => {
+    if (printed) return
+    printed = true
+    frameWindow.focus()
+    frameWindow.print()
+  }
+
+  const fontReady = (
+    frameDoc as Document & { fonts?: { ready?: Promise<unknown> } }
+  ).fonts?.ready
+  if (fontReady) {
+    Promise.race([
+      fontReady,
+      new Promise((resolve) => window.setTimeout(resolve, 600)),
+    ]).then(() => {
+      window.setTimeout(triggerPrint, 60)
+    })
+  } else {
+    window.setTimeout(triggerPrint, 180)
+  }
 }
 
 export type SalesReportExportOrder = {

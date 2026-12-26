@@ -20,7 +20,9 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { LanguageSwitcher } from "@/components/language-switcher"
 import { registerUser } from "@/features/auth/auth.api"
+import { useAppLanguage } from "@/i18n"
 import { getErrorMessage } from "@/lib/errors"
 import { cn } from "@/lib/utils"
 
@@ -32,6 +34,7 @@ export function SignupForm({
 }: React.ComponentProps<"div">) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const { t, isGu } = useAppLanguage()
 
   const [showPassword, setShowPassword] = React.useState(false)
   const [fullName, setFullName] = React.useState("")
@@ -65,7 +68,7 @@ export function SignupForm({
       await queryClient.invalidateQueries({
         queryKey: ["currentUser"],
       })
-      toast.success("Account created! Welcome to Shree Ganesh Agro.")
+      toast.success(t("auth.registerSuccess"))
       navigate("/", { replace: true })
     },
   })
@@ -150,30 +153,34 @@ export function SignupForm({
               <div className="flex flex-col items-center gap-1.5 text-center">
                 <button
                   type="button"
-                  className="absolute top-3 right-3 w-fit rounded p-1 text-[#163B22] transition hover:bg-green-700/10 sm:top-4 sm:left-4 sm:right-auto"
+                  className="absolute top-3 left-3 w-fit rounded p-1 text-[#163B22] transition hover:bg-green-700/10 sm:top-4 sm:left-4"
                   onClick={() => navigate("/")}
-                  aria-label="Close signup"
+                  aria-label={t("notFound.goHome")}
                 >
                   <XIcon size={20} />
                 </button>
 
+                <div className="absolute top-3 right-3 sm:top-4 sm:right-4">
+                  <LanguageSwitcher variant="compact" />
+                </div>
+
                 <span className="mt-2 rounded-full bg-[#EAF7DD] px-3 py-0.5 text-[11px] font-semibold tracking-wider text-[#276132] uppercase sm:mt-0">
-                  Shree Ganesh Agro
+                  {t("brand.name")}
                 </span>
 
                 <h1 className="pt-1 font-heading text-2xl font-bold text-[#163B22]">
-                  Create your account
+                  {t("auth.registerTitle")}
                 </h1>
               </div>
 
               <Field>
                 <FieldLabel htmlFor="fullname" className="text-[#163B22]">
-                  Full Name <span className="text-[#C1440E]">*</span>
+                  {t("auth.fullName")} <span className="text-[#C1440E]">*</span>
                 </FieldLabel>
                 <Input
                   id="fullname"
                   type="text"
-                  placeholder="Enter your full name"
+                  placeholder={t("auth.fullNamePlaceholder")}
                   value={fullName}
                   onChange={(event) => setFullName(event.target.value)}
                   autoComplete="name"
@@ -185,25 +192,22 @@ export function SignupForm({
 
               <Field>
                 <FieldLabel htmlFor="email" className="text-[#163B22]">
-                  Email <span className="text-[#C1440E]">*</span>
+                  {t("auth.email")} <span className="text-[#C1440E]">*</span>
                 </FieldLabel>
                 <Input
                   id="email"
                   type="email"
-                  placeholder="m@example.com"
+                  placeholder={t("auth.emailPlaceholder")}
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   autoComplete="email"
                   required
                 />
-                <FieldDescription>
-                  We&apos;ll never share your email.
-                </FieldDescription>
               </Field>
 
               <Field>
                 <FieldLabel htmlFor="password" className="text-[#163B22]">
-                  Password <span className="text-[#C1440E]">*</span>
+                  {t("auth.password")} <span className="text-[#C1440E]">*</span>
                 </FieldLabel>
 
                 <div className="relative">
@@ -242,12 +246,12 @@ export function SignupForm({
               <Field className="grid grid-cols-2 gap-4">
                 <Field>
                   <FieldLabel htmlFor="phone" className="text-[#163B22]">
-                    Mobile No <span className="text-[#C1440E]">*</span>
+                    {t("auth.phone")} <span className="text-[#C1440E]">*</span>
                   </FieldLabel>
                   <Input
                     id="phone"
                     type="tel"
-                    placeholder="9876543210"
+                    placeholder={t("auth.phonePlaceholder")}
                     value={phone}
                     onChange={(event) => setPhone(event.target.value)}
                     autoComplete="tel"
@@ -259,7 +263,7 @@ export function SignupForm({
 
                 <Field>
                   <FieldLabel htmlFor="image" className="text-[#163B22]">
-                    Profile Photo
+                    {t("profile.avatarTitle")}
                   </FieldLabel>
 
                   <Input
@@ -270,7 +274,9 @@ export function SignupForm({
                     className="text-xs"
                   />
 
-                  <FieldDescription>Optional · Maximum 5 MB</FieldDescription>
+                  <FieldDescription>
+                    {isGu ? "વૈકલ્પિક · વધુમાં વધુ 5 MB" : "Optional · Maximum 5 MB"}
+                  </FieldDescription>
 
                   <div className="mt-2 flex justify-center">
                     <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border border-[#276132]/20 bg-[#F3F7F2]">
@@ -304,18 +310,18 @@ export function SignupForm({
                   className="h-10 w-full bg-[#163B22] font-semibold text-white hover:bg-[#276132]"
                 >
                   {registerMutation.isPending
-                    ? "Creating Account..."
-                    : "Create Account"}
+                    ? t("auth.creatingAccount")
+                    : t("auth.signUp")}
                 </Button>
               </Field>
 
               <FieldDescription className="text-center">
-                Already have an account?{" "}
+                {t("auth.alreadyHaveAccount")}{" "}
                 <Link
                   to="/login"
                   className="font-semibold text-[#276132] underline underline-offset-2"
                 >
-                  Sign in
+                  {t("auth.signIn")}
                 </Link>
               </FieldDescription>
             </FieldGroup>

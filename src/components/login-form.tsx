@@ -18,7 +18,9 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { LanguageSwitcher } from "@/components/language-switcher"
 import { useLogin } from "@/features/auth/useLogin"
+import { useAppLanguage } from "@/i18n"
 import { getErrorMessage } from "@/lib/errors"
 import { cn } from "@/lib/utils"
 
@@ -30,6 +32,7 @@ export function LoginForm({
 }: React.ComponentProps<"div">) {
   const navigate = useNavigate()
   const location = useLocation()
+  const { t, isGu } = useAppLanguage()
 
   const redirectTo = (location.state as { from?: string } | null)?.from || "/"
 
@@ -77,35 +80,39 @@ export function LoginForm({
               <div className="flex flex-col items-center gap-2 text-center">
                 <button
                   type="button"
-                  aria-label="Back to home"
-                  className="absolute top-3 right-3 w-fit rounded p-1 text-[#163B22] transition hover:bg-green-700/10 sm:top-4 sm:left-4 sm:right-auto"
+                  aria-label={t("notFound.goHome")}
+                  className="absolute top-3 left-3 w-fit rounded p-1 text-[#163B22] transition hover:bg-green-700/10 sm:top-4 sm:left-4"
                   onClick={() => navigate("/")}
                 >
                   <XIcon size={18} />
                 </button>
 
+                <div className="absolute top-3 right-3 sm:top-4 sm:right-4">
+                  <LanguageSwitcher variant="compact" />
+                </div>
+
                 <span className="mt-2 rounded-full bg-[#EAF7DD] px-3 py-0.5 text-[11px] font-semibold tracking-wider text-[#276132] uppercase sm:mt-0">
-                  Shree Ganesh Agro
+                  {t("brand.name")}
                 </span>
 
                 <h1 className="pt-1 font-heading text-2xl font-bold text-[#163B22]">
-                  Welcome back
+                  {t("auth.loginTitle")}
                 </h1>
 
                 <p className="text-sm text-balance text-[#3A3229]/70">
-                  Login to your Shree Ganesh Agro account
+                  {t("auth.loginSubtitle")}
                 </p>
               </div>
 
               <Field>
                 <FieldLabel htmlFor="email" className="text-[#163B22]">
-                  Email <span className="text-[#C1440E]">*</span>
+                  {t("auth.email")} <span className="text-[#C1440E]">*</span>
                 </FieldLabel>
 
                 <Input
                   id="email"
                   type="email"
-                  placeholder="m@example.com"
+                  placeholder={t("auth.emailPlaceholder")}
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   autoComplete="email"
@@ -116,14 +123,15 @@ export function LoginForm({
               <Field>
                 <div className="flex items-center">
                   <FieldLabel htmlFor="password" className="text-[#163B22]">
-                    Password <span className="text-[#C1440E]">*</span>
+                    {t("auth.password")}{" "}
+                    <span className="text-[#C1440E]">*</span>
                   </FieldLabel>
 
                   <Link
                     to="/forgot-password"
                     className="ml-auto text-sm font-medium text-[#276132] underline-offset-2 hover:underline"
                   >
-                    Forgot your password?
+                    {t("auth.forgotPassword")}
                   </Link>
                 </div>
 
@@ -163,7 +171,7 @@ export function LoginForm({
                 >
                   {getErrorMessage(
                     loginMutation.error,
-                    "Login failed. Please try again."
+                    t("common.somethingWrong")
                   )}
                 </p>
               )}
@@ -174,17 +182,19 @@ export function LoginForm({
                   disabled={loginMutation.isPending}
                   className="h-10 w-full bg-[#163B22] font-semibold text-white hover:bg-[#276132]"
                 >
-                  {loginMutation.isPending ? "Logging in..." : "Login"}
+                  {loginMutation.isPending
+                    ? t("auth.signingIn")
+                    : t("auth.signIn")}
                 </Button>
               </Field>
 
               <FieldDescription className="text-center">
-                Don&apos;t have an account?{" "}
+                {t("auth.noAccount")}{" "}
                 <Link
                   to="/register"
                   className="font-semibold text-[#276132] underline underline-offset-2"
                 >
-                  Sign up
+                  {t("auth.createAccount")}
                 </Link>
               </FieldDescription>
             </FieldGroup>
@@ -201,23 +211,23 @@ export function LoginForm({
       </Card>
 
       <FieldDescription className="px-6 text-center text-white/75">
-        By clicking continue, you agree to our{" "}
+        {isGu ? "આગળ વધવાથી તમે અમારી " : "By clicking continue, you agree to our "}
         <button
           type="button"
           onClick={() => setLegalDialog("terms")}
           className="text-[#D9A404] underline underline-offset-2 hover:text-white"
         >
-          Terms of Service
+          {isGu ? "સેવાની શરતો" : "Terms of Service"}
         </button>{" "}
-        and{" "}
+        {isGu ? "અને " : "and "}
         <button
           type="button"
           onClick={() => setLegalDialog("privacy")}
           className="text-[#D9A404] underline underline-offset-2 hover:text-white"
         >
-          Privacy Policy
+          {isGu ? "પ્રાઇવસી પોલિસી" : "Privacy Policy"}
         </button>
-        .
+        {isGu ? " સાથે સંમત થાઓ છો." : "."}
       </FieldDescription>
 
       <Dialog

@@ -18,6 +18,8 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import type { ChatHistoryItem } from "@/features/chat/chat.api"
+import { useAppLanguage } from "@/i18n"
+import { formatDateTime } from "@/lib/format"
 
 type ChatHistorySidebarProps = {
   chats: ChatHistoryItem[]
@@ -30,19 +32,6 @@ type ChatHistorySidebarProps = {
   className?: string
 }
 
-const formatDate = (iso: string) => {
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      month: "short",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    }).format(new Date(iso))
-  } catch {
-    return ""
-  }
-}
-
 const ChatHistorySidebar = ({
   chats,
   activeChatId,
@@ -53,16 +42,17 @@ const ChatHistorySidebar = ({
   onClose,
   className = "",
 }: ChatHistorySidebarProps) => {
+  const { t, isGu } = useAppLanguage()
   const [chatToDelete, setChatToDelete] = useState<ChatHistoryItem | null>(null)
 
   return (
     <aside
-      className={`flex h-full min-h-0 flex-col border-[#194023]/10 bg-[#EAF7DD]/40 md:border-r ${className}`}
-      aria-label="Chat history"
+      className={`flex h-full min-h-0 w-full flex-col border-[#194023]/10 bg-[#EAF7DD]/40 md:border-r ${className}`}
+      aria-label={t("chat.history")}
     >
       <div className="flex items-center justify-between gap-2 border-b border-[#194023]/10 px-3 py-3 sm:px-4">
         <h2 className="font-heading text-base font-semibold text-[#163B22]">
-          Conversations
+          {t("chat.history")}
         </h2>
 
         {onClose && (
@@ -70,7 +60,7 @@ const ChatHistorySidebar = ({
             type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-[#163B22]/70 transition hover:bg-white/60 md:hidden"
-            aria-label="Close conversation list"
+            aria-label={t("common.close")}
           >
             <PanelLeftClose className="h-5 w-5" />
           </button>
@@ -84,7 +74,7 @@ const ChatHistorySidebar = ({
           className="h-10 w-full justify-center gap-2 rounded-xl bg-[#276132] font-semibold text-white hover:bg-[#163B22]"
         >
           <MessageSquarePlus className="h-4 w-4" aria-hidden />
-          New chat
+          {t("chat.newChat")}
         </Button>
       </div>
 
@@ -92,11 +82,11 @@ const ChatHistorySidebar = ({
         {isLoading ? (
           <div className="flex items-center justify-center gap-2 py-8 text-sm text-[#163B22]/70">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-            Loading history…
+            {t("common.loading")}
           </div>
         ) : chats.length === 0 ? (
           <p className="px-2 py-4 text-center text-sm text-[#163B22]/65">
-            No past chats yet. Send a message to start.
+            {t("chat.noHistory")}
           </p>
         ) : (
           <ul className="flex flex-col gap-1">
@@ -118,10 +108,10 @@ const ChatHistorySidebar = ({
                     className="min-w-0 flex-1 rounded-lg px-3 py-2.5 text-left"
                   >
                     <p className="line-clamp-2 text-sm font-medium text-[#163B22]">
-                      {chat.title || "New Chat"}
+                      {chat.title || t("chat.newChat")}
                     </p>
                     <p className="mt-0.5 text-xs text-[#163B22]/55">
-                      {formatDate(chat.updatedAt)}
+                      {formatDateTime(chat.updatedAt)}
                     </p>
                   </button>
 
@@ -129,8 +119,8 @@ const ChatHistorySidebar = ({
                     type="button"
                     onClick={() => setChatToDelete(chat)}
                     className="shrink-0 rounded-lg p-2 text-[#163B22]/60 transition hover:bg-[#C1440E]/10 hover:text-[#C1440E]"
-                    aria-label={`Delete ${chat.title || "chat"}`}
-                    title="Delete chat"
+                    aria-label={t("common.delete")}
+                    title={t("common.delete")}
                   >
                     <Trash2 className="h-4 w-4" aria-hidden />
                   </button>
@@ -149,14 +139,15 @@ const ChatHistorySidebar = ({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete conversation?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {isGu ? "વાતચીત કાઢી નાખવી છે?" : "Delete conversation?"}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              &ldquo;{chatToDelete?.title || "New Chat"}&rdquo; will be
-              permanently deleted. This action cannot be undone.
+              &ldquo;{chatToDelete?.title || t("chat.newChat")}&rdquo;
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep chat</AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 if (chatToDelete) {
@@ -166,7 +157,7 @@ const ChatHistorySidebar = ({
               }}
               className="bg-[#C1440E] text-white hover:bg-[#a53311]"
             >
-              Delete
+              {t("common.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

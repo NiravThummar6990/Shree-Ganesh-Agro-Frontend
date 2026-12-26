@@ -24,6 +24,7 @@ import { toast } from "sonner"
 
 import ChangePasswordCard from "@/components/ChangePasswordCard"
 import PageContent from "@/components/layout/PageContent"
+import PageHeader from "@/components/layout/PageHeader"
 import { FadeIn } from "@/components/ui/motion-primitives"
 import {
   AlertDialog,
@@ -57,6 +58,7 @@ import {
   updateUserProfile,
 } from "@/features/auth/auth.api"
 import { useLogout } from "@/features/auth/useLogout"
+import { useAppLanguage } from "@/i18n"
 
 const getInitials = (name?: string) => {
   if (!name) return "SG"
@@ -85,6 +87,7 @@ const getErrorMessage = (error: unknown, fallback: string) => {
 }
 
 const Profile = () => {
+  const { t, isGu } = useAppLanguage()
   const queryClient = useQueryClient()
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const { cartCount } = useCart()
@@ -116,12 +119,10 @@ const Profile = () => {
       setFullNameDraft(null)
       setPhoneDraft(null)
       await queryClient.invalidateQueries({ queryKey: ["currentUser"] })
-      toast.success("Your profile details are saved!")
+      toast.success(t("profile.profileUpdated"))
     },
     onError: (error) => {
-      toast.error(
-        getErrorMessage(error, "Could not save your details. Please try again.")
-      )
+      toast.error(getErrorMessage(error, t("common.somethingWrong")))
     },
   })
 
@@ -129,12 +130,10 @@ const Profile = () => {
     mutationFn: updateUserAvatar,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["currentUser"] })
-      toast.success("Profile photo updated!")
+      toast.success(t("profile.avatarUpdated"))
     },
     onError: (error) => {
-      toast.error(
-        getErrorMessage(error, "Could not update photo. Please try another image.")
-      )
+      toast.error(getErrorMessage(error, t("common.somethingWrong")))
     },
   })
 
@@ -144,11 +143,19 @@ const Profile = () => {
     if (!file) return
 
     if (!file.type.startsWith("image/")) {
-      toast.error("Please choose an image file (JPG or PNG).")
+      toast.error(
+        isGu
+          ? "કૃપા કરીને JPG કે PNG ફોટો પસંદ કરો."
+          : "Please choose an image file (JPG or PNG)."
+      )
       return
     }
     if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image is too large. Please pick one under 5 MB.")
+      toast.error(
+        isGu
+          ? "ફોટો 5 MB થી નાનો હોવો જોઈએ."
+          : "Image is too large. Please pick one under 5 MB."
+      )
       return
     }
 
@@ -161,11 +168,11 @@ const Profile = () => {
     const trimmedPhone = phone.trim()
 
     if (trimmedName.length < 2) {
-      toast.error("Please enter your full name (at least 2 letters).")
+      toast.error(t("checkout.fullNamePlaceholder"))
       return
     }
     if (!/^[0-9+\-\s]{7,15}$/.test(trimmedPhone)) {
-      toast.error("Please enter a valid mobile number (7 to 15 digits).")
+      toast.error(t("checkout.invalidPhone"))
       return
     }
 
@@ -192,21 +199,21 @@ const Profile = () => {
               <User className="h-8 w-8" aria-hidden />
             </div>
             <div className="space-y-1.5">
-              <h1 className="font-['Lora'] text-2xl font-bold text-[#163B22]">
-                My Account
+              <h1 className="font-heading text-2xl font-bold text-[#163B22]">
+                {t("nav.account")}
               </h1>
-              <p className="font-['Inter'] text-sm text-[#3A3229]/80">
-                Please log in to view your profile, update your phone number, or change your password.
+              <p className="text-sm text-[#3A3229]/80">
+                {t("auth.loginSubtitle")}
               </p>
             </div>
             <Button
               render={<Link to="/login" />}
               nativeButton={false}
               size="lg"
-              className="gap-2 bg-[#163B22] px-6 font-['Inter'] text-white hover:bg-[#276132]"
+              className="gap-2 bg-[#163B22] px-6 text-white hover:bg-[#276132]"
             >
               <LogIn className="h-4 w-4" aria-hidden />
-              Log In to My Account
+              {t("nav.login")}
             </Button>
           </CardContent>
         </Card>
@@ -217,69 +224,68 @@ const Profile = () => {
   const quickActions = isAdmin
     ? [
         {
-          title: "Admin Panel",
-          description: "View daily orders, revenue, and store summary",
+          title: t("nav.adminPanel"),
+          description: t("admin.dashboard.subtitle"),
           to: "/admin",
           icon: LayoutDashboard,
           badge: null as string | null,
           accent: "bg-[#EAF7DD] text-[#163B22]",
         },
         {
-          title: "Manage Products",
-          description: "Add new products, prices, and stock levels",
+          title: t("admin.nav.products"),
+          description: t("admin.products.subtitle"),
           to: "/admin/products",
           icon: Package,
           badge: null as string | null,
           accent: "bg-[#FAF3E4] text-[#B5651D]",
         },
         {
-          title: "AI Assistant",
-          description: "Ask questions in English, ગુજરાતી, or हिन्दी",
+          title: t("nav.aiAssistant"),
+          description: t("chat.adminSubtitle"),
           to: "/admin/assistant",
           icon: Bot,
-          badge: "3 Languages",
+          badge: null as string | null,
           accent: "bg-[#EAF7DD] text-[#276132]",
         },
       ]
     : [
         {
-          title: "My Orders",
-          description: "Track your deliveries and past purchases",
+          title: t("profile.myOrders"),
+          description: t("profile.myOrdersDesc"),
           to: "/orders",
           icon: ShoppingBag,
           badge: null as string | null,
           accent: "bg-[#EAF7DD] text-[#163B22]",
         },
         {
-          title: "My Cart",
-          description: "See items waiting in your shopping cart",
+          title: t("profile.myCart"),
+          description: t("profile.myCartDesc"),
           to: "/cart",
           icon: ShoppingCart,
-          badge: cartCount > 0 ? `${cartCount} items` : null,
+          badge: cartCount > 0 ? String(cartCount) : null,
           accent: "bg-[#FAF3E4] text-[#B5651D]",
         },
         {
-          title: "Ask AI Help",
-          description: "Farming & product advice in English, ગુજરાતી, हिन्दी",
+          title: t("profile.agroAi"),
+          description: t("profile.agroAiDesc"),
           to: "/chat",
           icon: Bot,
-          badge: "3 Languages",
+          badge: null as string | null,
           accent: "bg-[#EAF7DD] text-[#276132]",
         },
       ]
 
   return (
-    <PageContent className="px-4 py-6 sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-4xl space-y-6">
+    <PageContent className="min-h-screen px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
+      <div className="mx-auto max-w-6xl space-y-6">
         {/* Page Intro */}
-        <div className="space-y-1">
-          <h1 className="font-['Lora'] text-2xl font-bold text-[#163B22] sm:text-3xl">
-            My Profile &amp; Account
-          </h1>
-          <p className="font-['Inter'] text-sm text-[#3A3229]/80">
-            Update your photo, name, phone number, or password in one simple place.
-          </p>
-        </div>
+        <PageHeader
+          eyebrow={t("nav.account")}
+          eyebrowIcon={<User className="h-3.5 w-3.5" aria-hidden />}
+          title={t("profile.title")}
+          subtitle={t("profile.subtitle")}
+          className="mb-8"
+        />
 
         {/* Summary Card */}
         <FadeIn delay={0.05}>
@@ -326,17 +332,17 @@ const Profile = () => {
                     </h2>
                     <Badge
                       variant="outline"
-                      className="gap-1 border-[#276132]/25 bg-[#EAF7DD] font-['Inter'] text-xs font-medium text-[#163B22]"
+                      className="gap-1 border-[#276132]/25 bg-[#EAF7DD] text-xs font-medium text-[#163B22]"
                     >
                       <ShieldCheck className="h-3.5 w-3.5 text-[#276132]" aria-hidden />
-                      {isAdmin ? "Store Admin" : "Customer Account"}
+                      {isAdmin ? t("nav.adminPanel") : t("profile.verified")}
                     </Badge>
                   </div>
 
-                  <div className="flex flex-col gap-1.5 font-['Inter'] text-sm text-[#3A3229]/85 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+                  <div className="flex flex-col gap-1.5 text-sm text-[#3A3229]/85 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
                     <span className="inline-flex items-center gap-1.5">
                       <Phone className="h-4 w-4 text-[#276132]" aria-hidden />
-                      {user.Phone || "No phone added"}
+                      {user.Phone || "-"}
                     </span>
                     <span className="inline-flex items-center gap-1.5 break-all">
                       <Mail className="h-4 w-4 text-[#276132]" aria-hidden />
@@ -346,7 +352,7 @@ const Profile = () => {
                 </div>
               </div>
 
-              {/* Big Easy Photo + Logout Buttons */}
+              {/* Photo + Logout Buttons */}
               <div className="flex flex-wrap items-center gap-2.5">
                 <Button
                   type="button"
@@ -354,14 +360,14 @@ const Profile = () => {
                   size="lg"
                   disabled={updateAvatarMutation.isPending}
                   onClick={() => fileInputRef.current?.click()}
-                  className="gap-2 border-[#194023]/25 bg-[#F3F7F2] font-['Inter'] text-[#163B22] hover:bg-[#EAF7DD]"
+                  className="gap-2 border-[#194023]/25 bg-[#F3F7F2] text-[#163B22] hover:bg-[#EAF7DD]"
                 >
                   {updateAvatarMutation.isPending ? (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                   ) : (
                     <Camera className="h-4 w-4" aria-hidden />
                   )}
-                  Change Photo
+                  {t("profile.uploadAvatar")}
                 </Button>
 
                 <AlertDialog>
@@ -371,27 +377,27 @@ const Profile = () => {
                         type="button"
                         variant="outline"
                         size="lg"
-                        className="gap-2 border-[#C1440E]/30 bg-white font-['Inter'] text-[#C1440E] hover:bg-[#C1440E]/10"
+                        className="gap-2 border-[#C1440E]/30 bg-white text-[#C1440E] hover:bg-[#C1440E]/10"
                       />
                     }
                   >
                     <LogOut className="h-4 w-4" aria-hidden />
-                    Log Out
+                    {t("nav.logout")}
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                     <AlertDialogHeader>
-                      <AlertDialogTitle>Log out of your account?</AlertDialogTitle>
+                      <AlertDialogTitle>{t("nav.logout")}?</AlertDialogTitle>
                       <AlertDialogDescription>
-                        You will be signed out of Shree Ganesh Agro on this device. You can log back in anytime with your email and password.
+                        {t("brand.name")}
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel>Stay Logged In</AlertDialogCancel>
+                      <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
                       <AlertDialogAction
                         onClick={() => logoutMutation.mutate()}
                         className="bg-[#C1440E] text-white hover:bg-[#a6390b]"
                       >
-                        Yes, Log Out
+                        {t("nav.logout")}
                       </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>
@@ -449,108 +455,100 @@ const Profile = () => {
 
         {/* Simple 2-Tab Edit Section */}
         <Tabs defaultValue="details" className="space-y-4">
-          <TabsList className="grid h-auto w-full grid-cols-2 rounded-xl border border-[#194023]/15 bg-white p-1.5 sm:w-fit">
+          <TabsList className="grid w-full grid-cols-2 gap-1.5 rounded-xl border border-[#194023]/15 bg-white p-1.5 group-data-horizontal/tabs:h-auto sm:inline-flex sm:w-fit">
             <TabsTrigger
               value="details"
-              className="gap-2 rounded-lg px-4 py-2.5 font-['Inter'] text-sm font-medium data-[active]:bg-[#163B22] data-[active]:text-white"
+              className="h-auto gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-[#3A3229]/80 transition-colors hover:text-[#163B22] data-active:bg-[#163B22] data-active:text-white data-active:shadow-xs"
             >
-              <User className="h-4 w-4" aria-hidden />
-              Edit My Details
+              <User className="h-4 w-4 shrink-0" aria-hidden />
+              <span>{t("profile.personalDetails")}</span>
             </TabsTrigger>
             <TabsTrigger
               value="password"
-              className="gap-2 rounded-lg px-4 py-2.5 font-['Inter'] text-sm font-medium data-[active]:bg-[#163B22] data-[active]:text-white"
+              className="h-auto gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-[#3A3229]/80 transition-colors hover:text-[#163B22] data-active:bg-[#163B22] data-active:text-white data-active:shadow-xs"
             >
-              <KeyRound className="h-4 w-4" aria-hidden />
-              Change Password
+              <KeyRound className="h-4 w-4 shrink-0" aria-hidden />
+              <span>{t("profile.securityTitle")}</span>
             </TabsTrigger>
           </TabsList>
 
           {/* Tab 1: Personal Details */}
           <TabsContent value="details">
             <Card className="border-[#194023]/15 bg-white shadow-sm">
-              <CardHeader>
-                <CardTitle className="font-['Lora'] text-xl text-[#163B22]">
-                  Personal Details
+              <CardHeader className="border-b border-[#194023]/10 pb-4">
+                <CardTitle className="flex items-center gap-2 font-heading text-xl text-[#163B22]">
+                  <User className="h-5 w-5 text-[#276132]" aria-hidden />
+                  {t("profile.personalDetails")}
                 </CardTitle>
-                <CardDescription className="font-['Inter'] text-sm text-[#3A3229]/75">
-                  Keep your name and phone number up to date so deliveries reach you easily.
+                <CardDescription className="text-sm text-[#3A3229]/75">
+                  {t("profile.subtitle")}
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="pt-5">
                 <form onSubmit={handleProfileSubmit} className="space-y-5">
                   <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label
                         htmlFor="profile-full-name"
-                        className="flex items-center gap-1.5 font-['Inter'] text-sm font-semibold text-[#163B22]"
+                        className="flex items-center gap-1.5 text-sm font-semibold text-[#163B22]"
                       >
                         <User className="h-4 w-4 text-[#276132]" aria-hidden />
-                        Your Full Name
+                        {t("profile.fullName")}
                       </Label>
                       <Input
                         id="profile-full-name"
                         type="text"
                         value={fullName}
                         onChange={(e) => setFullNameDraft(e.target.value)}
-                        placeholder="Enter your full name"
-                        className="h-11 border-[#194023]/20 bg-[#F3F7F2]/60 font-['Inter'] text-base"
+                        placeholder={t("checkout.fullNamePlaceholder")}
+                        className="h-11 border-[#194023]/20 bg-[#F3F7F2]/60 text-base"
                         required
                       />
-                      <p className="font-['Inter'] text-xs text-[#3A3229]/70">
-                        This name is printed on your order bills.
-                      </p>
                     </div>
 
                     <div className="space-y-2">
                       <Label
                         htmlFor="profile-phone"
-                        className="flex items-center gap-1.5 font-['Inter'] text-sm font-semibold text-[#163B22]"
+                        className="flex items-center gap-1.5 text-sm font-semibold text-[#163B22]"
                       >
                         <Phone className="h-4 w-4 text-[#276132]" aria-hidden />
-                        Mobile Phone Number
+                        {t("profile.phone")}
                       </Label>
                       <Input
                         id="profile-phone"
                         type="tel"
                         value={phone}
                         onChange={(e) => setPhoneDraft(e.target.value)}
-                        placeholder="e.g. 9876543210"
-                        className="h-11 border-[#194023]/20 bg-[#F3F7F2]/60 font-['Inter'] text-base"
+                        placeholder={t("checkout.phonePlaceholder")}
+                        className="h-11 border-[#194023]/20 bg-[#F3F7F2]/60 text-base"
                         required
                       />
-                      <p className="font-['Inter'] text-xs text-[#3A3229]/70">
-                        Delivery staff will call this number if needed.
-                      </p>
                     </div>
                   </div>
 
                   <div className="space-y-2">
                     <Label
                       htmlFor="profile-email"
-                      className="flex items-center gap-1.5 font-['Inter'] text-sm font-semibold text-[#163B22]"
+                      className="flex items-center gap-1.5 text-sm font-semibold text-[#163B22]"
                     >
                       <Mail className="h-4 w-4 text-[#276132]" aria-hidden />
-                      Login Email Address
+                      {t("profile.email")}
                     </Label>
                     <Input
                       id="profile-email"
                       type="email"
                       value={user.Email}
                       disabled
-                      className="h-11 border-[#194023]/15 bg-[#F3F7F2] font-['Inter'] text-sm text-[#3A3229]/75"
+                      className="h-11 border-[#194023]/15 bg-[#F3F7F2] text-sm text-[#3A3229]/75"
                     />
-                    <p className="font-['Inter'] text-xs text-[#3A3229]/70">
-                      Your login email is fixed for account security.
-                    </p>
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#194023]/10 pt-4">
-                    <div className="flex items-center gap-2 font-['Inter'] text-xs text-[#3A3229]/75">
+                    <div className="flex items-center gap-2 text-xs text-[#3A3229]/75">
                       <CheckCircle2 className="h-4 w-4 text-[#276132]" aria-hidden />
                       {hasProfileChanges
-                        ? "You have unsaved changes."
-                        : "All your details are saved."}
+                        ? t("profile.editProfile")
+                        : t("profile.profileUpdated")}
                     </div>
 
                     <div className="flex items-center gap-2.5">
@@ -563,9 +561,9 @@ const Profile = () => {
                             setFullNameDraft(null)
                             setPhoneDraft(null)
                           }}
-                          className="border-[#194023]/20 font-['Inter']"
+                          className="border-[#194023]/20"
                         >
-                          Cancel
+                          {t("common.cancel")}
                         </Button>
                       )}
                       <Button
@@ -574,14 +572,16 @@ const Profile = () => {
                         disabled={
                           !hasProfileChanges || updateProfileMutation.isPending
                         }
-                        className="gap-2 bg-[#163B22] px-6 font-['Inter'] text-white hover:bg-[#276132]"
+                        className="gap-2 bg-[#163B22] px-6 text-white hover:bg-[#276132]"
                       >
                         {updateProfileMutation.isPending ? (
                           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                         ) : (
                           <Save className="h-4 w-4" aria-hidden />
                         )}
-                        Save My Details
+                        {updateProfileMutation.isPending
+                          ? t("profile.saving")
+                          : t("profile.saveChanges")}
                       </Button>
                     </div>
                   </div>
@@ -593,9 +593,6 @@ const Profile = () => {
           {/* Tab 2: Change Password */}
           <TabsContent value="password">
             <div className="space-y-3">
-              <div className="rounded-xl border border-[#D9A404]/30 bg-[#FAF3E4] px-4 py-3 font-['Inter'] text-xs text-[#3A3229]">
-                <strong>Tip:</strong> Choose a new password that is at least 6 characters long and easy for you to remember.
-              </div>
               <ChangePasswordCard />
             </div>
           </TabsContent>

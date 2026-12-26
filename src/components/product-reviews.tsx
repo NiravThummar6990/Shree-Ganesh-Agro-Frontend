@@ -31,15 +31,24 @@ import {
   useReviewEligibility,
   useSubmitReview,
 } from "@/features/reviews/use-reviews"
+import { useAppLanguage } from "@/i18n"
 import { getErrorMessage } from "@/lib/errors"
 import { formatDate } from "@/lib/format"
 
-const RATING_LABELS: Record<number, string> = {
+const RATING_LABELS_EN: Record<number, string> = {
   1: "Poor",
   2: "Fair",
   3: "Good",
   4: "Very Good",
   5: "Excellent",
+}
+
+const RATING_LABELS_GU: Record<number, string> = {
+  1: "નબળું",
+  2: "સાધારણ",
+  3: "સારું",
+  4: "ખૂબ સારું",
+  5: "ઉત્તમ",
 }
 
 type StarRatingInputProps = {
@@ -48,8 +57,15 @@ type StarRatingInputProps = {
 }
 
 export function StarRatingInput({ value, onChange }: StarRatingInputProps) {
+  const { isGu, t } = useAppLanguage()
+  const labels = isGu ? RATING_LABELS_GU : RATING_LABELS_EN
+
   return (
-    <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Rating">
+    <div
+      className="flex items-center gap-1.5"
+      role="radiogroup"
+      aria-label={t("common.rating")}
+    >
       {[1, 2, 3, 4, 5].map((star) => {
         const active = star <= value
         return (
@@ -57,7 +73,7 @@ export function StarRatingInput({ value, onChange }: StarRatingInputProps) {
             key={star}
             type="button"
             onClick={() => onChange(star)}
-            aria-label={`${star} star${star > 1 ? "s" : ""}`}
+            aria-label={`${star} star`}
             aria-checked={value === star}
             role="radio"
             className="rounded-md p-1 transition hover:scale-110 focus-visible:ring-2 focus-visible:ring-[#D9A404] focus-visible:outline-none"
@@ -73,8 +89,8 @@ export function StarRatingInput({ value, onChange }: StarRatingInputProps) {
         )
       })}
       {value > 0 && (
-        <span className="ml-2 font-['Inter'] text-xs font-semibold text-[#163B22]">
-          {RATING_LABELS[value]}
+        <span className="ml-2 text-xs font-semibold text-[#163B22]">
+          {labels[value]}
         </span>
       )}
     </div>
@@ -94,6 +110,7 @@ export function ReviewDialog({
   productId,
   productName,
 }: ReviewDialogProps) {
+  const { t, isGu } = useAppLanguage()
   const eligibility = useReviewEligibility(productId, open)
   const submitReview = useSubmitReview(productId)
 
@@ -116,7 +133,11 @@ export function ReviewDialog({
     e.preventDefault()
     const trimmed = comment.trim()
     if (trimmed.length < 3) {
-      toast.error("Please write a short review (at least 3 characters).")
+      toast.error(
+        isGu
+          ? "કૃપા કરીને ઓછામાં ઓછા 3 અક્ષરનો રિવ્યુ લખો."
+          : "Please write a short review (at least 3 characters)."
+      )
       return
     }
 
@@ -124,11 +145,11 @@ export function ReviewDialog({
       { rating, comment: trimmed },
       {
         onSuccess: () => {
-          toast.success("Thank you! Your review has been published.")
+          toast.success(t("reviews.reviewSaved"))
           handleOpenChange(false)
         },
         onError: (err) => {
-          toast.error(getErrorMessage(err, "Could not submit your review."))
+          toast.error(getErrorMessage(err, t("common.somethingWrong")))
         },
       }
     )
@@ -139,7 +160,7 @@ export function ReviewDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-heading text-[#163B22]">
-            {existing ? "Update Your Review" : "Rate & Review Product"}
+            {existing ? t("reviews.editYourReview") : t("reviews.writeReview")}
           </DialogTitle>
           <DialogDescription>{productName}</DialogDescription>
         </DialogHeader>
@@ -147,7 +168,7 @@ export function ReviewDialog({
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <Label className="text-sm font-semibold text-[#163B22]">
-              Your Rating *
+              {t("reviews.selectRating")} *
             </Label>
             <StarRatingInput value={rating} onChange={setRatingDraft} />
           </div>
@@ -157,7 +178,7 @@ export function ReviewDialog({
               htmlFor="dialog-review-comment"
               className="text-sm font-semibold text-[#163B22]"
             >
-              Your Experience *
+              {t("reviews.commentLabel")} *
             </Label>
             <Textarea
               id="dialog-review-comment"
@@ -165,7 +186,7 @@ export function ReviewDialog({
               value={comment}
               onChange={(e) => setCommentDraft(e.target.value)}
               maxLength={1000}
-              placeholder="How was the product quality, packaging, and farm result?"
+              placeholder={t("reviews.commentPlaceholder")}
               required
             />
           </div>
@@ -176,7 +197,7 @@ export function ReviewDialog({
               variant="outline"
               onClick={() => handleOpenChange(false)}
             >
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               type="submit"
@@ -186,12 +207,12 @@ export function ReviewDialog({
               {submitReview.isPending ? (
                 <>
                   <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-                  Saving...
+                  {t("reviews.submitting")}
                 </>
               ) : existing ? (
-                "Update Review"
+                t("reviews.updateReview")
               ) : (
-                "Submit Review"
+                t("reviews.submitReview")
               )}
             </Button>
           </DialogFooter>
@@ -210,6 +231,7 @@ export default function ProductReviewsSection({
   productId,
   productName,
 }: ProductReviewsSectionProps) {
+  const { t, isGu } = useAppLanguage()
   const userQuery = useQuery({
     queryKey: ["currentUser"],
     queryFn: getCurrentUser,
@@ -246,7 +268,11 @@ export default function ProductReviewsSection({
     e.preventDefault()
     const trimmed = comment.trim()
     if (trimmed.length < 3) {
-      toast.error("Please write at least 3 characters in your review.")
+      toast.error(
+        isGu
+          ? "કૃપા કરીને ઓછામાં ઓછા 3 અક્ષરનો રિવ્યુ લખો."
+          : "Please write at least 3 characters in your review."
+      )
       return
     }
 
@@ -254,12 +280,12 @@ export default function ProductReviewsSection({
       { rating, comment: trimmed },
       {
         onSuccess: () => {
-          toast.success("Review saved! Thank you for sharing your feedback.")
+          toast.success(t("reviews.reviewSaved"))
           setRatingDraft(null)
           setCommentDraft(null)
         },
         onError: (err) => {
-          toast.error(getErrorMessage(err, "Could not submit review."))
+          toast.error(getErrorMessage(err, t("common.somethingWrong")))
         },
       }
     )
@@ -273,11 +299,10 @@ export default function ProductReviewsSection({
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-dashed border-[#276132]/15 pb-4">
         <div>
           <h2 className="font-heading text-xl font-bold text-[#163B22] sm:text-2xl">
-            Customer Ratings &amp; Reviews
+            {t("reviews.title")}
           </h2>
           <p className="mt-0.5 text-xs text-[#3A3229]/70 sm:text-sm">
-            Verified feedback from farmers and buyers who received{" "}
-            <span className="font-semibold text-[#163B22]">{productName}</span>
+            {productName}
           </p>
         </div>
       </div>
@@ -292,26 +317,26 @@ export default function ProductReviewsSection({
         </div>
       ) : (
         <div className="grid gap-8 lg:grid-cols-[290px_1fr]">
-          {/* Rating Summary Card (Flipkart/Amazon style) */}
+          {/* Rating Summary Card */}
           <div className="space-y-5">
             <div className="rounded-xl border border-[#276132]/15 bg-[#F3F7F2]/70 p-5">
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-1 rounded-lg bg-[#163B22] px-3 py-1.5 font-mono text-2xl font-bold text-white">
                   {summary.totalReviews > 0
                     ? summary.averageRating.toFixed(1)
-                    : "New"}
+                    : isGu
+                      ? "નવું"
+                      : "New"}
                   <Star className="h-5 w-5 fill-[#D9A404] text-[#D9A404]" />
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-[#163B22]">
                     {summary.totalReviews > 0
-                      ? `${summary.totalReviews} Verified Review${
-                          summary.totalReviews > 1 ? "s" : ""
-                        }`
-                      : "No reviews yet"}
+                      ? t("reviews.basedOn", { count: summary.totalReviews })
+                      : t("common.noData")}
                   </p>
                   <p className="text-xs text-[#3A3229]/65">
-                    100% delivered buyers
+                    {t("reviews.verifiedBadge")}
                   </p>
                 </div>
               </div>
@@ -352,19 +377,21 @@ export default function ProductReviewsSection({
               <CardHeader className="pb-2">
                 <CardTitle className="font-heading text-base text-[#163B22]">
                   {isAdmin
-                    ? "Admin Review Moderation"
+                    ? t("admin.reviews.title")
                     : existingReview
-                      ? "Your Review"
-                      : "Review This Product"}
+                      ? t("reviews.editYourReview")
+                      : t("reviews.writeReview")}
                 </CardTitle>
                 <CardDescription className="text-xs">
                   {isAdmin
-                    ? "You can view all verified buyer ratings and remove inappropriate reviews below."
+                    ? t("admin.reviews.subtitle")
                     : !currentUser
-                      ? "Log in after receiving your order to leave a verified review."
+                      ? t("reviews.loginPrompt")
                       : canReview
-                        ? "Share your honest experience with other farmers."
-                        : "Only customers whose order is Delivered can submit a review."}
+                        ? t("reviews.commentPlaceholder")
+                        : isGu
+                          ? "જે ગ્રાહકોનો ઓર્ડર ડિલિવર થઈ ગયો હોય તેઓ જ રિવ્યુ આપી શકે છે."
+                          : "Only customers whose order is Delivered can submit a review."}
                 </CardDescription>
               </CardHeader>
 
@@ -377,7 +404,7 @@ export default function ProductReviewsSection({
                       value={comment}
                       onChange={(e) => setCommentDraft(e.target.value)}
                       maxLength={1000}
-                      placeholder="Write about quality, packaging, and results..."
+                      placeholder={t("reviews.commentPlaceholder")}
                       className="bg-white text-sm"
                       required
                     />
@@ -387,10 +414,10 @@ export default function ProductReviewsSection({
                       className="w-full bg-[#163B22] font-semibold text-white hover:bg-[#276132]"
                     >
                       {submitReview.isPending
-                        ? "Saving..."
+                        ? t("reviews.submitting")
                         : existingReview
-                          ? "Update My Review"
-                          : "Submit Review"}
+                          ? t("reviews.updateReview")
+                          : t("reviews.submitReview")}
                     </Button>
                   </form>
                 </CardContent>
@@ -404,11 +431,7 @@ export default function ProductReviewsSection({
               <div className="flex min-h-[180px] flex-col items-center justify-center rounded-xl border border-dashed border-[#276132]/20 bg-[#F3F7F2]/40 p-6 text-center">
                 <Star className="mb-2 h-8 w-8 text-[#D9A404]" />
                 <p className="font-heading text-base font-semibold text-[#163B22]">
-                  No reviews yet
-                </p>
-                <p className="mt-1 max-w-sm text-xs text-[#3A3229]/70">
-                  Customers can leave a verified rating and review right after
-                  their order is delivered.
+                  {t("reviews.noReviewsYet")}
                 </p>
               </div>
             ) : (
@@ -444,7 +467,7 @@ export default function ProductReviewsSection({
                             {rev.verifiedBuyer && (
                               <Badge className="gap-1 bg-[#EAF7DD] px-2 py-0 text-[10px] font-medium text-[#276132]">
                                 <CheckCircle2 className="h-3 w-3" />
-                                Verified Buyer
+                                {t("reviews.verifiedBadge")}
                               </Badge>
                             )}
                           </div>
@@ -462,14 +485,15 @@ export default function ProductReviewsSection({
                         {canDelete && (
                           <button
                             type="button"
-                            aria-label="Delete review"
+                            aria-label={t("reviews.deleteReview")}
                             disabled={deleteReview.isPending}
                             onClick={() =>
                               deleteReview.mutate(rev.id, {
-                                onSuccess: () => toast.success("Review deleted"),
+                                onSuccess: () =>
+                                  toast.success(t("reviews.reviewDeleted")),
                                 onError: (err) =>
                                   toast.error(
-                                    getErrorMessage(err, "Could not delete review.")
+                                    getErrorMessage(err, t("common.somethingWrong"))
                                   ),
                               })
                             }

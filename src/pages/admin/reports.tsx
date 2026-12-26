@@ -13,14 +13,15 @@ import {
 } from "lucide-react"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 
+import AdminPageHeader from "@/components/admin/admin-page-header"
 import OrderStatusBadge from "@/components/order-status-badge"
 import PdfViewerDialog from "@/components/pdf-viewer-dialog"
+import ChartBarIcon from "@/components/ui/chart-bar-icon"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
@@ -50,6 +51,7 @@ import {
 } from "@/components/ui/table"
 import { useSalesReport } from "@/features/admin/use-admin"
 import { ORDER_STATUSES } from "@/features/orders/order-status"
+import { useAppLanguage } from "@/i18n"
 import { formatDateTime, formatPrice } from "@/lib/format"
 import {
   buildSalesReportPdfBlob,
@@ -70,15 +72,15 @@ const chartConfig = {
 
 const toDateInput = (date: Date) => date.toISOString().slice(0, 10)
 
-const PRESETS = [
-  { key: "today", label: "Today" },
-  { key: "7d", label: "Last 7 Days" },
-  { key: "30d", label: "Last 30 Days" },
-  { key: "month", label: "This Month" },
-  { key: "all", label: "All Time" },
-] as const
+type PresetKey = "today" | "7d" | "30d" | "month" | "all" | "custom"
 
-type PresetKey = (typeof PRESETS)[number]["key"] | "custom"
+const PRESET_KEYS: Exclude<PresetKey, "custom">[] = [
+  "today",
+  "7d",
+  "30d",
+  "month",
+  "all",
+]
 
 const getPresetDates = (preset: Exclude<PresetKey, "custom">) => {
   const now = new Date()
@@ -102,13 +104,8 @@ const getPresetDates = (preset: Exclude<PresetKey, "custom">) => {
   return { startDate: "", endDate: "" }
 }
 
-const STATUS_FILTER_OPTIONS = [
-  { value: "NON_CANCELLED", label: "All Sales (Excl. Cancelled)" },
-  { value: "ALL", label: "All Orders (Incl. Cancelled)" },
-  ...ORDER_STATUSES.map((s) => ({ value: s, label: `${s} Only` })),
-]
-
 export default function AdminSalesReport() {
+  const { t, lang, isGu, localizeText, localizeUnit } = useAppLanguage()
   const initialRange = getPresetDates("30d")
   const [preset, setPreset] = useState<PresetKey>("30d")
   const [startDate, setStartDate] = useState(initialRange.startDate)
@@ -118,6 +115,46 @@ export default function AdminSalesReport() {
     "ALL"
   )
   const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false)
+
+  const presets: Array<{ key: Exclude<PresetKey, "custom">; label: string }> =
+    PRESET_KEYS.map((key) => ({
+      key,
+      label:
+        key === "today"
+          ? isGu
+            ? "આજે"
+            : "Today"
+          : key === "7d"
+            ? isGu
+              ? "છેલ્લા 7 દિવસ"
+              : "Last 7 Days"
+            : key === "30d"
+              ? isGu
+                ? "છેલ્લા 30 દિવસ"
+                : "Last 30 Days"
+              : key === "month"
+                ? isGu
+                  ? "આ મહિનો"
+                  : "This Month"
+                : t("invoice.allDates"),
+    }))
+
+  const statusFilterOptions = [
+    {
+      value: "NON_CANCELLED",
+      label: isGu
+        ? "બધું વેચાણ (રદ સિવાય)"
+        : "All Sales (Excl. Cancelled)",
+    },
+    {
+      value: "ALL",
+      label: isGu ? "બધા ઓર્ડર" : "All Orders (Incl. Cancelled)",
+    },
+    ...ORDER_STATUSES.map((s) => ({
+      value: s,
+      label: t(`orders.statuses.${s}`),
+    })),
+  ]
 
   const invalidDateOrder = Boolean(
     startDate && endDate && startDate > endDate
@@ -144,19 +181,22 @@ export default function AdminSalesReport() {
   const report = reportQuery.data
   const periodLabel =
     startDate && endDate
-      ? `${startDate} to ${endDate}`
+      ? `${startDate} — ${endDate}`
       : startDate
-        ? `From ${startDate}`
+        ? `${startDate}+`
         : endDate
-          ? `Up to ${endDate}`
-          : "All Time"
+          ? `<= ${endDate}`
+          : t("invoice.allDates")
 
   const chartData = (report?.daily ?? []).map((item) => ({
     ...item,
-    day: new Date(`${item.date}T00:00:00Z`).toLocaleDateString("en-IN", {
-      day: "numeric",
-      month: "short",
-    }),
+    day: new Date(`${item.date}T00:00:00Z`).toLocaleDateString(
+      isGu ? "gu-IN-u-nu-latn" : "en-IN",
+      {
+        day: "numeric",
+        month: "short",
+      }
+    ),
   }))
 
   const exportPayload = useMemo(
@@ -177,69 +217,66 @@ export default function AdminSalesReport() {
       pdfPreviewOpen && exportPayload
         ? buildSalesReportPdfBlob(exportPayload)
         : null,
-    [pdfPreviewOpen, exportPayload]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pdfPreviewOpen, exportPayload, lang]
   )
 
   return (
     <div className="space-y-6">
       {/* Header + Export Actions */}
-      <div className="no-print flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="font-heading text-2xl font-bold text-[#163B22] sm:text-3xl">
-            Sales Report
-          </h1>
-          <p className="text-sm text-[#3A3229]/70">
-            Generate, filter, print, or download your store sales report in PDF
-            or CSV format.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!exportPayload}
-            onClick={() => window.print()}
-            className="gap-1.5 border-[#276132]/25 bg-white text-[#163B22] hover:bg-[#EAF7DD]"
-          >
-            <Printer className="h-4 w-4" />
-            Print Report
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!exportPayload}
-            onClick={() =>
-              exportPayload && downloadSalesReportCsv(exportPayload)
-            }
-            className="gap-1.5 border-[#276132]/25 bg-white text-[#163B22] hover:bg-[#EAF7DD]"
-          >
-            <FileSpreadsheet className="h-4 w-4 text-[#276132]" />
-            Export CSV
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!exportPayload}
-            onClick={() => setPdfPreviewOpen(true)}
-            className="gap-1.5 border-[#276132]/25 bg-white text-[#163B22] hover:bg-[#EAF7DD]"
-          >
-            <Eye className="h-4 w-4 text-[#276132]" />
-            View PDF
-          </Button>
-          <Button
-            type="button"
-            disabled={!exportPayload}
-            onClick={() =>
-              exportPayload && downloadSalesReportPdf(exportPayload)
-            }
-            className="gap-1.5 bg-[#D9A404] font-bold text-[#163B22] hover:bg-[#276132] hover:text-white"
-          >
-            <Download className="h-4 w-4" />
-            Download PDF
-          </Button>
-        </div>
-      </div>
+      <AdminPageHeader
+        className="no-print"
+        icon={ChartBarIcon}
+        title={t("admin.reports.title")}
+        subtitle={t("admin.reports.subtitle")}
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!exportPayload}
+              onClick={() => window.print()}
+              className="gap-1.5 border-[#276132]/25 bg-white text-[#163B22] hover:bg-[#EAF7DD]"
+            >
+              <Printer className="h-4 w-4" />
+              {t("common.printBill")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!exportPayload}
+              onClick={() =>
+                exportPayload && downloadSalesReportCsv(exportPayload)
+              }
+              className="gap-1.5 border-[#276132]/25 bg-white text-[#163B22] hover:bg-[#EAF7DD]"
+            >
+              <FileSpreadsheet className="h-4 w-4 text-[#276132]" />
+              {t("admin.reports.exportCsv")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!exportPayload}
+              onClick={() => setPdfPreviewOpen(true)}
+              className="gap-1.5 border-[#276132]/25 bg-white text-[#163B22] hover:bg-[#EAF7DD]"
+            >
+              <Eye className="h-4 w-4 text-[#276132]" />
+              {t("admin.reports.viewPdf")}
+            </Button>
+            <Button
+              type="button"
+              disabled={!exportPayload}
+              onClick={() =>
+                exportPayload && downloadSalesReportPdf(exportPayload)
+              }
+              className="gap-1.5 bg-[#D9A404] font-bold text-[#163B22] hover:bg-[#276132] hover:text-white"
+            >
+              <Download className="h-4 w-4" />
+              {t("admin.reports.downloadPdf")}
+            </Button>
+          </>
+        }
+      />
 
       {/* Filters */}
       <Card className="no-print border-[#276132]/15 bg-white shadow-sm">
@@ -247,9 +284,9 @@ export default function AdminSalesReport() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#163B22]">
               <Calendar className="h-3.5 w-3.5 text-[#276132]" />
-              Quick Range:
+              {t("invoice.reportPeriod")}:
             </span>
-            {PRESETS.map((item) => (
+            {presets.map((item) => (
               <button
                 key={item.key}
                 type="button"
@@ -266,7 +303,7 @@ export default function AdminSalesReport() {
             {reportQuery.isFetching && (
               <span className="ml-auto inline-flex items-center gap-1.5 text-xs font-medium text-[#276132]">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Updating...
+                {t("common.loading")}
               </span>
             )}
           </div>
@@ -274,7 +311,7 @@ export default function AdminSalesReport() {
           <div className="grid gap-3 border-t border-[#276132]/10 pt-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <Label htmlFor="report-start" className="text-xs text-[#163B22]">
-                From Date
+                {t("admin.reports.startDate")}
               </Label>
               <Input
                 id="report-start"
@@ -290,7 +327,7 @@ export default function AdminSalesReport() {
 
             <div>
               <Label htmlFor="report-end" className="text-xs text-[#163B22]">
-                To Date
+                {t("admin.reports.endDate")}
               </Label>
               <Input
                 id="report-end"
@@ -306,7 +343,7 @@ export default function AdminSalesReport() {
 
             <div>
               <Label htmlFor="report-status" className="text-xs text-[#163B22]">
-                Order Status
+                {t("admin.reports.statusFilter")}
               </Label>
               <Select
                 value={status}
@@ -314,12 +351,12 @@ export default function AdminSalesReport() {
               >
                 <SelectTrigger id="report-status" className="mt-1 w-full bg-[#F3F7F2]">
                   <SelectValue>
-                    {STATUS_FILTER_OPTIONS.find((opt) => opt.value === status)
-                      ?.label ?? "All Sales"}
+                    {statusFilterOptions.find((opt) => opt.value === status)
+                      ?.label ?? t("common.all")}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {STATUS_FILTER_OPTIONS.map((opt) => (
+                  {statusFilterOptions.map((opt) => (
                     <SelectItem key={opt.value} value={opt.value}>
                       {opt.label}
                     </SelectItem>
@@ -330,7 +367,7 @@ export default function AdminSalesReport() {
 
             <div>
               <Label htmlFor="report-payment" className="text-xs text-[#163B22]">
-                Payment Method
+                {t("admin.reports.paymentFilter")}
               </Label>
               <Select
                 value={paymentMethod}
@@ -341,16 +378,22 @@ export default function AdminSalesReport() {
                 <SelectTrigger id="report-payment" className="mt-1 w-full bg-[#F3F7F2]">
                   <SelectValue>
                     {paymentMethod === "COD"
-                      ? "Cash on Delivery"
+                      ? t("orders.paymentLabels.COD")
                       : paymentMethod === "ONLINE"
-                        ? "Online (Razorpay)"
-                        : "All Methods"}
+                        ? t("orders.paymentLabels.ONLINE")
+                        : t("admin.reports.allMethods")}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All Methods</SelectItem>
-                  <SelectItem value="COD">Cash on Delivery</SelectItem>
-                  <SelectItem value="ONLINE">Online (Razorpay)</SelectItem>
+                  <SelectItem value="ALL">
+                    {t("admin.reports.allMethods")}
+                  </SelectItem>
+                  <SelectItem value="COD">
+                    {t("orders.paymentLabels.COD")}
+                  </SelectItem>
+                  <SelectItem value="ONLINE">
+                    {t("orders.paymentLabels.ONLINE")}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -358,7 +401,9 @@ export default function AdminSalesReport() {
 
           {invalidDateOrder && (
             <p role="alert" className="text-xs font-medium text-[#C1440E]">
-              From Date cannot be after To Date. Please select a valid range.
+              {isGu
+                ? "શરૂઆતની તારીખ અંતિમ તારીખ પછી ન હોઈ શકે."
+                : "From Date cannot be after To Date. Please select a valid range."}
             </p>
           )}
         </CardContent>
@@ -369,14 +414,14 @@ export default function AdminSalesReport() {
       ) : reportQuery.isError || !report ? (
         <Card className="border-[#276132]/15 bg-white py-12 text-center">
           <p className="font-semibold text-[#163B22]">
-            Could not generate sales report
+            {t("common.somethingWrong")}
           </p>
           <Button
             type="button"
             onClick={() => void reportQuery.refetch()}
             className="mt-4 rounded-full bg-[#D9A404] text-[#163B22]"
           >
-            Try again
+            {t("common.reset")}
           </Button>
         </Card>
       ) : (
@@ -384,10 +429,11 @@ export default function AdminSalesReport() {
           {/* Print Header (visible when printing) */}
           <div className="hidden border-b border-[#163B22]/20 pb-3 print:block">
             <h2 className="font-heading text-2xl font-bold text-[#163B22]">
-              Shree Ganesh Agro — Sales Report
+              {t("brand.name")} — {t("admin.reports.title")}
             </h2>
             <p className="text-xs text-[#3A3229]/75">
-              Period: {periodLabel} · Generated:{" "}
+              {t("invoice.reportPeriod")}: {periodLabel} ·{" "}
+              {t("invoice.generatedOn")}:{" "}
               {formatDateTime(new Date().toISOString())}
             </p>
           </div>
@@ -401,14 +447,13 @@ export default function AdminSalesReport() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-[11px] font-semibold tracking-wider text-[#3A3229]/70 uppercase">
-                    Gross Sales
+                    {t("admin.reports.grossRevenue")}
                   </p>
                   <p className="truncate font-heading text-2xl font-bold text-[#276132]">
                     {formatPrice(report.summary.grossRevenue)}
                   </p>
                   <p className="text-[11px] text-[#3A3229]/60">
-                    {report.summary.activeOrders} active order
-                    {report.summary.activeOrders === 1 ? "" : "s"}
+                    {report.summary.activeOrders} {t("admin.reports.totalOrders")}
                   </p>
                 </div>
               </CardContent>
@@ -421,13 +466,14 @@ export default function AdminSalesReport() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-[11px] font-semibold tracking-wider text-[#3A3229]/70 uppercase">
-                    Delivered Revenue
+                    {t("admin.reports.deliveredRevenue")}
                   </p>
                   <p className="truncate font-heading text-2xl font-bold text-[#0F766E]">
                     {formatPrice(report.summary.deliveredRevenue)}
                   </p>
                   <p className="text-[11px] text-[#3A3229]/60">
-                    {report.summary.deliveredOrders} completed deliveries
+                    {report.summary.deliveredOrders}{" "}
+                    {t("orders.statuses.Delivered")}
                   </p>
                 </div>
               </CardContent>
@@ -440,13 +486,14 @@ export default function AdminSalesReport() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-[11px] font-semibold tracking-wider text-[#3A3229]/70 uppercase">
-                    Avg Order Value
+                    {t("admin.reports.avgOrderValue")}
                   </p>
                   <p className="truncate font-heading text-2xl font-bold text-[#B88600]">
                     {formatPrice(report.summary.averageOrderValue)}
                   </p>
                   <p className="text-[11px] text-[#3A3229]/60">
-                    {report.summary.cancelledOrders} cancelled in range
+                    {report.summary.cancelledOrders}{" "}
+                    {t("orders.statuses.Cancelled")}
                   </p>
                 </div>
               </CardContent>
@@ -459,13 +506,14 @@ export default function AdminSalesReport() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-[11px] font-semibold tracking-wider text-[#3A3229]/70 uppercase">
-                    Units Sold
+                    {t("admin.reports.itemsSold")}
                   </p>
                   <p className="truncate font-heading text-2xl font-bold text-[#6D28D9]">
                     {report.summary.totalItemsSold}
                   </p>
                   <p className="text-[11px] text-[#3A3229]/60">
-                    COD: {report.paymentBreakdown.COD.count} · Online:{" "}
+                    COD: {report.paymentBreakdown.COD.count} ·{" "}
+                    {t("orders.paymentLabels.ONLINE")}:{" "}
                     {report.paymentBreakdown.ONLINE.count}
                   </p>
                 </div>
@@ -478,16 +526,13 @@ export default function AdminSalesReport() {
             <Card className="min-w-0 border-[#276132]/15 bg-white shadow-sm lg:col-span-2">
               <CardHeader>
                 <CardTitle className="font-heading text-lg text-[#163B22]">
-                  Daily Sales Trend ({periodLabel})
+                  {t("admin.reports.dailyRevenueChart")} ({periodLabel})
                 </CardTitle>
-                <CardDescription>
-                  Order revenue by date (excluding cancelled orders)
-                </CardDescription>
               </CardHeader>
               <CardContent>
                 {chartData.length === 0 ? (
                   <p className="py-12 text-center text-sm text-[#3A3229]/60">
-                    No sales recorded in the selected date range.
+                    {t("common.noData")}
                   </p>
                 ) : (
                   <ChartContainer
@@ -522,17 +567,15 @@ export default function AdminSalesReport() {
             <Card className="border-[#276132]/15 bg-white shadow-sm">
               <CardHeader>
                 <CardTitle className="font-heading text-lg text-[#163B22]">
-                  Payment &amp; Status Split
+                  {t("admin.reports.paymentBreakdown")}
                 </CardTitle>
-                <CardDescription>
-                  Breakdown for the selected period
-                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4 text-sm">
                 <div className="space-y-2 rounded-lg bg-[#F3F7F2] p-3">
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-[#163B22]">
-                      Cash on Delivery ({report.paymentBreakdown.COD.count})
+                      {t("orders.paymentLabels.COD")} (
+                      {report.paymentBreakdown.COD.count})
                     </span>
                     <span className="font-mono font-bold text-[#276132]">
                       {formatPrice(report.paymentBreakdown.COD.revenue)}
@@ -540,7 +583,8 @@ export default function AdminSalesReport() {
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-[#163B22]">
-                      Online / Razorpay ({report.paymentBreakdown.ONLINE.count})
+                      {t("orders.paymentLabels.ONLINE")} (
+                      {report.paymentBreakdown.ONLINE.count})
                     </span>
                     <span className="font-mono font-bold text-[#276132]">
                       {formatPrice(report.paymentBreakdown.ONLINE.revenue)}
@@ -569,27 +613,24 @@ export default function AdminSalesReport() {
           <Card className="overflow-hidden border-[#276132]/15 bg-white shadow-sm">
             <CardHeader>
               <CardTitle className="font-heading text-lg text-[#163B22]">
-                Top Selling Products
+                {t("admin.reports.topProducts")}
               </CardTitle>
-              <CardDescription>
-                Ranked by revenue generated in the selected period
-              </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
               <Table>
                 <TableHeader className="bg-[#F3F7F2]">
                   <TableRow>
                     <TableHead className="font-semibold text-[#163B22]">
-                      Product
+                      {t("admin.products.productCol")}
                     </TableHead>
                     <TableHead className="font-semibold text-[#163B22]">
-                      Orders
+                      {t("invoice.countHeader")}
                     </TableHead>
                     <TableHead className="font-semibold text-[#163B22]">
-                      Qty Sold
+                      {t("invoice.qtyHeader")}
                     </TableHead>
                     <TableHead className="text-right font-semibold text-[#163B22]">
-                      Revenue
+                      {t("invoice.revenueHeader")}
                     </TableHead>
                   </TableRow>
                 </TableHeader>
@@ -600,7 +641,7 @@ export default function AdminSalesReport() {
                         colSpan={4}
                         className="py-8 text-center text-sm text-[#3A3229]/60"
                       >
-                        No product sales in this period.
+                        {t("common.noData")}
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -608,10 +649,10 @@ export default function AdminSalesReport() {
                       <TableRow key={item.productId}>
                         <TableCell>
                           <p className="font-semibold text-[#163B22]">
-                            {item.name}
+                            {localizeText(item.name, item.nameGu)}
                           </p>
                           <p className="text-xs text-[#3A3229]/60">
-                            {item.unit}
+                            {localizeUnit(item.unit, item.unitGu)}
                           </p>
                         </TableCell>
                         <TableCell className="font-mono text-sm">
@@ -635,33 +676,30 @@ export default function AdminSalesReport() {
           <Card className="overflow-hidden border-[#276132]/15 bg-white shadow-sm">
             <CardHeader>
               <CardTitle className="font-heading text-lg text-[#163B22]">
-                Order Sales Ledger ({report.orders.length})
+                {t("admin.reports.orderLedger")} ({report.orders.length})
               </CardTitle>
-              <CardDescription>
-                Detailed order breakdown included in your PDF &amp; CSV export
-              </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
               <Table>
                 <TableHeader className="bg-[#F3F7F2]">
                   <TableRow>
                     <TableHead className="font-semibold text-[#163B22]">
-                      Order #
+                      {t("admin.orders.orderCol")}
                     </TableHead>
                     <TableHead className="font-semibold text-[#163B22]">
-                      Customer
+                      {t("admin.orders.customerCol")}
                     </TableHead>
                     <TableHead className="font-semibold text-[#163B22]">
-                      Date
+                      {t("admin.orders.dateCol")}
                     </TableHead>
                     <TableHead className="font-semibold text-[#163B22]">
-                      Payment
+                      {t("admin.orders.paymentCol")}
                     </TableHead>
                     <TableHead className="font-semibold text-[#163B22]">
-                      Status
+                      {t("admin.orders.statusCol")}
                     </TableHead>
                     <TableHead className="text-right font-semibold text-[#163B22]">
-                      Amount
+                      {t("admin.orders.totalCol")}
                     </TableHead>
                   </TableRow>
                 </TableHeader>
@@ -672,7 +710,7 @@ export default function AdminSalesReport() {
                         colSpan={6}
                         className="py-10 text-center text-sm text-[#3A3229]/60"
                       >
-                        No orders match the selected report filters.
+                        {t("common.noData")}
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -681,8 +719,7 @@ export default function AdminSalesReport() {
                         <TableCell className="font-mono text-xs font-semibold text-[#163B22]">
                           {order.orderNumber}
                           <div className="font-sans text-[11px] font-normal text-[#3A3229]/60">
-                            {order.itemCount} item
-                            {order.itemCount === 1 ? "" : "s"}
+                            {order.itemCount} {t("common.qty")}
                           </div>
                         </TableCell>
                         <TableCell>
@@ -690,7 +727,9 @@ export default function AdminSalesReport() {
                             {order.customerName}
                           </p>
                           <p className="text-xs text-[#3A3229]/60">
-                            {[order.city, order.state].filter(Boolean).join(", ")}
+                            {[order.city, localizeText(order.state)]
+                              .filter(Boolean)
+                              .join(", ")}
                           </p>
                         </TableCell>
                         <TableCell className="text-xs text-[#3A3229]/75">
@@ -698,7 +737,16 @@ export default function AdminSalesReport() {
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline" className="text-[10px]">
-                            {order.paymentMethod} · {order.paymentStatus}
+                            {order.paymentMethod === "COD" ||
+                            order.paymentMethod === "ONLINE"
+                              ? t(`orders.paymentLabels.${order.paymentMethod}`)
+                              : order.paymentMethod}{" "}
+                            ·{" "}
+                            {order.paymentStatus === "Pending" ||
+                            order.paymentStatus === "Paid" ||
+                            order.paymentStatus === "Failed"
+                              ? t(`orders.paymentStatuses.${order.paymentStatus}`)
+                              : order.paymentStatus}
                           </Badge>
                         </TableCell>
                         <TableCell>
@@ -720,7 +768,7 @@ export default function AdminSalesReport() {
       <PdfViewerDialog
         open={pdfPreviewOpen}
         onOpenChange={setPdfPreviewOpen}
-        title={`Sales Report — ${periodLabel}`}
+        title={`${t("admin.reports.title")} — ${periodLabel}`}
         filename={`SGA-Sales-Report-${new Date().toISOString().slice(0, 10)}.pdf`}
         pdfBlob={previewPdfBlob}
       />

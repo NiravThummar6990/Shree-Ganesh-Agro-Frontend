@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Search, ShieldBan, ShieldCheck } from "lucide-react"
 import { toast } from "sonner"
 
+import AdminPageHeader from "@/components/admin/admin-page-header"
 import PaginationNav from "@/components/pagination-nav"
 import {
   AlertDialog,
@@ -28,16 +29,19 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import UsersIcon from "@/components/ui/users-icon"
 import type { AdminUser } from "@/features/admin/admin.types"
 import {
   useAdminUsers,
   useUpdateAdminUserStatus,
 } from "@/features/admin/use-admin"
 import { useDebouncedValue } from "@/hooks/use-debounced-value"
+import { useAppLanguage } from "@/i18n"
 import { getErrorMessage } from "@/lib/errors"
 import { formatDate, formatPrice } from "@/lib/format"
 
 export default function AdminCustomers() {
+  const { isGu, t } = useAppLanguage()
   const [searchText, setSearchText] = useState("")
   const [filter, setFilter] = useState<"all" | "active" | "blocked">("all")
   const [page, setPage] = useState(1)
@@ -58,14 +62,11 @@ export default function AdminCustomers() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-heading text-2xl font-bold text-[#163B22] sm:text-3xl">
-          Customers &amp; Accounts
-        </h1>
-        <p className="text-sm text-[#3A3229]/70">
-          See registered buyers, order counts, and manage blocked accounts.
-        </p>
-      </div>
+      <AdminPageHeader
+        icon={UsersIcon}
+        title={t("admin.customers.title")}
+        subtitle={t("admin.customers.subtitle")}
+      />
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <Tabs
@@ -76,9 +77,15 @@ export default function AdminCustomers() {
           }}
         >
           <TabsList className="bg-white p-1">
-            <TabsTrigger value="all">All Accounts</TabsTrigger>
-            <TabsTrigger value="active">Active</TabsTrigger>
-            <TabsTrigger value="blocked">Blocked</TabsTrigger>
+            <TabsTrigger value="all">
+              {isGu ? "બધા ખાતા" : "All Accounts"}
+            </TabsTrigger>
+            <TabsTrigger value="active">
+              {t("admin.customers.active")}
+            </TabsTrigger>
+            <TabsTrigger value="blocked">
+              {t("admin.customers.blocked")}
+            </TabsTrigger>
           </TabsList>
         </Tabs>
 
@@ -91,7 +98,7 @@ export default function AdminCustomers() {
               setSearchText(e.target.value)
               setPage(1)
             }}
-            placeholder="Search name, email, phone..."
+            placeholder={t("admin.customers.searchPlaceholder")}
             className="bg-white pl-9"
           />
         </div>
@@ -102,14 +109,16 @@ export default function AdminCustomers() {
           {isError ? (
             <div className="py-12 text-center">
               <p className="font-semibold text-[#163B22]">
-                Could not load customers
+                {isGu
+                  ? "ગ્રાહકો લોડ થઈ શક્યા નથી"
+                  : "Could not load customers"}
               </p>
               <Button
                 type="button"
                 onClick={() => void refetch()}
                 className="mt-4 rounded-full bg-[#D9A404] text-[#163B22]"
               >
-                Try again
+                {isGu ? "ફરી પ્રયાસ કરો" : "Try again"}
               </Button>
             </div>
           ) : (
@@ -117,22 +126,22 @@ export default function AdminCustomers() {
               <TableHeader className="bg-[#F3F7F2]">
                 <TableRow>
                   <TableHead className="font-semibold text-[#163B22]">
-                    Customer
+                    {t("admin.customers.customerCol")}
                   </TableHead>
                   <TableHead className="font-semibold text-[#163B22]">
-                    Phone
+                    {t("admin.customers.contactCol")}
                   </TableHead>
                   <TableHead className="font-semibold text-[#163B22]">
-                    Orders
+                    {t("admin.customers.ordersCol")}
                   </TableHead>
                   <TableHead className="font-semibold text-[#163B22]">
-                    Total Spent
+                    {t("admin.customers.spentCol")}
                   </TableHead>
                   <TableHead className="font-semibold text-[#163B22]">
-                    Status
+                    {t("admin.customers.statusCol")}
                   </TableHead>
                   <TableHead className="text-right font-semibold text-[#163B22]">
-                    Actions
+                    {t("admin.orders.actionsCol")}
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -147,7 +156,9 @@ export default function AdminCustomers() {
                       colSpan={6}
                       className="py-12 text-center text-sm text-[#3A3229]/60"
                     >
-                      No customers found.
+                      {isGu
+                        ? "કોઈ ગ્રાહક મળ્યો નથી."
+                        : "No customers found."}
                     </TableCell>
                   </TableRow>
                 )}
@@ -173,12 +184,14 @@ export default function AdminCustomers() {
                               </p>
                               {user.Role === "Admin" && (
                                 <Badge className="bg-[#D9A404] text-[10px] text-[#163B22]">
-                                  Admin
+                                  {isGu ? "એડમિન" : "Admin"}
                                 </Badge>
                               )}
                             </div>
                             <p className="truncate text-xs text-[#3A3229]/60">
-                              {user.Email} · Joined {formatDate(user.createdAt)}
+                              {user.Email} ·{" "}
+                              {isGu ? "જોડાયા" : "Joined"}{" "}
+                              {formatDate(user.createdAt)}
                             </p>
                           </div>
                         </div>
@@ -200,7 +213,9 @@ export default function AdminCustomers() {
                               : "bg-[#EAF7DD] text-[#276132]"
                           }
                         >
-                          {user.isBlocked ? "Blocked" : "Active"}
+                          {user.isBlocked
+                            ? t("admin.customers.blocked")
+                            : t("admin.customers.active")}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
@@ -219,12 +234,12 @@ export default function AdminCustomers() {
                             {user.isBlocked ? (
                               <>
                                 <ShieldCheck className="mr-1 h-3.5 w-3.5" />
-                                Unblock
+                                {t("admin.customers.unblockAction")}
                               </>
                             ) : (
                               <>
                                 <ShieldBan className="mr-1 h-3.5 w-3.5" />
-                                Block
+                                {t("admin.customers.blockAction")}
                               </>
                             )}
                           </Button>
@@ -242,7 +257,7 @@ export default function AdminCustomers() {
         page={page}
         pages={data?.pages ?? 0}
         onPageChange={setPage}
-        label="Customers pages"
+        label={isGu ? "ગ્રાહકોના પાના" : "Customers pages"}
       />
 
       <AlertDialog
@@ -254,17 +269,23 @@ export default function AdminCustomers() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {targetUser?.isBlocked ? "Unblock" : "Block"} {targetUser?.fullName}
-              ?
+              {targetUser?.isBlocked
+                ? t("admin.customers.unblockAction")
+                : t("admin.customers.blockAction")}{" "}
+              {targetUser?.fullName}?
             </AlertDialogTitle>
             <AlertDialogDescription>
               {targetUser?.isBlocked
-                ? "This customer will be able to log in and place orders again."
-                : "Blocked customers cannot log in or place new orders."}
+                ? isGu
+                  ? "આ ગ્રાહક ફરીથી લોગિન કરીને ઓર્ડર આપી શકશે."
+                  : "This customer will be able to log in and place orders again."
+                : isGu
+                  ? "બ્લોક કરેલા ગ્રાહકો લોગિન કે નવા ઓર્ડર કરી શકતા નથી."
+                  : "Blocked customers cannot log in or place new orders."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 if (targetUser) {
@@ -276,11 +297,18 @@ export default function AdminCustomers() {
                     {
                       onSuccess: () =>
                         toast.success(
-                          `${targetUser.fullName} has been ${targetUser.isBlocked ? "unblocked" : "blocked"}`
+                          isGu
+                            ? `${targetUser.fullName} ${targetUser.isBlocked ? "અનબ્લોક થયા" : "બ્લોક થયા"}`
+                            : `${targetUser.fullName} has been ${targetUser.isBlocked ? "unblocked" : "blocked"}`
                         ),
                       onError: (err) =>
                         toast.error(
-                          getErrorMessage(err, "Could not update account.")
+                          getErrorMessage(
+                            err,
+                            isGu
+                              ? "ખાતું અપડેટ થઈ શક્યું નહીં."
+                              : "Could not update account."
+                          )
                         ),
                     }
                   )
@@ -293,7 +321,7 @@ export default function AdminCustomers() {
                   : "bg-[#C1440E] text-white hover:bg-[#a53311]"
               }
             >
-              Confirm
+              {isGu ? "ખાતરી કરો" : "Confirm"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

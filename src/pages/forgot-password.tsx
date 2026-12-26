@@ -6,10 +6,12 @@ import PageContent from "@/components/layout/PageContent"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { useAppLanguage } from "@/i18n"
 import api from "@/lib/api"
 import { getErrorMessage } from "@/lib/errors"
 
 function ForgotPassword() {
+  const { t } = useAppLanguage()
   const [email, setEmail] = useState("")
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
@@ -56,7 +58,7 @@ function ForgotPassword() {
                 <Mail className="h-7 w-7" />
               </span>
               <h1 className="mb-2 font-heading text-2xl font-semibold text-[#163B22] sm:text-3xl">
-                Forgot Password
+                {t("auth.forgotTitle")}
               </h1>
               <div className="mx-auto mb-3 flex items-center justify-center gap-2">
                 <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
@@ -66,7 +68,7 @@ function ForgotPassword() {
                 <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
               </div>
               <p className="mb-0 text-sm text-[#3A3229]/80">
-                Enter your email and we will send you a reset link.
+                {t("auth.forgotSubtitle")}
               </p>
             </div>
 
@@ -76,14 +78,14 @@ function ForgotPassword() {
                   htmlFor="email"
                   className="block text-sm font-semibold text-[#163B22]"
                 >
-                  Email
+                  {t("auth.email")}
                 </Label>
                 <Input
                   id="email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
+                  placeholder={t("auth.emailPlaceholder")}
                   autoComplete="email"
                   required
                   className="mt-2 h-11 border-[#194023]/20 bg-[#FAF3E4]/40 text-[#3A3229] focus-visible:bg-white"
@@ -95,7 +97,7 @@ function ForgotPassword() {
                 disabled={loading}
                 className="h-11 w-full rounded-full bg-[#D9A404] text-base font-semibold text-[#163B22] transition-colors duration-200 hover:bg-[#276132] hover:text-white"
               >
-                {loading ? "Sending..." : "Send Reset Link"}
+                {loading ? t("auth.sendingResetLink") : t("auth.sendResetLink")}
               </Button>
 
               {error && (
@@ -121,7 +123,7 @@ function ForgotPassword() {
                   to="/login"
                   className="font-semibold text-[#276132] underline-offset-2 hover:underline"
                 >
-                  Back to login
+                  {t("auth.backToLogin")}
                 </Link>
               </p>
             </form>

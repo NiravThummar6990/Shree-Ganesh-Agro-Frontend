@@ -75,13 +75,17 @@ export type AdminProduct = ApiProduct & {
   expiryDate: string | null
 }
 
+export type ProductExpiryFilter = "expired" | "soon" | "alerts" | "has_expiry"
+
 export type AdminProductParams = {
   search?: string
   page?: number
   limit?: number
-  sort?: ProductSort
+  sort?: ProductSort | "expiry_asc"
   lowStock?: boolean
   active?: boolean
+  expiry?: ProductExpiryFilter
+  expiryDays?: number
 }
 
 export type AdminProductResponse = {

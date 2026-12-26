@@ -4,14 +4,17 @@ import { Link } from "react-router-dom"
 
 import ChatAssistantWorkspace from "@/components/chat/ChatAssistantWorkspace"
 import PageContent from "@/components/layout/PageContent"
+import PageHeader from "@/components/layout/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { FadeIn } from "@/components/ui/motion-primitives"
 import { BrandLoader } from "@/components/ui/page-loader"
 import { getCurrentUser } from "@/features/auth/auth.api"
+import { useAppLanguage } from "@/i18n"
 
 const Chat = () => {
+  const { t } = useAppLanguage()
   const userQuery = useQuery({
     queryKey: ["currentUser"],
     queryFn: getCurrentUser,
@@ -22,36 +25,31 @@ const Chat = () => {
   const user = userQuery.data?.user
 
   return (
-    <PageContent className="px-4 py-6 sm:px-6 sm:py-8">
-      <FadeIn className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#163B22] text-white">
-              <Bot className="h-5 w-5" aria-hidden />
-            </div>
-            <h1 className="font-['Lora'] text-2xl font-bold text-[#163B22] sm:text-3xl">
-              Shree Ganesh Agro AI Assistant
-            </h1>
-          </div>
-          <p className="font-['Inter'] text-sm text-[#3A3229]/80">
-            Ask farming, seed, fertilizer, or order questions in English, ગુજરાતી, or हिन्दी — and get answers in your chosen language.
-          </p>
-        </div>
-
-        <Badge
-          variant="outline"
-          className="gap-1.5 border-[#194023]/20 bg-[#EAF7DD] px-3 py-1.5 font-['Inter'] text-xs font-medium text-[#163B22]"
-        >
-          <Languages className="h-3.5 w-3.5 text-[#276132]" aria-hidden />
-          English • ગુજરાતી • हिन्दी
-        </Badge>
+    <PageContent className="min-h-screen px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
+      <FadeIn>
+        <PageHeader
+          eyebrow={t("nav.aiAssistant")}
+          eyebrowIcon={<Bot className="h-3.5 w-3.5" aria-hidden />}
+          title={t("chat.customerTitle")}
+          subtitle={t("chat.customerSubtitle")}
+          badge={
+            <Badge
+              variant="outline"
+              className="gap-1.5 border-[#194023]/20 bg-[#EAF7DD] px-3.5 py-1.5 text-xs font-medium text-[#163B22]"
+            >
+              <Languages className="h-3.5 w-3.5 text-[#276132]" aria-hidden />
+              ગુજરાતી • English
+            </Badge>
+          }
+          className="mb-6 sm:mb-8"
+        />
       </FadeIn>
 
       {isLoadingAuth ? (
         <div className="rounded-2xl border border-[#194023]/15 bg-white">
           <BrandLoader
-            label="Loading AI Assistant..."
-            hint="Preparing your conversations"
+            label={t("common.loading")}
+            hint={t("chat.customerSubtitle")}
             compact
             className="min-h-[380px]"
           />
@@ -63,20 +61,20 @@ const Chat = () => {
               <Bot className="h-7 w-7" aria-hidden />
             </div>
             <div className="space-y-1.5">
-              <h2 className="font-['Lora'] text-xl font-semibold text-[#163B22]">
-                Sign in to use AI Assistant
+              <h2 className="font-heading text-xl font-semibold text-[#163B22]">
+                {t("auth.loginTitle")}
               </h2>
-              <p className="font-['Inter'] text-sm text-[#3A3229]/80">
-                Please log in to save your conversations and get personalized farming &amp; order help in English, Gujarati, or Hindi.
+              <p className="text-sm text-[#3A3229]/80">
+                {t("chat.customerSubtitle")}
               </p>
             </div>
             <Button
               render={<Link to="/login" />}
               nativeButton={false}
-              className="gap-2 bg-[#163B22] font-['Inter'] text-white hover:bg-[#276132]"
+              className="gap-2 bg-[#163B22] text-white hover:bg-[#276132]"
             >
               <LogIn className="h-4 w-4" aria-hidden />
-              Log In to Continue
+              {t("nav.login")}
             </Button>
           </CardContent>
         </Card>

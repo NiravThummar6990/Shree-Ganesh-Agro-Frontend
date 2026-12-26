@@ -23,6 +23,7 @@ import { FadeIn } from "@/components/ui/motion-primitives"
 import { useCart } from "@/context/cart-context"
 import { useIsAdmin } from "@/features/auth/useCurrentUser"
 import { useProduct } from "@/features/products/use-products"
+import { useAppLanguage } from "@/i18n"
 import { isNotFoundError } from "@/lib/errors"
 
 const ProductDetailsSkeleton = () => (
@@ -50,6 +51,7 @@ export default function ProductDetails() {
   const navigate = useNavigate()
   const { addToCart } = useCart()
   const isAdmin = useIsAdmin()
+  const { t, isGu, localizeText, localizeUnit } = useAppLanguage()
 
   const { data: product, isPending, isError, error, refetch } = useProduct(id)
   const [selectedImageIndex, setSelectedImageIndex] = useState(0)
@@ -67,18 +69,16 @@ export default function ProductDetails() {
           className="mx-auto max-w-4xl px-4 py-16 text-center"
         >
           <h1 className="font-heading text-3xl font-bold text-[#163B22]">
-            Could not load this product
+            {t("common.somethingWrong")}
           </h1>
 
-          <p className="mt-3 text-[#3A3229]/70">
-            Please check your connection and try again.
-          </p>
+          <p className="mt-3 text-[#3A3229]/70">{t("common.tryAgain")}</p>
 
           <Button
             onClick={() => void refetch()}
             className="mt-6 rounded-full bg-[#D9A404] px-6 font-semibold text-[#163B22] hover:bg-[#276132] hover:text-white"
           >
-            Try again
+            {t("common.reset")}
           </Button>
         </div>
       </PageContent>
@@ -94,19 +94,18 @@ export default function ProductDetails() {
           </div>
 
           <h1 className="mt-6 font-heading text-3xl font-bold text-[#163B22]">
-            Product Not Found
+            {t("productDetails.notFoundTitle")}
           </h1>
 
           <p className="mt-3 text-[#3A3229]/70">
-            Sorry, the product you are looking for does not exist or is no
-            longer available.
+            {t("productDetails.notFoundSubtitle")}
           </p>
 
           <Button
             onClick={() => navigate("/products")}
             className="mt-6 rounded-full bg-[#D9A404] px-6 font-semibold text-[#163B22] hover:bg-[#276132] hover:text-white"
           >
-            View All Products
+            {t("home.viewAllProducts")}
           </Button>
         </div>
       </PageContent>
@@ -116,6 +115,12 @@ export default function ProductDetails() {
   const maxQty = Math.min(Math.max(product.stock, 1), 100)
   const activeImage =
     product.images[selectedImageIndex] ?? product.images[0] ?? product.image
+  const productName = localizeText(product.name, product.nameGu)
+  const productDesc = localizeText(product.description, product.descriptionGu)
+  const productCat = localizeText(product.category, product.categoryGu)
+  const productSub = localizeText(product.subcategory, product.subcategoryGu)
+  const productUnit = localizeUnit(product.unit, product.unitGu)
+  const offerTitle = localizeText(product.offerTitle, product.offerTitleGu)
 
   const handleAddToCart = () => {
     addToCart(product, quantity)
@@ -137,7 +142,7 @@ export default function ProductDetails() {
             className="mb-7 gap-2 rounded-full border-[#276132]/25 bg-white text-[#163B22] hover:bg-[#EAF7DD] hover:text-[#163B22]"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back to Products
+            {t("productDetails.backToProducts")}
           </Button>
 
           {/* Product Details Card */}
@@ -150,7 +155,7 @@ export default function ProductDetails() {
                     <motion.img
                       key={activeImage}
                       src={activeImage}
-                      alt={product.name}
+                      alt={productName}
                       initial={{ opacity: 0, scale: 0.96 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.98 }}
@@ -161,7 +166,7 @@ export default function ProductDetails() {
 
                   {product.discountPercentage && (
                     <Badge className="absolute top-3 left-3 bg-[#C1440E] px-3 py-1 text-xs font-bold text-white">
-                      {product.discountPercentage}% OFF
+                      {product.discountPercentage}% {t("common.off")}
                     </Badge>
                   )}
                 </div>
@@ -197,20 +202,22 @@ export default function ProductDetails() {
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge className="gap-1.5 rounded-full bg-[#EAF7DD] px-3.5 py-1 text-xs font-semibold text-[#163B22]">
                       <Leaf className="h-3.5 w-3.5 text-[#276132]" />
-                      {product.category}
-                      {product.subcategory ? ` › ${product.subcategory}` : ""}
+                      {productCat}
+                      {productSub ? ` › ${productSub}` : ""}
                     </Badge>
 
                     {product.inStock ? (
                       <Badge className="gap-1 rounded-full bg-[#276132]/10 px-3 py-1 text-xs font-semibold text-[#276132]">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         {product.stock <= 10
-                          ? `Only ${product.stock} left`
-                          : "In Stock"}
+                          ? t("productDetails.availableStock", {
+                              count: product.stock,
+                            })
+                          : t("common.inStock")}
                       </Badge>
                     ) : (
                       <Badge className="rounded-full bg-[#C1440E]/15 px-3 py-1 text-xs font-semibold text-[#C1440E]">
-                        Out of Stock
+                        {t("common.outOfStock")}
                       </Badge>
                     )}
 
@@ -226,7 +233,7 @@ export default function ProductDetails() {
 
                   {/* Product Name */}
                   <h1 className="mt-5 font-heading text-2xl leading-tight font-bold text-[#163B22] sm:text-3xl lg:text-4xl">
-                    {product.name}
+                    {productName}
                   </h1>
 
                   {Boolean(product.reviewCount && product.reviewCount > 0) && (
@@ -239,30 +246,28 @@ export default function ProductDetails() {
                         <Star className="h-3.5 w-3.5 fill-[#D9A404] text-[#D9A404]" />
                       </span>
                       <span className="text-[#3A3229]/70">
-                        ({product.reviewCount} Verified Review
-                        {product.reviewCount === 1 ? "" : "s"})
+                        ({t("reviews.basedOn", { count: product.reviewCount })})
                       </span>
                     </a>
                   )}
 
-                  {product.offerTitle && (
+                  {offerTitle && (
                     <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#B5651D]">
                       <Tag className="h-3.5 w-3.5" />
-                      Offer applied: {product.offerTitle}
+                      {offerTitle}
                     </p>
                   )}
 
                   {/* Description */}
                   <p className="mt-4 text-base leading-7 text-[#3A3229]/80">
-                    {product.description ||
-                      "Quality agricultural product graded for reliable farm performance."}
+                    {productDesc || t("productDetails.noDescription")}
                   </p>
 
                   <div className="my-6 border-t border-dashed border-[#276132]/15" />
 
                   {/* Price */}
                   <p className="text-xs font-semibold tracking-wider text-[#B5651D] uppercase">
-                    Price
+                    {t("common.price")}
                   </p>
 
                   <div className="mt-2 flex flex-wrap items-baseline gap-3">
@@ -277,7 +282,7 @@ export default function ProductDetails() {
                     )}
 
                     <span className="text-sm text-[#3A3229]/70">
-                      / {product.unit}
+                      / {productUnit}
                     </span>
                   </div>
 
@@ -290,10 +295,10 @@ export default function ProductDetails() {
 
                       <div>
                         <p className="text-xs font-semibold text-[#163B22]">
-                          Packaging / Unit
+                          {t("productDetails.unitLabel")}
                         </p>
                         <p className="text-sm text-[#3A3229]/80">
-                          {product.unit}
+                          {productUnit}
                         </p>
                       </div>
                     </div>
@@ -305,12 +310,12 @@ export default function ProductDetails() {
 
                       <div>
                         <p className="text-xs font-semibold text-[#163B22]">
-                          Weight
+                          {t("productDetails.weightLabel")}
                         </p>
                         <p className="text-sm text-[#3A3229]/80">
                           {product.weight > 0
-                            ? `${product.weight} kg`
-                            : "Standard pack"}
+                            ? `${product.weight} ${isGu ? "કિગ્રા" : "kg"}`
+                            : "-"}
                         </p>
                       </div>
                     </div>
@@ -326,7 +331,7 @@ export default function ProductDetails() {
                         onClick={() => navigate(`/admin/products/${product.id}`)}
                         className="h-12 flex-1 rounded-full bg-[#163B22] font-bold text-white hover:bg-[#276132]"
                       >
-                        Edit Product in Admin
+                        {t("admin.products.editProduct")}
                       </Button>
 
                       <Button
@@ -335,7 +340,7 @@ export default function ProductDetails() {
                         onClick={() => navigate("/admin")}
                         className="h-12 rounded-full border-[#276132]/25 px-6 font-semibold text-[#163B22] hover:bg-[#EAF7DD]"
                       >
-                        Back to Admin Panel
+                        {t("nav.adminPanel")}
                       </Button>
                     </div>
                   ) : (
@@ -343,7 +348,7 @@ export default function ProductDetails() {
                       {product.inStock && (
                         <div className="flex items-center gap-4">
                           <span className="text-sm font-semibold text-[#163B22]">
-                            Quantity:
+                            {t("productDetails.quantity")}:
                           </span>
                           <div className="flex h-10 items-center rounded-full border border-[#276132]/20 bg-[#FAF3E4]/60 p-1">
                             <button
@@ -383,7 +388,9 @@ export default function ProductDetails() {
                           className="h-12 flex-1 rounded-full bg-[#D9A404] font-bold text-[#163B22] hover:bg-[#276132] hover:text-white disabled:opacity-50"
                         >
                           <ShoppingCart className="mr-2 h-5 w-5" />
-                          {product.inStock ? "Add to Cart" : "Out of Stock"}
+                          {product.inStock
+                            ? t("productDetails.addToCart")
+                            : t("common.outOfStock")}
                         </Button>
 
                         {product.inStock && (
@@ -393,7 +400,7 @@ export default function ProductDetails() {
                             className="h-12 flex-1 rounded-full bg-[#163B22] font-bold text-white hover:bg-[#276132]"
                           >
                             <Zap className="mr-2 h-4 w-4 text-[#D9A404]" />
-                            Buy Now
+                            {t("productDetails.buyNow")}
                           </Button>
                         )}
 
@@ -403,13 +410,13 @@ export default function ProductDetails() {
                           onClick={() => navigate("/contact")}
                           className="h-12 rounded-full border-[#276132]/25 px-6 font-semibold text-[#163B22] hover:bg-[#EAF7DD]"
                         >
-                          Ask Question
+                          {t("nav.contact")}
                         </Button>
                       </div>
 
                       <p className="text-xs leading-5 text-[#3A3229]/60">
-                        Free delivery on orders of ₹999 or more · Cash on
-                        Delivery available across India.
+                        {t("productDetails.deliveryPromise")} ·{" "}
+                        {t("productDetails.codAvailable")}
                       </p>
                     </>
                   )}
@@ -425,11 +432,10 @@ export default function ProductDetails() {
 
               <div>
                 <h2 className="font-heading font-semibold text-[#163B22]">
-                  Quality Agriculture Products
+                  {t("home.trustQualityTitle")}
                 </h2>
                 <p className="mt-1 text-sm leading-6 text-[#3A3229]/75">
-                  Explore certified grains, seeds, pulses, and organic inputs
-                  graded for consistent harvest results.
+                  {t("home.trustQualityDesc")}
                 </p>
               </div>
             </div>
@@ -439,11 +445,10 @@ export default function ProductDetails() {
 
               <div>
                 <h2 className="font-heading font-semibold text-[#163B22]">
-                  Need Bulk Orders?
+                  {t("about.visitTitle")}
                 </h2>
                 <p className="mt-1 text-sm leading-6 text-[#3A3229]/75">
-                  Contact our team directly for wholesale rates, seasonal seed
-                  bookings, or farming advice.
+                  {t("about.visitDesc")}
                 </p>
               </div>
             </div>
@@ -453,7 +458,7 @@ export default function ProductDetails() {
           <FadeIn inView delay={0.1}>
             <ProductReviewsSection
               productId={product.id}
-              productName={product.name}
+              productName={productName}
             />
           </FadeIn>
         </div>

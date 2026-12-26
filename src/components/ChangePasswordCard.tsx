@@ -1,14 +1,23 @@
 import { useState, type FormEvent } from "react"
-import { CheckCircle2, Eye, EyeOff, KeyRound } from "lucide-react"
+import { CheckCircle2, Eye, EyeOff, KeyRound, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { changePassword } from "@/features/auth/auth.api"
+import { useAppLanguage } from "@/i18n"
 import { getErrorMessage } from "@/lib/errors"
 
 function ChangePasswordCard() {
+  const { t, isGu } = useAppLanguage()
   const [currentPassword, setCurrentPassword] = useState("")
   const [newPassword, setNewPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
@@ -23,17 +32,25 @@ function ChangePasswordCard() {
     setError("")
 
     if (newPassword.length < 8) {
-      setError("New password must be at least 8 characters.")
+      setError(
+        isGu
+          ? "નવો પાસવર્ડ ઓછામાં ઓછા ૮ અક્ષરોનો હોવો જોઈએ."
+          : "New password must be at least 8 characters."
+      )
       return
     }
 
     if (newPassword === currentPassword) {
-      setError("New password must be different from the current password.")
+      setError(
+        isGu
+          ? "નવો પાસવર્ડ હાલના પાસવર્ડથી અલગ હોવો જોઈએ."
+          : "New password must be different from the current password."
+      )
       return
     }
 
     if (newPassword !== confirmPassword) {
-      setError("New password and confirm password do not match.")
+      setError(t("profile.passwordMismatch"))
       return
     }
 
@@ -42,14 +59,14 @@ function ChangePasswordCard() {
 
       const data = await changePassword({ currentPassword, newPassword })
 
-      const msg = data?.message || "Password changed successfully."
+      const msg = data?.message || t("profile.passwordUpdated")
       setMessage(msg)
-      toast.success(msg)
+      toast.success(t("profile.passwordUpdated"))
       setCurrentPassword("")
       setNewPassword("")
       setConfirmPassword("")
     } catch (err) {
-      const msg = getErrorMessage(err, "Unable to change password.")
+      const msg = getErrorMessage(err, t("common.somethingWrong"))
       setError(msg)
       toast.error(msg)
     } finally {
@@ -60,120 +77,137 @@ function ChangePasswordCard() {
   const inputType = showPasswords ? "text" : "password"
 
   return (
-    <div className="mt-10 border-t border-dashed border-[#194023]/15 pt-8">
-      <div className="mb-6">
-        <span className="text-xs font-semibold tracking-[0.2em] text-[#B5651D] uppercase">
-          Security
-        </span>
+    <Card className="border-[#194023]/15 bg-white shadow-sm">
+      <CardHeader className="border-b border-[#194023]/10 pb-4">
+        <CardTitle className="flex items-center gap-2 font-heading text-xl text-[#163B22]">
+          <KeyRound className="h-5 w-5 text-[#276132]" aria-hidden />
+          {t("profile.securityTitle")}
+        </CardTitle>
+        <CardDescription className="text-sm text-[#3A3229]/75">
+          {isGu
+            ? "તમારું ખાતું સુરક્ષિત રાખવા માટે અહીંથી પાસવર્ડ બદલી શકો છો."
+            : "Update your password to keep your account secure."}
+        </CardDescription>
+      </CardHeader>
 
-        <h2 className="mt-2 flex items-center gap-2 font-heading text-2xl font-semibold text-[#163B22] sm:text-3xl">
-          <KeyRound className="h-6 w-6 text-[#276132]" />
-          Change Password
-        </h2>
-
-        <p className="mt-2 text-sm leading-relaxed text-[#3A3229]/70">
-          Enter your current password, then choose a new one.
-        </p>
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-5">
-        <div>
-          <Label
-            htmlFor="currentPassword"
-            className="block text-sm font-semibold text-[#163B22]"
-          >
-            Current Password
-          </Label>
-          <Input
-            id="currentPassword"
-            type={inputType}
-            autoComplete="current-password"
-            required
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
-            className="mt-1 h-11 border-[#194023]/20 bg-[#FAF3E4]/40 text-[#3A3229] focus-visible:bg-white"
-          />
-        </div>
-
-        <div>
-          <Label
-            htmlFor="newPassword"
-            className="block text-sm font-semibold text-[#163B22]"
-          >
-            New Password
-          </Label>
-          <Input
-            id="newPassword"
-            type={inputType}
-            autoComplete="new-password"
-            minLength={8}
-            required
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            className="mt-1 h-11 border-[#194023]/20 bg-[#FAF3E4]/40 text-[#3A3229] focus-visible:bg-white"
-          />
-        </div>
-
-        <div>
-          <Label
-            htmlFor="confirmPassword"
-            className="block text-sm font-semibold text-[#163B22]"
-          >
-            Confirm New Password
-          </Label>
-          <Input
-            id="confirmPassword"
-            type={inputType}
-            autoComplete="new-password"
-            minLength={8}
-            required
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            className="mt-1 h-11 border-[#194023]/20 bg-[#FAF3E4]/40 text-[#3A3229] focus-visible:bg-white"
-          />
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setShowPasswords((current) => !current)}
-          className="flex items-center gap-2 text-sm font-medium text-[#276132] hover:underline"
-        >
-          {showPasswords ? (
-            <EyeOff className="h-4 w-4" />
-          ) : (
-            <Eye className="h-4 w-4" />
-          )}
-          {showPasswords ? "Hide passwords" : "Show passwords"}
-        </button>
-
-        {message && (
-          <div
-            role="status"
-            className="flex items-center gap-2 rounded-lg bg-[#276132]/10 px-4 py-3 text-sm font-medium text-[#163B22]"
-          >
-            <CheckCircle2 className="h-5 w-5 shrink-0" />
-            {message}
+      <CardContent className="pt-5">
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div className="space-y-2">
+            <Label
+              htmlFor="currentPassword"
+              className="flex items-center gap-1.5 text-sm font-semibold text-[#163B22]"
+            >
+              {t("profile.currentPassword")}
+            </Label>
+            <Input
+              id="currentPassword"
+              type={inputType}
+              autoComplete="current-password"
+              required
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              className="h-11 border-[#194023]/20 bg-[#F3F7F2]/60 text-base focus-visible:bg-white"
+            />
           </div>
-        )}
 
-        {error && (
-          <p
-            role="alert"
-            className="rounded-lg border border-[#C1440E]/20 bg-[#C1440E]/10 px-4 py-3 text-sm text-[#C1440E]"
-          >
-            {error}
-          </p>
-        )}
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label
+                htmlFor="newPassword"
+                className="flex items-center gap-1.5 text-sm font-semibold text-[#163B22]"
+              >
+                {t("profile.newPassword")}
+              </Label>
+              <Input
+                id="newPassword"
+                type={inputType}
+                autoComplete="new-password"
+                minLength={8}
+                required
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                className="h-11 border-[#194023]/20 bg-[#F3F7F2]/60 text-base focus-visible:bg-white"
+              />
+            </div>
 
-        <Button
-          type="submit"
-          disabled={saving}
-          className="h-11 w-full rounded-full bg-[#D9A404] text-base font-semibold text-[#163B22] transition-colors duration-200 hover:bg-[#276132] hover:text-white"
-        >
-          {saving ? "Updating Password..." : "Update Password"}
-        </Button>
-      </form>
-    </div>
+            <div className="space-y-2">
+              <Label
+                htmlFor="confirmPassword"
+                className="flex items-center gap-1.5 text-sm font-semibold text-[#163B22]"
+              >
+                {t("profile.confirmNewPassword")}
+              </Label>
+              <Input
+                id="confirmPassword"
+                type={inputType}
+                autoComplete="new-password"
+                minLength={8}
+                required
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="h-11 border-[#194023]/20 bg-[#F3F7F2]/60 text-base focus-visible:bg-white"
+              />
+            </div>
+          </div>
+
+          {message && (
+            <div
+              role="status"
+              className="flex items-center gap-2 rounded-lg bg-[#276132]/10 px-4 py-3 text-sm font-medium text-[#163B22]"
+            >
+              <CheckCircle2 className="h-5 w-5 shrink-0" />
+              {message}
+            </div>
+          )}
+
+          {error && (
+            <p
+              role="alert"
+              className="rounded-lg border border-[#C1440E]/20 bg-[#C1440E]/10 px-4 py-3 text-sm text-[#C1440E]"
+            >
+              {error}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#194023]/10 pt-4">
+            <button
+              type="button"
+              onClick={() => setShowPasswords((current) => !current)}
+              className="inline-flex items-center gap-2 text-sm font-medium text-[#276132] hover:underline"
+            >
+              {showPasswords ? (
+                <EyeOff className="h-4 w-4" />
+              ) : (
+                <Eye className="h-4 w-4" />
+              )}
+              {showPasswords
+                ? isGu
+                  ? "પાસવર્ડ છુપાવો"
+                  : "Hide passwords"
+                : isGu
+                  ? "પાસવર્ડ બતાવો"
+                  : "Show passwords"}
+            </button>
+
+            <Button
+              type="submit"
+              size="lg"
+              disabled={saving}
+              className="gap-2 bg-[#163B22] px-6 text-white hover:bg-[#276132]"
+            >
+              {saving ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              ) : (
+                <KeyRound className="h-4 w-4" aria-hidden />
+              )}
+              {saving
+                ? t("profile.updatingPassword")
+                : t("profile.updatePassword")}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
   )
 }
 

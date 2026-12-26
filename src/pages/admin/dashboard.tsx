@@ -1,7 +1,8 @@
-import type { ReactNode } from "react"
+import { useState } from "react"
 import { Link } from "react-router-dom"
 import {
   AlertTriangle,
+  CalendarClock,
   Clock,
   IndianRupee,
   Package,
@@ -12,7 +13,11 @@ import {
 } from "lucide-react"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 
+import AdminPageHeader from "@/components/admin/admin-page-header"
+import ExpiryStatusBadge from "@/components/admin/expiry-badge"
+import StatCard from "@/components/admin/stat-card"
 import OrderStatusBadge from "@/components/order-status-badge"
+import LayoutDashboardIcon from "@/components/ui/layout-dashboard-icon"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -28,87 +33,23 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   useAdminOrders,
   useAdminStats,
+  useExpiringProducts,
   useLowStockProducts,
 } from "@/features/admin/use-admin"
 import { ORDER_STATUSES } from "@/features/orders/order-status"
-import { formatDateTime, formatPrice } from "@/lib/format"
-
-type AccentTone =
-  | "green"
-  | "gold"
-  | "teal"
-  | "blue"
-  | "purple"
-  | "emerald"
-  | "terracotta"
-  | "red"
-
-type StatCardProps = {
-  label: string
-  value: string | number
-  hint?: string
-  to?: string
-  icon: ReactNode
-  accent: AccentTone
-}
-
-const accentStyles: Record<
-  AccentTone,
-  { border: string; iconBg: string; iconText: string; valueText: string }
-> = {
-  green: {
-    border: "border-l-[#276132]",
-    iconBg: "bg-[#276132]/12",
-    iconText: "text-[#276132]",
-    valueText: "text-[#276132]",
-  },
-  gold: {
-    border: "border-l-[#D9A404]",
-    iconBg: "bg-[#D9A404]/15",
-    iconText: "text-[#B88600]",
-    valueText: "text-[#B88600]",
-  },
-  teal: {
-    border: "border-l-[#0D9488]",
-    iconBg: "bg-[#0D9488]/12",
-    iconText: "text-[#0F766E]",
-    valueText: "text-[#0F766E]",
-  },
-  blue: {
-    border: "border-l-[#2563EB]",
-    iconBg: "bg-[#2563EB]/12",
-    iconText: "text-[#1D4ED8]",
-    valueText: "text-[#1D4ED8]",
-  },
-  purple: {
-    border: "border-l-[#7C3AED]",
-    iconBg: "bg-[#7C3AED]/12",
-    iconText: "text-[#6D28D9]",
-    valueText: "text-[#6D28D9]",
-  },
-  emerald: {
-    border: "border-l-[#16A34A]",
-    iconBg: "bg-[#16A34A]/12",
-    iconText: "text-[#15803D]",
-    valueText: "text-[#15803D]",
-  },
-  terracotta: {
-    border: "border-l-[#B5651D]",
-    iconBg: "bg-[#B5651D]/12",
-    iconText: "text-[#B5651D]",
-    valueText: "text-[#B5651D]",
-  },
-  red: {
-    border: "border-l-[#C1440E]",
-    iconBg: "bg-[#C1440E]/12",
-    iconText: "text-[#C1440E]",
-    valueText: "text-[#C1440E]",
-  },
-}
+import { useAppLanguage } from "@/i18n"
+import { formatDate, formatDateTime, formatPrice } from "@/lib/format"
 
 const chartConfig = {
   revenue: {
@@ -121,61 +62,35 @@ const chartConfig = {
   },
 } satisfies ChartConfig
 
-function StatCard({ label, value, hint, to, icon, accent }: StatCardProps) {
-  const styles = accentStyles[accent]
-
-  const card = (
-    <div
-      className={`flex h-full items-center gap-4 rounded-lg border border-[#276132]/12 border-l-4 ${styles.border} bg-white px-4 py-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md`}
-    >
-      <div
-        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-md ${styles.iconBg} ${styles.iconText}`}
-      >
-        {icon}
-      </div>
-
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[11px] font-semibold tracking-wider text-[#3A3229]/70 uppercase">
-          {label}
-        </p>
-
-        <p
-          className={`mt-0.5 truncate font-heading text-2xl font-bold sm:text-[26px] ${styles.valueText}`}
-        >
-          {value}
-        </p>
-
-        {hint && (
-          <p className="mt-0.5 truncate text-[11px] text-[#3A3229]/55">
-            {hint}
-          </p>
-        )}
-      </div>
-    </div>
-  )
-
-  return to ? (
-    <Link
-      to={to}
-      className="block h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#276132]"
-    >
-      {card}
-    </Link>
-  ) : (
-    card
-  )
-}
+type ExpiryFilterKey = "7" | "30" | "60" | "90" | "expired"
 
 export default function AdminDashboard() {
+  const { t, isGu, localizeText } = useAppLanguage()
+  const [expiryFilter, setExpiryFilter] = useState<ExpiryFilterKey>("30")
+  const expiryDays =
+    expiryFilter === "expired" ? 30 : Number(expiryFilter) || 30
   const stats = useAdminStats()
   const recent = useAdminOrders({ limit: 5 })
   const lowStock = useLowStockProducts(5)
+  const expiring = useExpiringProducts(
+    6,
+    expiryFilter === "expired" ? "expired" : "alerts",
+    expiryDays
+  )
+
+  const expiryOptions: Array<{ value: ExpiryFilterKey; label: string }> = [
+    { value: "7", label: isGu ? "આગામી 7 દિવસ" : "Next 7 Days" },
+    { value: "30", label: isGu ? "આગામી 30 દિવસ" : "Next 30 Days" },
+    { value: "60", label: isGu ? "આગામી 60 દિવસ" : "Next 60 Days" },
+    { value: "90", label: isGu ? "આગામી 90 દિવસ" : "Next 90 Days" },
+    { value: "expired", label: isGu ? "એક્સપાયર થયેલ" : "Expired Only" },
+  ]
 
   if (stats.isError) {
     return (
       <div role="alert" className="py-12 text-center">
         <h2 className="font-heading text-xl font-semibold text-[#163B22]">
-          Could not load the dashboard
+          {t("common.somethingWrong")}
         </h2>
 
         <Button
@@ -183,7 +98,7 @@ export default function AdminDashboard() {
           onClick={() => void stats.refetch()}
           className="mt-5 rounded-full bg-[#D9A404] px-6 font-semibold text-[#163B22] hover:bg-[#276132] hover:text-white"
         >
-          Try again
+          {t("common.reset")}
         </Button>
       </div>
     )
@@ -196,108 +111,110 @@ export default function AdminDashboard() {
   const { orders, revenue, products, customers, daily = [] } = stats.data
   const chartData = daily.map((item) => ({
     ...item,
-    day: new Date(item.date).toLocaleDateString("en-IN", {
-      day: "numeric",
-      month: "short",
-    }),
+    day: new Date(item.date).toLocaleDateString(
+      isGu ? "gu-IN-u-nu-latn" : "en-IN",
+      {
+        day: "numeric",
+        month: "short",
+      }
+    ),
   }))
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="font-heading text-2xl font-bold text-[#163B22] sm:text-3xl">
-            Store Overview
-          </h1>
-          <p className="text-sm text-[#3A3229]/70">
-            Quick summary of today&apos;s orders, sales, and product stock.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <Button
-            render={<Link to="/admin/orders?status=Pending" />}
-            variant="outline"
-            className="border-[#276132]/25 bg-white text-[#163B22] hover:bg-[#EAF7DD]"
-          >
-            View Pending Orders ({orders.byStatus.Pending})
-          </Button>
-          <Button
-            render={<Link to="/admin/reports" />}
-            variant="outline"
-            className="border-[#276132]/25 bg-white text-[#163B22] hover:bg-[#EAF7DD]"
-          >
-            Sales Report
-          </Button>
-          <Button
-            render={<Link to="/admin/products/new" />}
-            className="bg-[#D9A404] font-bold text-[#163B22] hover:bg-[#276132] hover:text-white"
-          >
-            + Add Product
-          </Button>
-        </div>
-      </div>
+      <AdminPageHeader
+        icon={LayoutDashboardIcon}
+        title={t("admin.dashboard.title")}
+        subtitle={t("admin.dashboard.subtitle")}
+        actions={
+          <>
+            <Button
+              render={<Link to="/admin/orders?status=Pending" />}
+              variant="outline"
+              className="border-[#276132]/25 bg-white text-[#163B22] hover:bg-[#EAF7DD]"
+            >
+              {t("orders.statuses.Pending")} ({orders.byStatus.Pending})
+            </Button>
+            <Button
+              render={<Link to="/admin/reports" />}
+              variant="outline"
+              className="border-[#276132]/25 bg-white text-[#163B22] hover:bg-[#EAF7DD]"
+            >
+              {t("admin.dashboard.openSalesReport")}
+            </Button>
+            <Button
+              render={<Link to="/admin/products/new" />}
+              className="bg-[#D9A404] font-bold text-[#163B22] hover:bg-[#276132] hover:text-white"
+            >
+              + {t("admin.dashboard.addNewProduct")}
+            </Button>
+          </>
+        }
+      />
 
       {/* Distinct Multi-Color KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          label="Total Orders"
+          label={t("admin.dashboard.totalOrders")}
           value={orders.total}
-          hint={`${orders.last24Hours} in the last 24 hours`}
+          hint={t("admin.dashboard.last24h", { count: orders.last24Hours })}
           to="/admin/orders"
           accent="green"
           icon={<ShoppingBag className="h-5 w-5" />}
         />
         <StatCard
-          label="Needs Confirmation"
+          label={t("orders.statuses.Pending")}
           value={orders.byStatus.Pending}
-          hint="Pending orders waiting"
+          hint={t("admin.dashboard.manageOrders")}
           to="/admin/orders?status=Pending"
           accent="gold"
           icon={<Clock className="h-5 w-5" />}
         />
         <StatCard
-          label="Delivered Sales"
+          label={t("admin.dashboard.totalRevenue")}
           value={formatPrice(revenue.delivered)}
-          hint="Completed deliveries"
+          hint={t("orders.statuses.Delivered")}
           accent="teal"
           icon={<IndianRupee className="h-5 w-5" />}
         />
         <StatCard
-          label="In-Progress Value"
+          label={t("admin.dashboard.openPipeline")}
           value={formatPrice(revenue.open)}
-          hint="Placed, not delivered yet"
+          hint={t("invoice.pendingRevenue")}
           accent="blue"
           icon={<TrendingUp className="h-5 w-5" />}
         />
         <StatCard
-          label="Customers"
+          label={t("admin.dashboard.totalCustomers")}
           value={customers}
-          hint="Registered buyers"
+          hint={t("admin.nav.customers")}
           to="/admin/customers"
           accent="purple"
           icon={<Users className="h-5 w-5" />}
         />
         <StatCard
-          label="Active Products"
+          label={t("admin.dashboard.activeProducts")}
           value={products.active}
-          hint={`${products.total} products total`}
+          hint={`${products.total} ${t("admin.nav.products")}`}
           to="/admin/products"
           accent="emerald"
           icon={<Package className="h-5 w-5" />}
         />
         <StatCard
-          label="Low Stock"
+          label={t("admin.products.lowStockOnly")}
           value={products.lowStock}
-          hint="Time to restock soon"
+          hint={t("admin.dashboard.lowStockAlert", {
+            low: products.lowStock,
+            out: products.outOfStock,
+          })}
           to="/admin/products?filter=low"
           accent="terracotta"
           icon={<AlertTriangle className="h-5 w-5" />}
         />
         <StatCard
-          label="Out of Stock"
+          label={t("common.outOfStock")}
           value={products.outOfStock}
-          hint="Unavailable to buy"
+          hint={t("admin.products.title")}
           to="/admin/products?filter=low"
           accent="red"
           icon={<PackageX className="h-5 w-5" />}
@@ -309,10 +226,10 @@ export default function AdminDashboard() {
         <Card className="min-w-0 border-[#276132]/15 bg-white shadow-sm lg:col-span-2">
           <CardHeader>
             <CardTitle className="font-heading text-lg text-[#163B22]">
-              Last 7 Days Sales
+              {t("admin.dashboard.revenueTrend")}
             </CardTitle>
             <CardDescription>
-              Daily order total (excluding cancelled orders)
+              {t("admin.reports.dailyRevenueChart")}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -351,11 +268,8 @@ export default function AdminDashboard() {
         <Card className="border-[#276132]/15 bg-white shadow-sm">
           <CardHeader>
             <CardTitle className="font-heading text-lg text-[#163B22]">
-              Orders by Status
+              {t("admin.dashboard.orderStatusDist")}
             </CardTitle>
-            <CardDescription>
-              Click any status to filter orders
-            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2.5">
             {ORDER_STATUSES.map((status) => (
@@ -380,15 +294,14 @@ export default function AdminDashboard() {
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
               <CardTitle className="font-heading text-lg text-[#163B22]">
-                Latest Orders
+                {t("admin.dashboard.recentOrders")}
               </CardTitle>
-              <CardDescription>Most recent customer purchases</CardDescription>
             </div>
             <Link
               to="/admin/orders"
               className="text-xs font-semibold text-[#276132] hover:underline"
             >
-              See all
+              {t("admin.dashboard.viewAllOrders")}
             </Link>
           </CardHeader>
           <CardContent>
@@ -410,7 +323,7 @@ export default function AdminDashboard() {
             )}
 
             {recent.data?.data.length === 0 && (
-              <p className="text-sm text-[#3A3229]/60">No orders yet.</p>
+              <p className="text-sm text-[#3A3229]/60">{t("common.noData")}</p>
             )}
 
             <ul className="divide-y divide-[#276132]/10">
@@ -426,7 +339,7 @@ export default function AdminDashboard() {
                       </p>
 
                       <p className="truncate text-xs text-[#3A3229]/60">
-                        {order.customer?.fullName ?? "Customer"} ·{" "}
+                        {order.customer?.fullName ?? t("invoice.customerHeader")} ·{" "}
                         {formatDateTime(order.createdAt)}
                       </p>
                     </div>
@@ -448,17 +361,15 @@ export default function AdminDashboard() {
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
               <CardTitle className="font-heading text-lg text-[#163B22]">
-                Needs Restocking
+                {t("admin.products.lowStockOnly")}
               </CardTitle>
-              <CardDescription>
-                Products running low or out of stock
-              </CardDescription>
+              <CardDescription>{t("admin.products.subtitle")}</CardDescription>
             </div>
             <Link
               to="/admin/products?filter=low"
               className="text-xs font-semibold text-[#276132] hover:underline"
             >
-              Manage stock
+              {t("admin.nav.products")}
             </Link>
           </CardHeader>
           <CardContent>
@@ -477,9 +388,7 @@ export default function AdminDashboard() {
             )}
 
             {lowStock.data?.data.length === 0 && (
-              <p className="text-sm text-[#3A3229]/60">
-                All products have plenty of stock.
-              </p>
+              <p className="text-sm text-[#3A3229]/60">{t("common.noData")}</p>
             )}
 
             <ul className="divide-y divide-[#276132]/10">
@@ -494,11 +403,12 @@ export default function AdminDashboard() {
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-[#163B22]">
-                          {product.Name}
+                          {localizeText(product.Name, product.Name_gu)}
                         </p>
 
                         <p className="text-xs text-[#3A3229]/60">
-                          Low stock alert at {product.lowStockLimit}
+                          {t("admin.productForm.lowStockLimit")}:{" "}
+                          {product.lowStockLimit}
                         </p>
                       </div>
 
@@ -509,7 +419,9 @@ export default function AdminDashboard() {
                             : "bg-[#D9A404]/20 text-[#8A6A00]"
                         }`}
                       >
-                        {stock <= 0 ? "Out of stock" : `${stock} left`}
+                        {stock <= 0
+                          ? t("common.outOfStock")
+                          : `${stock} ${t("common.left")}`}
                       </span>
                     </Link>
                   </li>
@@ -519,6 +431,130 @@ export default function AdminDashboard() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Expiring Soon & Expired Products Portion */}
+      <Card className="border-[#276132]/15 bg-white shadow-sm">
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#D9A404]/15 text-[#8A6A00]">
+              <CalendarClock className="h-5 w-5" />
+            </div>
+            <div>
+              <CardTitle className="font-heading text-lg text-[#163B22]">
+                {isGu
+                  ? "એક્સપાયર થવા આવેલ પ્રોડક્ટ્સ"
+                  : "Expiring Soon & Expired Products"}
+              </CardTitle>
+              <CardDescription>
+                {isGu
+                  ? "બેચ અને એક્સપાયરી તારીખ મુજબ ઝડપી તપાસ અને ફિલ્ટર"
+                  : "Products approaching expiry or already past expiry date"}
+              </CardDescription>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Select
+              value={expiryFilter}
+              onValueChange={(val) =>
+                setExpiryFilter((val as ExpiryFilterKey) ?? "30")
+              }
+            >
+              <SelectTrigger className="h-9 w-44 bg-[#F3F7F2] text-xs font-semibold text-[#163B22]">
+                <SelectValue>
+                  {expiryOptions.find((opt) => opt.value === expiryFilter)?.label}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {expiryOptions.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Link
+              to={
+                expiryFilter === "expired"
+                  ? "/admin/products?filter=expired"
+                  : `/admin/products?filter=expiring&days=${expiryDays}`
+              }
+              className="text-xs font-semibold text-[#276132] hover:underline"
+            >
+              {isGu ? "બધા જુઓ" : "View all"}
+            </Link>
+          </div>
+        </CardHeader>
+
+        <CardContent>
+          {expiring.isPending && (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+              {Array.from({ length: 3 }, (_, idx) => (
+                <div
+                  key={idx}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-[#276132]/10 p-3"
+                >
+                  <div className="space-y-1.5">
+                    <Skeleton className="h-4 w-36 bg-[#EAF2E7]" />
+                    <Skeleton className="h-3 w-28 bg-[#F3F7F2]" />
+                  </div>
+                  <Skeleton className="h-5 w-20 rounded-full bg-[#FAF3E4]" />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {!expiring.isPending && expiring.data?.data.length === 0 && (
+            <p className="py-4 text-center text-sm text-[#3A3229]/60">
+              {isGu
+                ? "પસંદ કરેલ સમયમાં કોઈ પ્રોડક્ટ એક્સપાયર થતી નથી."
+                : "No products matching this expiry filter."}
+            </p>
+          )}
+
+          {!expiring.isPending && (expiring.data?.data.length ?? 0) > 0 && (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {expiring.data?.data.map((product) => (
+                <Link
+                  key={product._id}
+                  to={`/admin/products/${product._id}`}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[#276132]/12 bg-[#F7FAF6] p-3 transition hover:border-[#276132]/35 hover:bg-white hover:shadow-xs"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    {product.Images[0]?.url ? (
+                      <img
+                        src={product.Images[0].url}
+                        alt={localizeText(product.Name, product.Name_gu)}
+                        className="h-11 w-11 shrink-0 rounded-lg border border-[#276132]/15 bg-white object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#EAF7DD] font-heading text-sm font-bold text-[#163B22]">
+                        {localizeText(product.Name, product.Name_gu).charAt(0)}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-[#163B22]">
+                        {localizeText(product.Name, product.Name_gu)}
+                      </p>
+                      <p className="truncate text-xs text-[#3A3229]/65">
+                        {product.batchNumber ? `${product.batchNumber} · ` : ""}
+                        {product.expiryDate ? formatDate(product.expiryDate) : "—"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <ExpiryStatusBadge
+                    expiryDate={product.expiryDate}
+                    windowDays={expiryDays}
+                    className="shrink-0"
+                  />
+                </Link>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   )
 }

@@ -19,6 +19,7 @@ import type {
   AdminStatsResponse,
   AdminUser,
   AdminUsersResponse,
+  ProductExpiryFilter,
   ProductQuickUpdate,
   SalesReportData,
   SalesReportParams,
@@ -89,6 +90,22 @@ export const getLowStockProducts = async (
   return response.data
 }
 
+export const getExpiringProducts = async (
+  limit = 5,
+  expiry: ProductExpiryFilter = "alerts",
+  expiryDays = 30,
+  signal?: AbortSignal
+): Promise<AdminProductListResponse> => {
+  const response = await api.get<AdminProductListResponse>(
+    "/products/admin/all",
+    {
+      params: { expiry, expiryDays, limit, sort: "expiry_asc" },
+      signal,
+    }
+  )
+  return response.data
+}
+
 export const getAdminProducts = async (
   params: AdminProductParams = {},
   signal?: AbortSignal
@@ -152,7 +169,15 @@ export const getAdminCategories = async (
 }
 
 export const createCategory = async (
-  data: FormData | { Name: string; Description?: string; isActive?: boolean }
+  data:
+    | FormData
+    | {
+        Name: string
+        Name_gu?: string
+        Description?: string
+        Description_gu?: string
+        isActive?: boolean
+      }
 ): Promise<AdminCategory> => {
   const isForm = data instanceof FormData
   const response = await api.post<{ success: boolean; data: AdminCategory }>(
@@ -167,7 +192,15 @@ export const createCategory = async (
 
 export const updateCategory = async (
   id: string,
-  data: FormData | { Name?: string; Description?: string | null; isActive?: boolean }
+  data:
+    | FormData
+    | {
+        Name?: string
+        Name_gu?: string | null
+        Description?: string | null
+        Description_gu?: string | null
+        isActive?: boolean
+      }
 ): Promise<AdminCategory> => {
   const isForm = data instanceof FormData
   const response = await api.patch<{ success: boolean; data: AdminCategory }>(
@@ -197,8 +230,11 @@ export const getSubcategories = async (
 
 export const createSubcategory = async (data: {
   Name: string
+  Name_gu?: string
+  Slug?: string
   Category_id: string
   Description?: string
+  Description_gu?: string
   isActive?: boolean
 }): Promise<SubcategoryOption> => {
   const response = await api.post<{ success: boolean; data: SubcategoryOption }>(
@@ -212,8 +248,11 @@ export const updateSubcategory = async (
   id: string,
   data: {
     Name?: string
+    Name_gu?: string | null
+    Slug?: string
     Category_id?: string
     Description?: string | null
+    Description_gu?: string | null
     isActive?: boolean
   }
 ): Promise<SubcategoryOption> => {
@@ -241,7 +280,9 @@ export const getAdminOffers = async (
 
 export const createOffer = async (data: {
   Title: string
+  Title_gu?: string
   Description: string
+  Description_gu?: string
   discountPercentage: number
   startDate: string
   endDate: string
@@ -259,7 +300,9 @@ export const updateOffer = async (
   id: string,
   data: Partial<{
     Title: string
+    Title_gu: string | null
     Description: string
+    Description_gu: string | null
     discountPercentage: number
     startDate: string
     endDate: string

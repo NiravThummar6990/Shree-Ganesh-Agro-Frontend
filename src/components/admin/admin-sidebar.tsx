@@ -45,6 +45,7 @@ import {
 import type { UserProfile } from "@/features/auth/auth.api"
 import { useLogout } from "@/features/auth/useLogout"
 import { useAdminStats } from "@/features/admin/use-admin"
+import { useAppLanguage } from "@/i18n"
 
 type NavItem = {
   title: string
@@ -69,21 +70,22 @@ export function AdminSidebar({ user }: AdminSidebarProps) {
   const { isMobile, setOpenMobile } = useSidebar()
   const logoutMutation = useLogout()
   const { data: stats } = useAdminStats()
+  const { t } = useAppLanguage()
 
   const pendingOrders = stats?.orders.byStatus.Pending ?? 0
 
   const navGroups: NavGroup[] = [
     {
-      label: "Overview",
+      label: t("admin.groups.overview"),
       items: [
         {
-          title: "Dashboard",
+          title: t("admin.nav.dashboard"),
           to: "/admin",
           icon: LayoutDashboard,
           exact: true,
         },
         {
-          title: "Orders",
+          title: t("admin.nav.orders"),
           to: "/admin/orders",
           icon: ShoppingBag,
           badge: pendingOrders > 0 ? pendingOrders : undefined,
@@ -91,62 +93,61 @@ export function AdminSidebar({ user }: AdminSidebarProps) {
       ],
     },
     {
-      label: "Catalog",
+      label: t("admin.groups.catalog"),
       items: [
         {
-          title: "Categories",
+          title: t("admin.nav.categories"),
           to: "/admin/categories",
           icon: FolderTree,
         },
-        
         {
-          title: "Add New Product",
+          title: t("admin.nav.addProduct"),
           to: "/admin/products/new",
           icon: PlusCircle,
         },
         {
-          title: "Products",
+          title: t("admin.nav.products"),
           to: "/admin/products",
           icon: Package,
           exact: true,
         },
         {
-          title: "Offers & Discounts",
+          title: t("admin.nav.offers"),
           to: "/admin/offers",
           icon: Tag,
         },
-      ],
+      ],      
     },
     {
-      label: "Customers & Support",
+      label: t("admin.groups.engagement"),
       items: [
         {
-          title: "Customers",
+          title: t("admin.nav.customers"),
           to: "/admin/customers",
           icon: Users,
         },
         {
-          title: "Reviews",
+          title: t("admin.nav.reviews"),
           to: "/admin/reviews",
           icon: Star,
         },
         {
-          title: "Inquiries",
+          title: t("admin.nav.inquiries"),
           to: "/admin/inquiries",
           icon: MessageSquareText,
         },
       ],
     },
     {
-      label: "Analytics & Tools",
+      label: t("admin.groups.tools"),
       items: [
         {
-          title: "Sales Report",
+          title: t("admin.nav.salesReport"),
           to: "/admin/reports",
           icon: FileBarChart2,
         },
         {
-          title: "AI Assistant",
+          title: t("admin.nav.aiAssistant"),
           to: "/admin/assistant",
           icon: Bot,
         },
@@ -188,10 +189,10 @@ export function AdminSidebar({ user }: AdminSidebarProps) {
               </div>
               <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-heading font-bold text-white">
-                  Shree Ganesh Agro
+                  {t("admin.brandTitle")}
                 </span>
                 <span className="truncate text-xs text-[#D9A404]">
-                  Admin Panel
+                  {t("admin.brandSubtitle")}
                 </span>
               </div>
             </SidebarMenuButton>
@@ -238,17 +239,17 @@ export function AdminSidebar({ user }: AdminSidebarProps) {
 
         <SidebarGroup className="mt-auto">
           <SidebarGroupLabel className="text-[11px] font-semibold tracking-wider text-white/60 uppercase">
-            Live Website
+            {t("common.viewWebsite")}
           </SidebarGroupLabel>
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton
-                tooltip="View Live Store"
+                tooltip={t("admin.nav.viewStore")}
                 render={<Link to="/" onClick={closeOnMobile} />}
                 className="text-white/85 hover:bg-[#276132] hover:text-white"
               >
                 <ExternalLink className="size-4 shrink-0 text-[#D9A404]" />
-                <span>View Live Store</span>
+                <span>{t("admin.nav.viewStore")}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
@@ -313,11 +314,11 @@ export function AdminSidebar({ user }: AdminSidebarProps) {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => navigate("/profile")}>
                   <UserRound className="mr-2 size-4 text-[#276132]" />
-                  My Profile
+                  {t("nav.profile")}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => navigate("/")}>
                   <ExternalLink className="mr-2 size-4 text-[#276132]" />
-                  Go to Storefront
+                  {t("admin.nav.viewStore")}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
@@ -326,7 +327,9 @@ export function AdminSidebar({ user }: AdminSidebarProps) {
                   className="text-[#C1440E] focus:text-[#C1440E]"
                 >
                   <LogOut className="mr-2 size-4" />
-                  {logoutMutation.isPending ? "Logging out..." : "Logout"}
+                  {logoutMutation.isPending
+                    ? t("common.loading")
+                    : t("admin.nav.logout")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

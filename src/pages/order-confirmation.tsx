@@ -18,8 +18,8 @@ import OrderInvoiceDialog from "@/components/order-invoice-dialog"
 import OrderTimeline from "@/components/order-timeline"
 import { Button } from "@/components/ui/button"
 import { FadeIn, ScalePop } from "@/components/ui/motion-primitives"
-import { paymentLabels } from "@/features/orders/order-status"
 import { useOrder } from "@/features/orders/use-orders"
+import { useAppLanguage } from "@/i18n"
 import { isNotFoundError } from "@/lib/errors"
 import { downloadOrderBillPdf } from "@/lib/invoice"
 
@@ -36,6 +36,7 @@ const OrderConfirmationSkeleton = () => (
 
 const OrderConfirmation = () => {
   const { id } = useParams()
+  const { t, isGu, localizeText, localizeUnit } = useAppLanguage()
   const [invoiceViewMode, setInvoiceViewMode] = useState<
     "invoice" | "pdf" | null
   >(null)
@@ -50,20 +51,18 @@ const OrderConfirmation = () => {
     return (
       <PageContent>
         <div role="alert" className="min-h-[65vh] bg-[#F3F7F2] px-4 py-16 text-center">
-          <h1 className="font-serif text-2xl font-bold text-[#163B22] sm:text-3xl">
-            Could not load your order
+          <h1 className="font-heading text-2xl font-bold text-[#163B22] sm:text-3xl">
+            {t("common.somethingWrong")}
           </h1>
 
-          <p className="mt-3 text-sm text-gray-600">
-            Your order is safe. Please check your connection and try again.
-          </p>
+          <p className="mt-3 text-sm text-gray-600">{t("common.tryAgain")}</p>
 
           <Button
             type="button"
             onClick={() => void refetch()}
             className="mt-6 rounded-full bg-[#D9A404] px-6 font-semibold text-[#163B22] hover:bg-[#276132] hover:text-white"
           >
-            Try again
+            {t("common.reset")}
           </Button>
         </div>
       </PageContent>
@@ -80,23 +79,22 @@ const OrderConfirmation = () => {
             </div>
 
             <p className="mt-5 text-xs font-bold tracking-[0.2em] text-[#B5651D] uppercase">
-              Shree Ganesh Agro
+              {t("brand.name")}
             </p>
 
-            <h1 className="mt-2 font-serif text-2xl font-bold text-[#163B22] sm:text-3xl">
-              Order Details Not Found
+            <h1 className="mt-2 font-heading text-2xl font-bold text-[#163B22] sm:text-3xl">
+              {t("orderConfirmation.notFoundTitle")}
             </h1>
 
             <p className="mt-3 text-sm leading-6 text-gray-600">
-              We could not find this order. You can see all your recent
-              purchases in My Orders.
+              {t("orderConfirmation.notFoundDesc")}
             </p>
 
             <Link
               to="/orders"
               className="mt-7 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#D9A404] px-6 py-3.5 text-sm font-bold text-[#163B22] shadow-md transition hover:-translate-y-0.5 hover:bg-[#e7b91c] sm:w-auto"
             >
-              View My Orders
+              {t("orderConfirmation.viewMyOrders")}
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -116,10 +114,10 @@ const OrderConfirmation = () => {
 
   return (
     <PageContent>
-      <div className="min-h-screen overflow-x-clip bg-[#F3F7F2] py-6 sm:py-10 lg:py-14">
-        <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
+      <div className="min-h-screen overflow-x-clip bg-[#F3F7F2] px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
+        <div className="mx-auto w-full max-w-6xl">
           {/* Order Success */}
-          <section className="relative overflow-hidden rounded-lg border border-[#276132]/10 bg-white px-5 py-8 text-center shadow-[0_15px_50px_rgba(22,59,34,0.08)] sm:rounded-xl sm:px-10 sm:py-12">
+          <section className="relative overflow-hidden rounded-2xl border border-[#276132]/15 bg-white px-5 py-8 text-center shadow-[0_8px_24px_rgba(22,59,34,0.06)] sm:px-10 sm:py-12">
             <div className="pointer-events-none absolute -top-12 -right-12 h-36 w-36 rounded-full bg-[#D9A404]/10 sm:h-48 sm:w-48" />
 
             <div className="pointer-events-none absolute -bottom-16 -left-10 h-36 w-36 rounded-full bg-[#276132]/5 sm:h-48 sm:w-48" />
@@ -130,21 +128,20 @@ const OrderConfirmation = () => {
               </ScalePop>
 
               <p className="mt-7 text-[10px] font-bold tracking-[0.25em] text-[#B5651D] uppercase sm:text-xs">
-                Shree Ganesh Agro
+                {t("brand.name")}
               </p>
 
-              <h1 className="mt-3 font-serif text-3xl leading-tight font-bold text-[#163B22] sm:text-4xl lg:text-5xl">
-                Thank You for Your Order!
+              <h1 className="mt-3 font-heading text-3xl leading-tight font-bold text-[#163B22] sm:text-4xl lg:text-5xl">
+                {t("orderConfirmation.title")}
               </h1>
 
               <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-gray-600 sm:text-base">
-                Thank you for choosing Shree Ganesh Agro. Your order details are
-                displayed below for your reference.
+                {t("orderConfirmation.subtitle")}
               </p>
 
               <div className="mx-auto mt-6 inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-[#276132]/10 bg-[#F3F7F2] px-4 py-3 text-sm font-bold text-[#163B22] sm:px-6">
                 <Package className="h-4 w-4 shrink-0 text-[#276132]" />
-                <span>Order ID:</span>
+                <span>{t("orderConfirmation.orderNumber")}:</span>
                 <span className="break-all">{orderNumber}</span>
               </div>
 
@@ -156,7 +153,7 @@ const OrderConfirmation = () => {
                   className="gap-1.5 rounded-full border-[#276132]/25 text-[#163B22] hover:bg-[#EAF7DD]"
                 >
                   <Printer className="h-4 w-4" />
-                  Print Bill
+                  {t("orderConfirmation.printBill")}
                 </Button>
 
                 <Button
@@ -166,7 +163,7 @@ const OrderConfirmation = () => {
                   className="gap-1.5 rounded-full border-[#276132]/25 text-[#163B22] hover:bg-[#EAF7DD]"
                 >
                   <Eye className="h-4 w-4 text-[#276132]" />
-                  View PDF
+                  {t("orderConfirmation.viewPdf")}
                 </Button>
 
                 <Button
@@ -175,7 +172,7 @@ const OrderConfirmation = () => {
                   className="gap-1.5 rounded-full bg-[#163B22] font-semibold text-white hover:bg-[#276132]"
                 >
                   <Download className="h-4 w-4 text-[#D9A404]" />
-                  Download PDF Bill
+                  {t("orderConfirmation.downloadPdfBill")}
                 </Button>
               </div>
             </div>
@@ -200,75 +197,79 @@ const OrderConfirmation = () => {
             className="mt-6 grid min-w-0 grid-cols-1 items-start gap-6 lg:mt-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(300px,0.85fr)] lg:gap-8"
           >
             {/* Ordered Products */}
-            <section className="min-w-0 rounded-lg border border-[#276132]/10 bg-white p-4 shadow-[0_15px_50px_rgba(22,59,34,0.06)] sm:rounded-xl sm:p-6 lg:p-8">
+            <section className="min-w-0 rounded-2xl border border-[#276132]/15 bg-white p-4 shadow-[0_8px_24px_rgba(22,59,34,0.06)] sm:p-6 lg:p-8">
               <div className="flex items-center gap-3">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#FAF3E4]">
                   <ShoppingBag className="h-5 w-5 text-[#276132]" />
                 </div>
 
                 <div className="min-w-0">
-                  <h2 className="font-serif text-xl font-bold text-[#163B22] sm:text-2xl">
-                    Order Summary
+                  <h2 className="font-heading text-xl font-bold text-[#163B22] sm:text-2xl">
+                    {t("orderConfirmation.itemsOrdered")}
                   </h2>
 
                   <p className="mt-1 text-xs text-gray-500 sm:text-sm">
-                    {items.length} product type(s)
+                    {items.length}
                   </p>
                 </div>
               </div>
 
               <div className="mt-6 space-y-3">
-                {items.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex min-w-0 items-center gap-3 rounded-lg border border-[#276132]/10 p-3 transition hover:border-[#276132]/25 sm:gap-4 sm:p-4"
-                  >
-                    <div className="h-[68px] w-[68px] shrink-0 overflow-hidden rounded-lg bg-[#F3F7F2] sm:h-20 sm:w-20">
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                        className="h-full w-full object-cover"
-                      />
+                {items.map((item) => {
+                  const itemName = localizeText(item.name, item.nameGu)
+                  const itemUnit = localizeUnit(item.unit, item.unitGu)
+                  return (
+                    <div
+                      key={item.id}
+                      className="flex min-w-0 items-center gap-3 rounded-lg border border-[#276132]/10 p-3 transition hover:border-[#276132]/25 sm:gap-4 sm:p-4"
+                    >
+                      <div className="h-[68px] w-[68px] shrink-0 overflow-hidden rounded-lg bg-[#F3F7F2] sm:h-20 sm:w-20">
+                        <img
+                          src={item.image}
+                          alt={itemName}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-sm leading-5 font-bold break-words text-[#163B22] sm:text-base">
+                          {itemName}
+                        </h3>
+
+                        <p className="mt-1 text-xs text-gray-500 sm:text-sm">
+                          {t("common.qty")}: {item.quantity} ({itemUnit})
+                        </p>
+
+                        <p className="mt-1 text-sm font-semibold text-[#276132]">
+                          ₹{item.subTotal.toLocaleString("en-IN")}
+                        </p>
+                      </div>
                     </div>
-
-                    <div className="min-w-0 flex-1">
-                      <h3 className="text-sm leading-5 font-bold break-words text-[#163B22] sm:text-base">
-                        {item.name}
-                      </h3>
-
-                      <p className="mt-1 text-xs text-gray-500 sm:text-sm">
-                        Qty: {item.quantity} {item.unit}
-                      </p>
-
-                      <p className="mt-1 text-sm font-semibold text-[#276132]">
-                        ₹{item.subTotal.toLocaleString("en-IN")}
-                      </p>
-                    </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
 
               {/* Total Calculation */}
               <div className="mt-6 space-y-4 border-t border-dashed border-[#276132]/20 pt-5 text-sm">
                 <div className="flex items-center justify-between gap-3 text-gray-600">
-                  <span>Subtotal</span>
+                  <span>{t("common.subtotal")}</span>
                   <span className="shrink-0 font-semibold text-[#163B22]">
                     ₹{subtotal.toLocaleString("en-IN")}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between gap-3 text-gray-600">
-                  <span>Delivery Fee</span>
+                  <span>{t("common.deliveryFee")}</span>
                   <span className="shrink-0 font-semibold text-[#163B22]">
                     {deliveryFee === 0
-                      ? "FREE"
+                      ? t("common.free")
                       : `₹${deliveryFee.toLocaleString("en-IN")}`}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between gap-3 border-t border-[#276132]/10 pt-4">
                   <span className="font-bold text-[#163B22]">
-                    Total Payable
+                    {t("cart.totalPayable")}
                   </span>
 
                   <span className="shrink-0 text-xl font-bold text-[#163B22] sm:text-2xl">
@@ -281,26 +282,22 @@ const OrderConfirmation = () => {
                 <ClipboardCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#276132]" />
 
                 <p className="text-xs leading-6 text-[#163B22] sm:text-sm">
-                  Keep your order ID for future reference.
+                  {t("orderConfirmation.orderNumber")}: {orderNumber}
                 </p>
               </div>
             </section>
 
             {/* Delivery Details */}
-            <section className="min-w-0 rounded-lg border border-[#276132]/10 bg-white p-4 shadow-[0_15px_50px_rgba(22,59,34,0.06)] sm:rounded-xl sm:p-6 lg:p-7">
+            <section className="min-w-0 rounded-2xl border border-[#276132]/15 bg-white p-4 shadow-[0_8px_24px_rgba(22,59,34,0.06)] sm:p-6 lg:p-7">
               <div className="flex items-center gap-3">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#FAF3E4]">
                   <Truck className="h-5 w-5 text-[#276132]" />
                 </div>
 
                 <div>
-                  <h2 className="font-serif text-xl font-bold text-[#163B22] sm:text-2xl">
-                    Delivery Details
+                  <h2 className="font-heading text-xl font-bold text-[#163B22] sm:text-2xl">
+                    {t("orderConfirmation.shippingTo")}
                   </h2>
-
-                  <p className="mt-1 text-xs text-gray-500 sm:text-sm">
-                    Shipping information
-                  </p>
                 </div>
               </div>
 
@@ -320,10 +317,11 @@ const OrderConfirmation = () => {
                     <p>
                       {[
                         shippingAddress.city,
-                        shippingAddress.taluka && `Ta: ${shippingAddress.taluka}`,
+                        shippingAddress.taluka &&
+                          `${isGu ? "તા." : "Ta:"} ${shippingAddress.taluka}`,
                         shippingAddress.district &&
-                          `Dist: ${shippingAddress.district}`,
-                        shippingAddress.state,
+                          `${isGu ? "જિ." : "Dist:"} ${shippingAddress.district}`,
+                        localizeText(shippingAddress.state),
                       ]
                         .filter(Boolean)
                         .join(", ")}{" "}
@@ -335,11 +333,11 @@ const OrderConfirmation = () => {
 
               <div className="mt-4 rounded-lg border border-[#276132]/10 p-4 sm:p-5">
                 <p className="text-[10px] font-bold tracking-[0.18em] text-gray-500 uppercase sm:text-xs">
-                  Payment Method
+                  {t("orderConfirmation.paymentMethod")}
                 </p>
 
                 <p className="mt-2 text-sm font-bold text-[#163B22] sm:text-base">
-                  {paymentLabels[order.paymentMethod]}
+                  {t(`orders.paymentLabels.${order.paymentMethod}`)}
                 </p>
               </div>
 
@@ -349,18 +347,16 @@ const OrderConfirmation = () => {
 
                   <div>
                     <p className="text-sm font-bold text-[#163B22]">
-                      Track Your Order
+                      {t("orderConfirmation.viewMyOrders")}
                     </p>
 
                     <p className="mt-1 text-xs leading-5 text-gray-500">
-                      You can view or cancel this order anytime from{" "}
                       <Link
                         to="/orders"
                         className="font-semibold text-[#276132] underline"
                       >
-                        My Orders
+                        {t("nav.orders")}
                       </Link>
-                      .
                     </p>
                   </div>
                 </div>
@@ -370,19 +366,15 @@ const OrderConfirmation = () => {
 
           {/* Continue Shopping */}
           <section className="mt-6 rounded-lg border border-[#276132]/10 bg-white p-5 text-center shadow-[0_10px_35px_rgba(22,59,34,0.05)] sm:mt-8 sm:rounded-xl sm:p-8">
-            <h2 className="font-serif text-xl font-bold text-[#163B22] sm:text-2xl">
-              Continue Shopping
+            <h2 className="font-heading text-xl font-bold text-[#163B22] sm:text-2xl">
+              {t("orderConfirmation.continueShopping")}
             </h2>
-
-            <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-gray-500">
-              Explore more agricultural products from Shree Ganesh Agro.
-            </p>
 
             <Link
               to="/products"
               className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#D9A404] px-6 py-4 text-sm font-bold text-[#163B22] shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#e7b91c] hover:shadow-lg sm:w-auto sm:min-w-56"
             >
-              Explore Products
+              {t("home.exploreProducts")}
               <ArrowRight className="h-4 w-4" />
             </Link>
           </section>

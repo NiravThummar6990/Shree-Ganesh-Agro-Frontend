@@ -29,6 +29,7 @@ import {
   getAdminReviews,
   getAdminStats,
   getAdminUsers,
+  getExpiringProducts,
   getLowStockProducts,
   getSalesReport,
   getSubcategories,
@@ -45,6 +46,7 @@ import type {
   AdminOrderParams,
   AdminProductParams,
   AdminReviewParams,
+  ProductExpiryFilter,
   ProductQuickUpdate,
   SalesReportParams,
 } from "./admin.types"
@@ -57,6 +59,8 @@ export const adminKeys = {
   orders: (params: AdminOrderParams) =>
     [...adminKeys.all, "orders", params] as const,
   lowStock: (limit: number) => [...adminKeys.all, "low-stock", limit] as const,
+  expiring: (limit: number, expiry: ProductExpiryFilter, expiryDays: number) =>
+    [...adminKeys.all, "expiring", limit, expiry, expiryDays] as const,
   products: (params: AdminProductParams) =>
     [...adminKeys.all, "products", params] as const,
   product: (id: string) => [...adminKeys.all, "product", id] as const,
@@ -98,6 +102,18 @@ export function useLowStockProducts(limit = 5) {
   return useQuery({
     queryKey: adminKeys.lowStock(limit),
     queryFn: ({ signal }) => getLowStockProducts(limit, signal),
+  })
+}
+
+export function useExpiringProducts(
+  limit = 5,
+  expiry: ProductExpiryFilter = "alerts",
+  expiryDays = 30
+) {
+  return useQuery({
+    queryKey: adminKeys.expiring(limit, expiry, expiryDays),
+    queryFn: ({ signal }) =>
+      getExpiringProducts(limit, expiry, expiryDays, signal),
   })
 }
 

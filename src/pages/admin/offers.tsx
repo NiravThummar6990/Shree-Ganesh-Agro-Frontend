@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react"
 import { Pencil, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
+import AdminPageHeader from "@/components/admin/admin-page-header"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,6 +27,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { TableRowsSkeleton } from "@/components/ui/page-loader"
+import RosetteDiscountIcon from "@/components/ui/rosette-discount-icon"
 import {
   Select,
   SelectContent,
@@ -51,23 +53,36 @@ import {
   useDeleteOffer,
   useUpdateOffer,
 } from "@/features/admin/use-admin"
+import { useAppLanguage } from "@/i18n"
 import { getErrorMessage } from "@/lib/errors"
-import { formatDate } from "@/lib/format"
+import { formatDate, formatPrice } from "@/lib/format"
 
-const getOfferStatus = (offer: AdminOffer) => {
+const getOfferStatus = (offer: AdminOffer, isGu: boolean) => {
   if (!offer.isActive) {
-    return { label: "Paused", cls: "bg-[#FAF3E4] text-[#8A6A00]" }
+    return {
+      label: isGu ? "અટકાવેલ" : "Paused",
+      cls: "bg-[#FAF3E4] text-[#8A6A00]",
+    }
   }
   const now = Date.now()
   const start = new Date(offer.startDate).getTime()
   const end = new Date(offer.endDate).getTime()
   if (now < start) {
-    return { label: "Scheduled", cls: "bg-[#D9A404]/20 text-[#8A6A00]" }
+    return {
+      label: isGu ? "આગામી" : "Scheduled",
+      cls: "bg-[#D9A404]/20 text-[#8A6A00]",
+    }
   }
   if (now > end) {
-    return { label: "Expired", cls: "bg-[#C1440E]/15 text-[#C1440E]" }
+    return {
+      label: isGu ? "સમાપ્ત" : "Expired",
+      cls: "bg-[#C1440E]/15 text-[#C1440E]",
+    }
   }
-  return { label: "Live", cls: "bg-[#276132] text-white" }
+  return {
+    label: isGu ? "લાઇવ" : "Live",
+    cls: "bg-[#276132] text-white",
+  }
 }
 
 type ProductOptionBadgeProps = {
@@ -111,6 +126,7 @@ const ProductOptionBadge = ({
 )
 
 export default function AdminOffers() {
+  const { isGu, t, localizeText, localizeUnit } = useAppLanguage()
   const offersQuery = useAdminOffers()
   const productsQuery = useAdminProducts({ limit: 50, sort: "name" })
 
@@ -121,7 +137,9 @@ export default function AdminOffers() {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<AdminOffer | null>(null)
   const [title, setTitle] = useState("")
+  const [titleGu, setTitleGu] = useState("")
   const [description, setDescription] = useState("")
+  const [descriptionGu, setDescriptionGu] = useState("")
   const [discount, setDiscount] = useState("15")
   const [productId, setProductId] = useState("")
   const [startDate, setStartDate] = useState("")
@@ -141,7 +159,9 @@ export default function AdminOffers() {
 
     setEditing(offer ?? null)
     setTitle(offer?.Title ?? "")
+    setTitleGu(offer?.Title_gu ?? "")
     setDescription(offer?.Description ?? "")
+    setDescriptionGu(offer?.Description_gu ?? "")
     setDiscount(String(offer?.discountPercentage ?? 15))
     setProductId(offer?.Product_id?._id ?? products[0]?._id ?? "")
     setStartDate(offer ? offer.startDate.slice(0, 10) : today)
@@ -155,7 +175,9 @@ export default function AdminOffers() {
 
     const payload = {
       Title: title.trim(),
+      Title_gu: titleGu.trim() || (editing ? null : undefined),
       Description: description.trim(),
+      Description_gu: descriptionGu.trim() || (editing ? null : undefined),
       discountPercentage: Number(discount),
       Product_id: productId,
       startDate,
@@ -168,48 +190,70 @@ export default function AdminOffers() {
         { id: editing._id, data: payload },
         {
           onSuccess: () => {
-            toast.success("Offer updated")
+            toast.success(isGu ? "ઓફર અપડેટ થઈ" : "Offer updated")
             setDialogOpen(false)
           },
           onError: (err) =>
-            toast.error(getErrorMessage(err, "Could not update offer.")),
+            toast.error(
+              getErrorMessage(
+                err,
+                isGu ? "ઓફર અપડેટ થઈ શકી નહીં." : "Could not update offer."
+              )
+            ),
         }
       )
     } else {
-      createOffer.mutate(payload, {
-        onSuccess: () => {
-          toast.success("Offer created and applied to product!")
-          setDialogOpen(false)
+      createOffer.mutate(
+        {
+          Title: payload.Title,
+          Title_gu: titleGu.trim() || undefined,
+          Description: payload.Description,
+          Description_gu: descriptionGu.trim() || undefined,
+          discountPercentage: payload.discountPercentage,
+          Product_id: payload.Product_id,
+          startDate: payload.startDate,
+          endDate: payload.endDate,
+          isActive: payload.isActive,
         },
-        onError: (err) =>
-          toast.error(getErrorMessage(err, "Could not create offer.")),
-      })
+        {
+          onSuccess: () => {
+            toast.success(
+              isGu
+                ? "ઓફર બની ગઈ અને પ્રોડક્ટ પર લાગુ થઈ!"
+                : "Offer created and applied to product!"
+            )
+            setDialogOpen(false)
+          },
+          onError: (err) =>
+            toast.error(
+              getErrorMessage(
+                err,
+                isGu ? "ઓફર બની શકી નહીં." : "Could not create offer."
+              )
+            ),
+        }
+      )
     }
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="font-heading text-2xl font-bold text-[#163B22] sm:text-3xl">
-            Offers &amp; Discounts
-          </h1>
-          <p className="text-sm text-[#3A3229]/70">
-            Active offers automatically discount the product price and appear on
-            the home page slider.
-          </p>
-        </div>
-
-        <Button
-          type="button"
-          disabled={products.length === 0}
-          onClick={() => openDialog()}
-          className="rounded-full bg-[#D9A404] px-5 font-bold text-[#163B22] hover:bg-[#276132] hover:text-white"
-        >
-          <Plus className="mr-1.5 h-4 w-4" />
-          Create Offer
-        </Button>
-      </div>
+      <AdminPageHeader
+        icon={RosetteDiscountIcon}
+        title={t("admin.offers.title")}
+        subtitle={t("admin.offers.subtitle")}
+        actions={
+          <Button
+            type="button"
+            disabled={products.length === 0}
+            onClick={() => openDialog()}
+            className="rounded-full bg-[#D9A404] px-5 font-bold text-[#163B22] hover:bg-[#276132] hover:text-white"
+          >
+            <Plus className="mr-1.5 h-4 w-4" />
+            {t("admin.offers.addOffer")}
+          </Button>
+        }
+      />
 
       <Card className="overflow-hidden border-[#276132]/15 bg-white shadow-sm">
         <CardContent className="p-0">
@@ -217,30 +261,32 @@ export default function AdminOffers() {
             <TableHeader className="bg-[#F3F7F2]">
               <TableRow>
                 <TableHead className="font-semibold text-[#163B22]">
-                  Offer Title
+                  {t("admin.offers.titleEn")}
                 </TableHead>
                 <TableHead className="font-semibold text-[#163B22]">
-                  Product
+                  {t("admin.products.productCol")}
                 </TableHead>
                 <TableHead className="font-semibold text-[#163B22]">
-                  Discount
+                  {t("admin.offers.discountPercent")}
                 </TableHead>
                 <TableHead className="font-semibold text-[#163B22]">
-                  Dates
+                  {t("admin.orders.dateCol")}
                 </TableHead>
                 <TableHead className="font-semibold text-[#163B22]">
-                  Status
+                  {t("admin.orders.statusCol")}
                 </TableHead>
                 <TableHead className="font-semibold text-[#163B22]">
-                  Active
+                  {t("common.active")}
                 </TableHead>
                 <TableHead className="text-right font-semibold text-[#163B22]">
-                  Actions
+                  {t("admin.orders.actionsCol")}
                 </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {offersQuery.isPending && <TableRowsSkeleton rows={4} columns={7} />}
+              {offersQuery.isPending && (
+                <TableRowsSkeleton rows={4} columns={7} hasMedia />
+              )}
 
               {!offersQuery.isPending && offers.length === 0 && (
                 <TableRow>
@@ -248,30 +294,73 @@ export default function AdminOffers() {
                     colSpan={7}
                     className="py-12 text-center text-sm text-[#3A3229]/60"
                   >
-                    No offers created yet. Click &ldquo;Create Offer&rdquo; to
-                    run a discount promotion.
+                    {isGu
+                      ? 'હજી સુધી કોઈ ઓફર બનાવી નથી. ડિસ્કાઉન્ટ ચલાવવા માટે "ઓફર બનાવો" પર ક્લિક કરો.'
+                      : 'No offers created yet. Click "Create Offer" to run a discount promotion.'}
                   </TableCell>
                 </TableRow>
               )}
 
               {offers.map((offer) => {
-                const status = getOfferStatus(offer)
+                const status = getOfferStatus(offer, isGu)
+                const offerTitle = localizeText(offer.Title, offer.Title_gu)
+                const offerDesc = localizeText(
+                  offer.Description,
+                  offer.Description_gu
+                )
+                const offerProdName = offer.Product_id
+                  ? localizeText(
+                      offer.Product_id.Name,
+                      offer.Product_id.Name_gu
+                    )
+                  : isGu
+                    ? "પ્રોડક્ટ દૂર થયું"
+                    : "Product removed"
                 return (
                   <TableRow key={offer._id}>
                     <TableCell>
                       <p className="font-heading font-semibold text-[#163B22]">
-                        {offer.Title}
+                        {offerTitle}
                       </p>
                       <p className="line-clamp-1 text-xs text-[#3A3229]/60">
-                        {offer.Description}
+                        {offerDesc}
                       </p>
                     </TableCell>
-                    <TableCell className="text-sm text-[#163B22]">
-                      {offer.Product_id?.Name ?? "Product removed"}
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        {offer.Product_id?.Images?.[0]?.url ? (
+                          <img
+                            src={offer.Product_id.Images[0].url}
+                            alt={offerProdName}
+                            loading="lazy"
+                            className="h-10 w-10 shrink-0 rounded-md border border-[#276132]/15 bg-[#F3F7F2] object-cover"
+                          />
+                        ) : (
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#276132]/15 bg-[#EAF7DD] text-xs font-bold text-[#163B22]">
+                            {offerProdName.slice(0, 2).toUpperCase()}
+                          </span>
+                        )}
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-[#163B22]">
+                            {offerProdName}
+                          </p>
+                          {offer.Product_id && (
+                            <p className="font-mono text-xs text-[#276132]">
+                              {formatPrice(offer.Product_id.Price)}
+                              {offer.Product_id.Unit
+                                ? ` · ${localizeUnit(
+                                    offer.Product_id.Unit,
+                                    offer.Product_id.Unit_gu
+                                  )}`
+                                : ""}
+                            </p>
+                          )}
+                        </div>
+                      </div>
                     </TableCell>
                     <TableCell>
                       <Badge className="bg-[#C1440E] font-mono text-white">
-                        {offer.discountPercentage}% OFF
+                        {offer.discountPercentage}% {isGu ? "છૂટ" : "OFF"}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-xs text-[#3A3229]/75">
@@ -290,11 +379,16 @@ export default function AdminOffers() {
                             {
                               onSuccess: () =>
                                 toast.success(
-                                  `${offer.Title} ${checked ? "enabled" : "paused"}`
+                                  isGu
+                                    ? `${offerTitle} ${checked ? "ચાલુ થઈ" : "અટકાવાઈ"}`
+                                    : `${offerTitle} ${checked ? "enabled" : "paused"}`
                                 ),
                               onError: (err) =>
                                 toast.error(
-                                  getErrorMessage(err, "Update failed")
+                                  getErrorMessage(
+                                    err,
+                                    isGu ? "અપડેટ નિષ્ફળ ગયું" : "Update failed"
+                                  )
                                 ),
                             }
                           )
@@ -310,7 +404,7 @@ export default function AdminOffers() {
                           onClick={() => openDialog(offer)}
                         >
                           <Pencil className="mr-1 h-3.5 w-3.5" />
-                          Edit
+                          {t("common.edit")}
                         </Button>
                         <Button
                           type="button"
@@ -332,31 +426,53 @@ export default function AdminOffers() {
       </Card>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-heading text-[#163B22]">
-              {editing ? `Edit ${editing.Title}` : "Create New Offer"}
+              {editing
+                ? `${t("admin.offers.editOffer")}: ${localizeText(editing.Title, editing.Title_gu)}`
+                : t("admin.offers.addOffer")}
             </DialogTitle>
             <DialogDescription>
-              Set a percentage discount on any active product.
+              {isGu
+                ? "કોઈપણ સક્રિય પ્રોડક્ટ પર ટકાવારી ડિસ્કાઉન્ટ સેટ કરો."
+                : "Set a percentage discount on any active product."}
             </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <Label htmlFor="offer-title">Offer Title *</Label>
-              <Input
-                id="offer-title"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Kharif Season Seed Offer"
-                required
-                className="mt-1"
-              />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="offer-title">
+                  {t("admin.offers.titleEn")} *
+                </Label>
+                <Input
+                  id="offer-title"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g. Kharif Season Seed Offer"
+                  required
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="offer-title-gu">
+                  {t("admin.offers.titleGu")}
+                </Label>
+                <Input
+                  id="offer-title-gu"
+                  value={titleGu}
+                  onChange={(e) => setTitleGu(e.target.value)}
+                  placeholder="દા.ત. ખરીફ સીઝન બિયારણ ઓફર"
+                  className="mt-1"
+                />
+              </div>
             </div>
 
             <div>
-              <Label htmlFor="offer-product">Product *</Label>
+              <Label htmlFor="offer-product">
+                {t("admin.offers.selectProduct")} *
+              </Label>
               <Select
                 value={productId}
                 onValueChange={(val) => setProductId(val ?? "")}
@@ -365,10 +481,13 @@ export default function AdminOffers() {
                   id="offer-product"
                   className="mt-1 w-full data-[size=default]:h-12"
                 >
-                  <SelectValue placeholder="Choose a product">
+                  <SelectValue placeholder={t("admin.offers.selectProduct")}>
                     {selectedProduct ? (
                       <ProductOptionBadge
-                        name={selectedProduct.Name}
+                        name={localizeText(
+                          selectedProduct.Name,
+                          selectedProduct.Name_gu
+                        )}
                         imageUrl={selectedProduct.Images?.[0]?.url}
                         price={selectedProduct.Price}
                         compact
@@ -376,7 +495,11 @@ export default function AdminOffers() {
                     ) : editing?.Product_id?._id === productId &&
                       editing.Product_id ? (
                       <ProductOptionBadge
-                        name={editing.Product_id.Name}
+                        name={localizeText(
+                          editing.Product_id.Name,
+                          editing.Product_id.Name_gu
+                        )}
+                        imageUrl={editing.Product_id.Images?.[0]?.url}
                         price={editing.Product_id.Price}
                         compact
                       />
@@ -387,7 +510,7 @@ export default function AdminOffers() {
                   {products.map((p) => (
                     <SelectItem key={p._id} value={p._id} className="py-2">
                       <ProductOptionBadge
-                        name={p.Name}
+                        name={localizeText(p.Name, p.Name_gu)}
                         imageUrl={p.Images?.[0]?.url}
                         price={p.Price}
                       />
@@ -399,7 +522,9 @@ export default function AdminOffers() {
 
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
-                <Label htmlFor="offer-discount">Discount (%) *</Label>
+                <Label htmlFor="offer-discount">
+                  {t("admin.offers.discountPercent")} *
+                </Label>
                 <Input
                   id="offer-discount"
                   type="number"
@@ -412,7 +537,9 @@ export default function AdminOffers() {
                 />
               </div>
               <div>
-                <Label htmlFor="offer-start">Start Date *</Label>
+                <Label htmlFor="offer-start">
+                  {t("admin.offers.startDate")} *
+                </Label>
                 <Input
                   id="offer-start"
                   type="date"
@@ -423,7 +550,9 @@ export default function AdminOffers() {
                 />
               </div>
               <div>
-                <Label htmlFor="offer-end">End Date *</Label>
+                <Label htmlFor="offer-end">
+                  {t("admin.offers.endDate")} *
+                </Label>
                 <Input
                   id="offer-end"
                   type="date"
@@ -435,17 +564,34 @@ export default function AdminOffers() {
               </div>
             </div>
 
-            <div>
-              <Label htmlFor="offer-desc">Description *</Label>
-              <Textarea
-                id="offer-desc"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Short message shown for this deal"
-                rows={2}
-                required
-                className="mt-1"
-              />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="offer-desc">
+                  {t("admin.offers.descEn")} *
+                </Label>
+                <Textarea
+                  id="offer-desc"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Short message shown for this deal"
+                  rows={2}
+                  required
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="offer-desc-gu">
+                  {t("admin.offers.descGu")}
+                </Label>
+                <Textarea
+                  id="offer-desc-gu"
+                  value={descriptionGu}
+                  onChange={(e) => setDescriptionGu(e.target.value)}
+                  placeholder="આ ઓફર માટે ગુજરાતી સંદેશ"
+                  rows={2}
+                  className="mt-1"
+                />
+              </div>
             </div>
 
             <div className="flex items-center gap-2">
@@ -454,7 +600,9 @@ export default function AdminOffers() {
                 checked={isActive}
                 onCheckedChange={setIsActive}
               />
-              <Label htmlFor="offer-active">Offer is active</Label>
+              <Label htmlFor="offer-active">
+                {t("admin.offers.activeStatus")}
+              </Label>
             </div>
 
             <DialogFooter>
@@ -463,14 +611,14 @@ export default function AdminOffers() {
                 variant="outline"
                 onClick={() => setDialogOpen(false)}
               >
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button
                 type="submit"
                 disabled={createOffer.isPending || updateOffer.isPending}
                 className="bg-[#D9A404] font-bold text-[#163B22] hover:bg-[#276132] hover:text-white"
               >
-                {editing ? "Save Changes" : "Create Offer"}
+                {editing ? t("common.save") : t("admin.offers.addOffer")}
               </Button>
             </DialogFooter>
           </form>
@@ -485,27 +633,43 @@ export default function AdminOffers() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete {offerToDelete?.Title}?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {isGu
+                ? `${offerToDelete ? localizeText(offerToDelete.Title, offerToDelete.Title_gu) : ""} કાઢી નાખવી છે?`
+                : `Delete ${offerToDelete?.Title}?`}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              The product will return to its regular price immediately.
+              {isGu
+                ? "પ્રોડક્ટ તરત જ તેની નિયમિત કિંમત પર પાછું આવી જશે."
+                : "The product will return to its regular price immediately."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep offer</AlertDialogCancel>
+            <AlertDialogCancel>
+              {isGu ? "ઓફર રાખો" : "Keep offer"}
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 if (offerToDelete) {
                   deleteOffer.mutate(offerToDelete._id, {
-                    onSuccess: () => toast.success("Offer deleted"),
+                    onSuccess: () =>
+                      toast.success(isGu ? "ઓફર કાઢી નાખી" : "Offer deleted"),
                     onError: (err) =>
-                      toast.error(getErrorMessage(err, "Could not delete offer.")),
+                      toast.error(
+                        getErrorMessage(
+                          err,
+                          isGu
+                            ? "ઓફર કાઢી શકાઈ નહીં."
+                            : "Could not delete offer."
+                        )
+                      ),
                   })
                   setOfferToDelete(null)
                 }
               }}
               className="bg-[#C1440E] text-white hover:bg-[#a53311]"
             >
-              Delete
+              {t("common.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
