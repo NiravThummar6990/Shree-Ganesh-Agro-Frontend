@@ -74,22 +74,35 @@ export default function AdminLayout() {
               className="mr-1 shrink-0 data-[orientation=vertical]:h-4 sm:mr-2"
             />
 
-            <Breadcrumb className="min-w-0">
-              <BreadcrumbList className="flex-nowrap overflow-hidden">
+            <Breadcrumb className="min-w-0 flex-1 overflow-hidden">
+              <BreadcrumbList className="flex-nowrap items-center gap-1 overflow-hidden text-xs sm:gap-2 sm:text-sm">
                 {crumbs.map((crumb, index) => {
                   const isLast = index === crumbs.length - 1
+                  const hideOnMobile = crumbs.length > 2 && index === 0
                   return (
                     <Fragment key={crumb.path}>
-                      {index > 0 && <BreadcrumbSeparator className="shrink-0" />}
-                      <BreadcrumbItem className="min-w-0">
+                      {index > 0 && (
+                        <BreadcrumbSeparator
+                          className={`shrink-0 ${
+                            crumbs.length > 2 && index === 1
+                              ? "hidden sm:list-item"
+                              : ""
+                          }`}
+                        />
+                      )}
+                      <BreadcrumbItem
+                        className={`min-w-0 overflow-hidden ${
+                          isLast ? "" : "sm:shrink-0"
+                        } ${hideOnMobile ? "hidden sm:inline-flex" : ""}`}
+                      >
                         {isLast ? (
-                          <BreadcrumbPage className="truncate font-semibold text-[#163B22]">
+                          <BreadcrumbPage className="block min-w-0 truncate font-semibold text-[#163B22]">
                             {crumb.label}
                           </BreadcrumbPage>
                         ) : (
                           <BreadcrumbLink
                             render={<Link to={crumb.path} />}
-                            className="shrink-0 text-[#3A3229]/70 hover:text-[#163B22]"
+                            className="block min-w-0 truncate text-[#3A3229]/70 hover:text-[#163B22]"
                           >
                             {crumb.label}
                           </BreadcrumbLink>
@@ -102,9 +115,9 @@ export default function AdminLayout() {
             </Breadcrumb>
           </div>
 
-          <div className="ml-auto flex items-center gap-2.5">
+          <div className="ml-auto flex shrink-0 items-center gap-2.5">
             <LanguageSwitcher variant="admin" />
-            <span className="hidden rounded-full bg-[#EAF7DD] px-3 py-1 text-xs font-semibold text-[#163B22] sm:inline-block">
+            <span className="hidden rounded-full bg-[#EAF7DD] px-3 py-1 text-xs font-semibold text-[#163B22] md:inline-block">
               {currentTitle}
             </span>
           </div>

@@ -439,20 +439,20 @@ export default function AdminSalesReport() {
           </div>
 
           {/* Summary KPI Cards */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <Card className="border-l-4 border-l-[#276132] bg-white">
-              <CardContent className="flex items-center gap-3 p-4">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-[#276132]/12 text-[#276132]">
-                  <IndianRupee className="h-5 w-5" />
+              <CardContent className="flex items-center gap-2.5 p-3 sm:gap-3 sm:p-4">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#276132]/12 text-[#276132] sm:h-11 sm:w-11">
+                  <IndianRupee className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[11px] font-semibold tracking-wider text-[#3A3229]/70 uppercase">
+                  <p className="truncate text-[10px] font-semibold tracking-wider text-[#3A3229]/70 uppercase sm:text-[11px]">
                     {t("admin.reports.grossRevenue")}
                   </p>
-                  <p className="truncate font-heading text-2xl font-bold text-[#276132]">
+                  <p className="truncate font-heading text-lg font-bold text-[#276132] sm:text-2xl">
                     {formatPrice(report.summary.grossRevenue)}
                   </p>
-                  <p className="text-[11px] text-[#3A3229]/60">
+                  <p className="truncate text-[10px] text-[#3A3229]/60 sm:text-[11px]">
                     {report.summary.activeOrders} {t("admin.reports.totalOrders")}
                   </p>
                 </div>
@@ -460,18 +460,18 @@ export default function AdminSalesReport() {
             </Card>
 
             <Card className="border-l-4 border-l-[#0D9488] bg-white">
-              <CardContent className="flex items-center gap-3 p-4">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-[#0D9488]/12 text-[#0F766E]">
-                  <TrendingUp className="h-5 w-5" />
+              <CardContent className="flex items-center gap-2.5 p-3 sm:gap-3 sm:p-4">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#0D9488]/12 text-[#0F766E] sm:h-11 sm:w-11">
+                  <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[11px] font-semibold tracking-wider text-[#3A3229]/70 uppercase">
+                  <p className="truncate text-[10px] font-semibold tracking-wider text-[#3A3229]/70 uppercase sm:text-[11px]">
                     {t("admin.reports.deliveredRevenue")}
                   </p>
-                  <p className="truncate font-heading text-2xl font-bold text-[#0F766E]">
+                  <p className="truncate font-heading text-lg font-bold text-[#0F766E] sm:text-2xl">
                     {formatPrice(report.summary.deliveredRevenue)}
                   </p>
-                  <p className="text-[11px] text-[#3A3229]/60">
+                  <p className="truncate text-[10px] text-[#3A3229]/60 sm:text-[11px]">
                     {report.summary.deliveredOrders}{" "}
                     {t("orders.statuses.Delivered")}
                   </p>
@@ -480,18 +480,18 @@ export default function AdminSalesReport() {
             </Card>
 
             <Card className="border-l-4 border-l-[#D9A404] bg-white">
-              <CardContent className="flex items-center gap-3 p-4">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-[#D9A404]/15 text-[#B88600]">
-                  <ShoppingBag className="h-5 w-5" />
+              <CardContent className="flex items-center gap-2.5 p-3 sm:gap-3 sm:p-4">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#D9A404]/15 text-[#B88600] sm:h-11 sm:w-11">
+                  <ShoppingBag className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[11px] font-semibold tracking-wider text-[#3A3229]/70 uppercase">
+                  <p className="truncate text-[10px] font-semibold tracking-wider text-[#3A3229]/70 uppercase sm:text-[11px]">
                     {t("admin.reports.avgOrderValue")}
                   </p>
-                  <p className="truncate font-heading text-2xl font-bold text-[#B88600]">
+                  <p className="truncate font-heading text-lg font-bold text-[#B88600] sm:text-2xl">
                     {formatPrice(report.summary.averageOrderValue)}
                   </p>
-                  <p className="text-[11px] text-[#3A3229]/60">
+                  <p className="truncate text-[10px] text-[#3A3229]/60 sm:text-[11px]">
                     {report.summary.cancelledOrders}{" "}
                     {t("orders.statuses.Cancelled")}
                   </p>
@@ -500,18 +500,18 @@ export default function AdminSalesReport() {
             </Card>
 
             <Card className="border-l-4 border-l-[#7C3AED] bg-white">
-              <CardContent className="flex items-center gap-3 p-4">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-[#7C3AED]/12 text-[#6D28D9]">
-                  <Package className="h-5 w-5" />
+              <CardContent className="flex items-center gap-2.5 p-3 sm:gap-3 sm:p-4">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#7C3AED]/12 text-[#6D28D9] sm:h-11 sm:w-11">
+                  <Package className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[11px] font-semibold tracking-wider text-[#3A3229]/70 uppercase">
+                  <p className="truncate text-[10px] font-semibold tracking-wider text-[#3A3229]/70 uppercase sm:text-[11px]">
                     {t("admin.reports.itemsSold")}
                   </p>
-                  <p className="truncate font-heading text-2xl font-bold text-[#6D28D9]">
+                  <p className="truncate font-heading text-lg font-bold text-[#6D28D9] sm:text-2xl">
                     {report.summary.totalItemsSold}
                   </p>
-                  <p className="text-[11px] text-[#3A3229]/60">
+                  <p className="truncate text-[10px] text-[#3A3229]/60 sm:text-[11px]">
                     COD: {report.paymentBreakdown.COD.count} ·{" "}
                     {t("orders.paymentLabels.ONLINE")}:{" "}
                     {report.paymentBreakdown.ONLINE.count}

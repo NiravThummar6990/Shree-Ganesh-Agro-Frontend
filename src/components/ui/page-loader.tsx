@@ -117,17 +117,17 @@ export function DashboardSkeleton() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {Array.from({ length: 8 }, (_, index) => (
           <div
             key={index}
-            className="flex items-center gap-4 rounded-lg border border-[#276132]/10 border-l-4 border-l-[#276132]/30 bg-white p-4 shadow-xs"
+            className="flex items-center gap-2.5 rounded-lg border border-[#276132]/10 border-l-4 border-l-[#276132]/30 bg-white p-3 shadow-xs sm:gap-4 sm:p-4"
           >
-            <Skeleton className="h-12 w-12 shrink-0 rounded-md bg-[#EAF2E7]" />
-            <div className="flex-1 space-y-2">
-              <Skeleton className="h-3 w-24 bg-[#EAF2E7]" />
-              <Skeleton className="h-6 w-20 bg-[#D9E7D5]" />
-              <Skeleton className="h-3 w-28 bg-[#F3F7F2]" />
+            <Skeleton className="h-9 w-9 shrink-0 rounded-md bg-[#EAF2E7] sm:h-12 sm:w-12" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <Skeleton className="h-3 w-full max-w-24 bg-[#EAF2E7]" />
+              <Skeleton className="h-6 w-16 bg-[#D9E7D5]" />
+              <Skeleton className="h-3 w-full max-w-28 bg-[#F3F7F2]" />
             </div>
           </div>
         ))}

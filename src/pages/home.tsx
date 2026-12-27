@@ -84,7 +84,7 @@ const Home = () => {
               <span className="h-2 w-2 animate-pulse rounded-full bg-[#D0FFAF]" />
               {t("home.heroBadge")}
             </span>
-
+    
             <HeroHeading />
 
             <motion.div

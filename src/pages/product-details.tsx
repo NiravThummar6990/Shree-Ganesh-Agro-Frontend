@@ -329,7 +329,7 @@ export default function ProductDetails() {
                       <Button
                         type="button"
                         onClick={() => navigate(`/admin/products/${product.id}`)}
-                        className="h-12 flex-1 rounded-full bg-[#163B22] font-bold text-white hover:bg-[#276132]"
+                        className="h-12 w-full rounded-full bg-[#163B22] font-bold text-white hover:bg-[#276132] sm:flex-1"
                       >
                         {t("admin.products.editProduct")}
                       </Button>
@@ -338,7 +338,7 @@ export default function ProductDetails() {
                         type="button"
                         variant="outline"
                         onClick={() => navigate("/admin")}
-                        className="h-12 rounded-full border-[#276132]/25 px-6 font-semibold text-[#163B22] hover:bg-[#EAF7DD]"
+                        className="h-12 w-full rounded-full border-[#276132]/25 px-6 font-semibold text-[#163B22] hover:bg-[#EAF7DD] sm:w-auto"
                       >
                         {t("nav.adminPanel")}
                       </Button>
@@ -385,7 +385,7 @@ export default function ProductDetails() {
                           type="button"
                           disabled={!product.inStock}
                           onClick={handleAddToCart}
-                          className="h-12 flex-1 rounded-full bg-[#D9A404] font-bold text-[#163B22] hover:bg-[#276132] hover:text-white disabled:opacity-50"
+                          className="h-12 w-full rounded-full bg-[#D9A404] font-bold text-[#163B22] hover:bg-[#276132] hover:text-white disabled:opacity-50 sm:flex-1"
                         >
                           <ShoppingCart className="mr-2 h-5 w-5" />
                           {product.inStock
@@ -397,7 +397,7 @@ export default function ProductDetails() {
                           <Button
                             type="button"
                             onClick={handleBuyNow}
-                            className="h-12 flex-1 rounded-full bg-[#163B22] font-bold text-white hover:bg-[#276132]"
+                            className="h-12 w-full rounded-full bg-[#163B22] font-bold text-white hover:bg-[#276132] sm:flex-1"
                           >
                             <Zap className="mr-2 h-4 w-4 text-[#D9A404]" />
                             {t("productDetails.buyNow")}
@@ -408,7 +408,7 @@ export default function ProductDetails() {
                           type="button"
                           variant="outline"
                           onClick={() => navigate("/contact")}
-                          className="h-12 rounded-full border-[#276132]/25 px-6 font-semibold text-[#163B22] hover:bg-[#EAF7DD]"
+                          className="h-12 w-full rounded-full border-[#276132]/25 px-6 font-semibold text-[#163B22] hover:bg-[#EAF7DD] sm:w-auto"
                         >
                           {t("nav.contact")}
                         </Button>

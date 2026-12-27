@@ -33,7 +33,7 @@ export function LanguageSwitcher({
         <Languages
           className={cn(
             "ml-2 mr-1 size-3.5 shrink-0",
-            isStorefront ? "text-[#D9A404]" : "text-[#276132]"
+            isStorefront ? "text-[#D9A404]" : "hidden text-[#276132] sm:block"
           )}
           aria-hidden="true"
         />
@@ -43,7 +43,7 @@ export function LanguageSwitcher({
         onClick={() => setLanguage("en")}
         aria-pressed={lang === "en"}
         className={cn(
-          "rounded-full px-2.5 py-1 transition-all",
+          "rounded-full px-2 py-1 transition-all sm:px-2.5",
           lang === "en"
             ? isStorefront
               ? "bg-[#D9A404] font-semibold text-[#163B22] shadow-xs"
@@ -60,7 +60,7 @@ export function LanguageSwitcher({
         onClick={() => setLanguage("gu")}
         aria-pressed={lang === "gu"}
         className={cn(
-          "rounded-full px-2.5 py-1 transition-all",
+          "rounded-full px-2 py-1 transition-all sm:px-2.5",
           lang === "gu"
             ? isStorefront
               ? "bg-[#D9A404] font-semibold text-[#163B22] shadow-xs"

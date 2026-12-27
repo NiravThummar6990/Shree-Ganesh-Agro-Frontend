@@ -87,27 +87,27 @@ export default function StatCard({
 
   const card = (
     <div
-      className={`flex h-full items-center gap-4 rounded-lg border border-[#276132]/12 border-l-4 ${styles.border} bg-white px-4 py-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md`}
+      className={`flex h-full items-center gap-2.5 rounded-lg border border-[#276132]/12 border-l-4 ${styles.border} bg-white px-3 py-3 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md sm:gap-4 sm:px-4 sm:py-4`}
     >
       <div
-        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-md ${styles.iconBg} ${styles.iconText}`}
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md sm:h-12 sm:w-12 ${styles.iconBg} ${styles.iconText}`}
       >
         {icon}
       </div>
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[11px] font-semibold tracking-wider text-[#3A3229]/70 uppercase">
+        <p className="truncate text-[10px] font-semibold tracking-wider text-[#3A3229]/70 uppercase sm:text-[11px]">
           {label}
         </p>
 
         <p
-          className={`mt-0.5 truncate font-heading text-2xl font-bold sm:text-[26px] ${styles.valueText}`}
+          className={`mt-0.5 truncate font-heading text-lg font-bold sm:text-2xl lg:text-[26px] ${styles.valueText}`}
         >
           {value}
         </p>
 
         {hint && (
-          <p className="mt-0.5 truncate text-[11px] text-[#3A3229]/55">
+          <p className="mt-0.5 truncate text-[10px] text-[#3A3229]/55 sm:text-[11px]">
             {hint}
           </p>
         )}

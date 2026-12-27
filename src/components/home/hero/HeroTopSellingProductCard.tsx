@@ -129,14 +129,20 @@ const HeroTopSellingProductCard: React.FC<TopSellingProductCardProps> = ({
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-dashed border-[#276132]/12 pt-2">
-          <div className="min-w-0">
-            <div className="flex items-baseline gap-1">
-              <span className="font-mono text-sm font-bold text-[#163B22] sm:text-base">
+        <div
+          className={`border-t border-dashed border-[#276132]/12 pt-2 ${
+            !onAddToCart && actionHref
+              ? "flex flex-col gap-2"
+              : "flex items-center justify-between gap-2"
+          }`}
+        >
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0">
+              <span className="whitespace-nowrap font-mono text-sm font-bold text-[#163B22] sm:text-base">
                 ₹{price.toLocaleString("en-IN")}
               </span>
               {originalPrice && originalPrice > price && (
-                <span className="font-mono text-[10px] text-[#3A3229]/45 line-through">
+                <span className="whitespace-nowrap font-mono text-[10px] text-[#3A3229]/45 line-through">
                   ₹{originalPrice.toLocaleString("en-IN")}
                 </span>
               )}
@@ -163,7 +169,7 @@ const HeroTopSellingProductCard: React.FC<TopSellingProductCardProps> = ({
           ) : actionHref ? (
             <Link
               to={actionHref}
-              className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg border border-[#276132]/25 bg-[#F3F7F2] px-2.5 text-[11px] font-bold text-[#163B22] transition-colors hover:bg-[#163B22] hover:text-white"
+              className="inline-flex h-8 w-full items-center justify-center rounded-lg border border-[#276132]/25 bg-[#F3F7F2] px-2.5 text-[11px] font-bold text-[#163B22] transition-colors hover:bg-[#163B22] hover:text-white"
             >
               {resolvedActionLabel}
             </Link>

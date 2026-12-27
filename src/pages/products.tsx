@@ -938,13 +938,13 @@ const Products = () => {
                     </div>
 
                     <div className="flex items-center justify-between gap-2 border-t border-dashed border-[#194023]/12 pt-2">
-                      <div className="min-w-0">
-                        <div className="flex items-baseline gap-1">
-                          <span className="font-mono text-sm font-bold text-[#163B22] sm:text-base">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-baseline gap-x-1 gap-y-0">
+                          <span className="whitespace-nowrap font-mono text-sm font-bold text-[#163B22] sm:text-base">
                             ₹{product.price.toLocaleString("en-IN")}
                           </span>
                           {product.originalPrice && (
-                            <span className="font-mono text-[10px] text-[#3A3229]/45 line-through">
+                            <span className="whitespace-nowrap font-mono text-[10px] text-[#3A3229]/45 line-through">
                               ₹{product.originalPrice.toLocaleString("en-IN")}
                             </span>
                           )}
