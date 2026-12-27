@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { FC, FormEvent, KeyboardEvent } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import {
@@ -74,11 +74,36 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
   const [selectedIndex, setSelectedIndex] = useState(0)
   const [isSuggestionsOpen, setIsSuggestionsOpen] = useState(false)
 
+  const headerRef = useRef<HTMLElement>(null)
   const navigate = useNavigate()
   const location = useLocation()
   const logoutMutation = useLogout()
   const { cartCount } = useCart()
   const { t, localizeText, localizeUnit } = useAppLanguage()
+
+  const routeKey = `${location.pathname}${location.search}`
+  const [prevRouteKey, setPrevRouteKey] = useState(routeKey)
+  if (prevRouteKey !== routeKey) {
+    setPrevRouteKey(routeKey)
+    setIsSearchOpen(false)
+    setIsSuggestionsOpen(false)
+    setIsMenuOpen(false)
+  }
+
+  useEffect(() => {
+    if (!isSearchOpen) return
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        headerRef.current &&
+        !headerRef.current.contains(event.target as Node)
+      ) {
+        setIsSearchOpen(false)
+        setIsSuggestionsOpen(false)
+      }
+    }
+    document.addEventListener("pointerdown", handlePointerDown)
+    return () => document.removeEventListener("pointerdown", handlePointerDown)
+  }, [isSearchOpen])
 
   const isActive = (link: string) => location.pathname === link
   const isAdmin = isLoggedIn && user?.Role === "Admin"
@@ -120,6 +145,7 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
   const handleSearchKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Escape") {
       setIsSuggestionsOpen(false)
+      setIsSearchOpen(false)
       return
     }
 
@@ -236,13 +262,20 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
   )
 
   return (
-    <header className="relative flex items-center justify-between gap-2 px-2">
+    <header
+      ref={headerRef}
+      className="relative flex items-center justify-between gap-2 px-2"
+    >
       {/* Logo */}
       <Link
         to="/"
         className="shrink-0"
         aria-label="Shree Ganesh Agro Home"
-        onClick={() => setIsMenuOpen(false)}
+        onClick={() => {
+          setIsMenuOpen(false)
+          setIsSearchOpen(false)
+          setIsSuggestionsOpen(false)
+        }}
       >
         <img
           src="/image/logo.webp"
@@ -386,6 +419,10 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
         {!isAdmin && (
           <Link
             to="/cart"
+            onClick={() => {
+              setIsSearchOpen(false)
+              setIsSuggestionsOpen(false)
+            }}
             aria-label={`Shopping cart with ${cartCount} items`}
             title={`Cart (${cartCount})`}
             className="relative rounded-full p-2 text-white transition hover:bg-white/10"
@@ -491,7 +528,16 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
         )}
 
         {/* Mobile Menu Sheet */}
-        <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
+        <Sheet
+          open={isMenuOpen}
+          onOpenChange={(open) => {
+            setIsMenuOpen(open)
+            if (open) {
+              setIsSearchOpen(false)
+              setIsSuggestionsOpen(false)
+            }
+          }}
+        >
           <SheetTrigger
             render={
               <Button
