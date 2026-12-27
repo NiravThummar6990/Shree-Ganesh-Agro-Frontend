@@ -166,7 +166,7 @@ const OfferSlider: React.FC = () => {
                 type="button"
                 onClick={prevSlide}
                 aria-label="Previous offer"
-                className="absolute top-1/2 left-2 z-20 -translate-y-1/2 rounded-full bg-white/75 p-1.5 shadow-md backdrop-blur-sm transition hover:bg-white sm:left-3 sm:p-2.5 md:left-4 md:p-3"
+                className="absolute top-1/2 left-2 z-20 -translate-y-1/2 rounded-full bg-white/75 p-1.5 shadow-md backdrop-blur-sm transition hover:bg-white active:scale-95 active:bg-white sm:left-3 sm:p-2.5 md:left-4 md:p-3"
               >
                 <ChevronLeft className="h-3.5 w-3.5 text-[#163B22] sm:h-4 sm:w-4 md:h-5 md:w-5" />
               </button>
@@ -175,7 +175,7 @@ const OfferSlider: React.FC = () => {
                 type="button"
                 onClick={nextSlide}
                 aria-label="Next offer"
-                className="absolute top-1/2 right-2 z-20 -translate-y-1/2 rounded-full bg-white/75 p-1.5 shadow-md backdrop-blur-sm transition hover:bg-white sm:right-3 sm:p-2.5 md:right-4 md:p-3"
+                className="absolute top-1/2 right-2 z-20 -translate-y-1/2 rounded-full bg-white/75 p-1.5 shadow-md backdrop-blur-sm transition hover:bg-white active:scale-95 active:bg-white sm:right-3 sm:p-2.5 md:right-4 md:p-3"
               >
                 <ChevronRight className="h-3.5 w-3.5 text-[#163B22] sm:h-4 sm:w-4 md:h-5 md:w-5" />
               </button>

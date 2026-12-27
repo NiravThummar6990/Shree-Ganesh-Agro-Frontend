@@ -87,7 +87,7 @@ export default function StatCard({
 
   const card = (
     <div
-      className={`flex h-full items-center gap-2.5 rounded-lg border border-[#276132]/12 border-l-4 ${styles.border} bg-white px-3 py-3 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md sm:gap-4 sm:px-4 sm:py-4`}
+      className={`flex h-full items-center gap-2.5 rounded-lg border border-[#276132]/12 border-l-4 ${styles.border} bg-white px-3 py-3 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] active:shadow-md sm:gap-4 sm:px-4 sm:py-4`}
     >
       <div
         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md sm:h-12 sm:w-12 ${styles.iconBg} ${styles.iconText}`}

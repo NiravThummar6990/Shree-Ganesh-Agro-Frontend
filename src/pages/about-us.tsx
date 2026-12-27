@@ -191,7 +191,7 @@ const AboutUs = () => {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.2 }}
                   transition={{ duration: 0.3, delay: idx * 0.05 }}
-                  className="group flex h-full flex-col justify-between rounded-2xl border border-[#276132]/15 bg-white p-5 shadow-[0_8px_24px_rgba(22,59,34,0.06)] transition-all duration-300 hover:-translate-y-1 hover:border-[#276132]/35 hover:shadow-[0_14px_32px_rgba(22,59,34,0.12)]"
+                  className="group flex h-full flex-col justify-between rounded-2xl border border-[#276132]/15 bg-white p-5 shadow-[0_8px_24px_rgba(22,59,34,0.06)] transition-all duration-300 hover:-translate-y-1 hover:border-[#276132]/35 hover:shadow-[0_14px_32px_rgba(22,59,34,0.12)] active:scale-[0.985] active:shadow-[0_14px_32px_rgba(22,59,34,0.12)]"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div
@@ -365,17 +365,18 @@ const AboutUs = () => {
                   viewport={{ once: true, amount: 0.2 }}
                   transition={{ duration: 0.3, delay: idx * 0.05 }}
                   whileHover={{ y: -3 }}
+                  whileTap={{ scale: 0.985 }}
                   className="h-full"
                 >
                   <Link
                     to={item.to}
-                    className="group flex h-full flex-col overflow-hidden rounded-xl border border-[#276132]/15 bg-white shadow-sm transition-shadow hover:shadow-md"
+                    className="group flex h-full flex-col overflow-hidden rounded-xl border border-[#276132]/15 bg-white shadow-sm transition-shadow hover:shadow-md active:shadow-md"
                   >
                     <div className="aspect-[4/3] w-full overflow-hidden bg-[#FAF3E4]">
                       <img
                         src={item.image}
                         alt={item.title}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 group-active:scale-105"
                       />
                     </div>
                     <div className="flex flex-1 flex-col p-3.5 sm:p-4">

@@ -32,13 +32,13 @@ const HeroProductCard: React.FC<HeroProductCardProps> = ({
 }) => {
   return (
     <div
-      className={`group flex flex-col items-center overflow-hidden rounded-sm bg-white shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${className}`}
+      className={`group flex flex-col items-center overflow-hidden rounded-sm bg-white shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-xl active:scale-[0.985] active:shadow-xl ${className}`}
     >
       <div className="relative w-full overflow-hidden">
         <img
           src={img}
           alt={name}
-          className="h-24 w-full object-cover transition-transform duration-300 group-hover:scale-105 sm:h-28 md:h-32"
+          className="h-24 w-full object-cover transition-transform duration-300 group-hover:scale-105 group-active:scale-105 sm:h-28 md:h-32"
         />
         {badge && (
           <span
@@ -61,7 +61,7 @@ const HeroProductCard: React.FC<HeroProductCardProps> = ({
         <button
           type="button"
           onClick={onButtonClick}
-          className="w-full rounded-full bg-[#276132] px-3 py-1.5 text-[10px] font-semibold text-white shadow transition-all duration-200 hover:bg-[#163B22] sm:text-xs"
+          className="w-full rounded-full bg-[#276132] px-3 py-1.5 text-[10px] font-semibold text-white shadow transition-all duration-200 hover:bg-[#163B22] active:scale-95 active:bg-[#163B22] sm:text-xs"
         >
           {buttonLabel}
         </button>

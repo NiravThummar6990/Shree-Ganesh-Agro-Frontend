@@ -155,6 +155,7 @@ const Home = () => {
                     ease: "easeOut",
                   }}
                   whileHover={{ y: -4 }}
+                  whileTap={{ scale: 0.985 }}
                   className="h-full"
                 >
                   <HeroProductCard
@@ -284,6 +285,7 @@ const Home = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.15 }}
                 transition={{ duration: 0.35, delay: index * 0.06 }}
+                whileTap={{ scale: 0.985 }}
                 className="h-full"
               >
                 <HeroTopSellingProductCard

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { Loader2, ShoppingBag, SlidersHorizontal, Star, X } from "lucide-react"
 import { motion } from "motion/react"
@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import ShoppingCartIcon from "@/components/ui/shopping-cart-icon"
+import type { AnimatedIconHandle } from "@/components/ui/types"
 import { useCart } from "@/context/cart-context"
 import { useIsAdmin } from "@/features/auth/useCurrentUser"
 import type { ProductSort } from "@/features/products/product.types"
@@ -39,6 +40,51 @@ import { useAppLanguage } from "@/i18n"
 
 const PRODUCTS_PER_PAGE = 20
 const SKELETON_COUNT = 8
+
+function ProductCartButton({
+  ariaLabel,
+  disabled,
+  onClick,
+}: {
+  ariaLabel: string
+  disabled: boolean
+  onClick: () => void
+}) {
+  const iconRef = useRef<AnimatedIconHandle>(null)
+  const tapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (tapTimerRef.current) clearTimeout(tapTimerRef.current)
+    }
+  }, [])
+
+  const handleClick = () => {
+    if (tapTimerRef.current) clearTimeout(tapTimerRef.current)
+    iconRef.current?.startAnimation()
+    tapTimerRef.current = setTimeout(() => {
+      iconRef.current?.stopAnimation()
+      tapTimerRef.current = null
+    }, 650)
+    onClick()
+  }
+
+  return (
+    <Button
+      type="button"
+      aria-label={ariaLabel}
+      disabled={disabled}
+      onClick={handleClick}
+      onMouseEnter={() => iconRef.current?.startAnimation()}
+      onMouseLeave={() => iconRef.current?.stopAnimation()}
+      className="h-8 w-8 shrink-0 rounded-lg bg-[#D9A404] p-0 font-semibold text-[#163B22] shadow-xs transition-all duration-200 hover:bg-[#276132] hover:text-white active:scale-95 active:bg-[#276132] active:text-white disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 sm:w-9"
+    >
+      <span className="pointer-events-none flex items-center justify-center">
+        <ShoppingCartIcon ref={iconRef} size={17} />
+      </span>
+    </Button>
+  )
+}
 
 const SORT_OPTION_VALUES: ProductSort[] = [
   "newest",
@@ -869,7 +915,8 @@ const Products = () => {
                     ease: "easeOut",
                   }}
                   whileHover={{ y: -3 }}
-                  className="group relative flex flex-col overflow-hidden rounded-xl border border-[#276132]/12 bg-white shadow-xs transition-all duration-300 hover:border-[#276132]/30 hover:shadow-[0_10px_24px_rgba(22,59,34,0.12)]"
+                  whileTap={{ scale: 0.985 }}
+                  className="group relative flex flex-col overflow-hidden rounded-xl border border-[#276132]/12 bg-white shadow-xs transition-all duration-300 hover:border-[#276132]/30 hover:shadow-[0_10px_24px_rgba(22,59,34,0.12)] active:border-[#276132]/30 active:shadow-[0_10px_24px_rgba(22,59,34,0.12)]"
                 >
                   {/* Product Image */}
                   <div className="relative h-28 w-full shrink-0 overflow-hidden bg-[#FAF3E4] sm:h-32 md:h-36">
@@ -882,7 +929,7 @@ const Products = () => {
                         src={product.image}
                         alt={productName}
                         loading="lazy"
-                        className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${
+                        className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 group-active:scale-105 ${
                           product.inStock ? "" : "opacity-60 grayscale-[30%]"
                         }`}
                       />
@@ -958,20 +1005,16 @@ const Products = () => {
                       {isAdmin ? (
                         <Link
                           to={`/admin/products/${product.id}`}
-                          className="inline-flex h-8 shrink-0 items-center rounded-lg border border-[#276132]/25 bg-[#F3F7F2] px-2.5 text-[11px] font-semibold text-[#163B22] transition-colors hover:bg-[#163B22] hover:text-white"
+                          className="inline-flex h-8 shrink-0 items-center rounded-lg border border-[#276132]/25 bg-[#F3F7F2] px-2.5 text-[11px] font-semibold text-[#163B22] transition-all hover:bg-[#163B22] hover:text-white active:scale-95 active:bg-[#163B22] active:text-white"
                         >
                           {t("common.edit")}
                         </Link>
                       ) : (
-                        <Button
-                          type="button"
-                          aria-label={productName}
+                        <ProductCartButton
+                          ariaLabel={productName}
                           disabled={!product.inStock}
                           onClick={() => addToCart(product)}
-                          className="h-8 w-8 shrink-0 rounded-lg bg-[#D9A404] p-0 font-semibold text-[#163B22] shadow-xs transition-colors duration-200 hover:bg-[#276132] hover:text-white disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 sm:w-9"
-                        >
-                          <ShoppingCartIcon size={17} />
-                        </Button>
+                        />
                       )}
                     </div>
                   </div>

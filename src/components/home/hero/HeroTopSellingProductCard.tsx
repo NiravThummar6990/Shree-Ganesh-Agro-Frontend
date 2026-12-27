@@ -1,10 +1,11 @@
-import React from "react"
+import React, { useEffect, useRef } from "react"
 import { Link } from "react-router-dom"
 import { Star } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import ShoppingCartIcon from "@/components/ui/shopping-cart-icon"
+import type { AnimatedIconHandle } from "@/components/ui/types"
 
 import { useAppLanguage } from "@/i18n"
 
@@ -42,6 +43,24 @@ const HeroTopSellingProductCard: React.FC<TopSellingProductCardProps> = ({
   actionLabel,
 }) => {
   const { t, isGu } = useAppLanguage()
+  const cartIconRef = useRef<AnimatedIconHandle>(null)
+  const tapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (tapTimerRef.current) clearTimeout(tapTimerRef.current)
+    }
+  }, [])
+
+  const triggerCartClick = () => {
+    if (tapTimerRef.current) clearTimeout(tapTimerRef.current)
+    cartIconRef.current?.startAnimation()
+    tapTimerRef.current = setTimeout(() => {
+      cartIconRef.current?.stopAnimation()
+      tapTimerRef.current = null
+    }, 650)
+    onAddToCart?.()
+  }
   const resolvedActionLabel = actionLabel ?? t("products.viewDetails")
   const computedDiscount =
     originalPrice && originalPrice > price
@@ -57,7 +76,7 @@ const HeroTopSellingProductCard: React.FC<TopSellingProductCardProps> = ({
         src={img}
         alt={name}
         loading="lazy"
-        className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${
+        className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 group-active:scale-105 ${
           inStock ? "" : "opacity-60 grayscale-[30%]"
         }`}
       />
@@ -105,7 +124,7 @@ const HeroTopSellingProductCard: React.FC<TopSellingProductCardProps> = ({
   )
 
   return (
-    <article className="group flex h-full w-full flex-col overflow-hidden rounded-xl border border-[#276132]/12 bg-white shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-[#276132]/30 hover:shadow-[0_10px_24px_rgba(22,59,34,0.12)]">
+    <article className="group flex h-full w-full flex-col overflow-hidden rounded-xl border border-[#276132]/12 bg-white shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-[#276132]/30 hover:shadow-[0_10px_24px_rgba(22,59,34,0.12)] active:scale-[0.985] active:border-[#276132]/30 active:shadow-[0_10px_24px_rgba(22,59,34,0.12)]">
       {detailHref ? (
         <Link to={detailHref} aria-label={`View ${name}`} className="block">
           {imageContent}
@@ -158,18 +177,22 @@ const HeroTopSellingProductCard: React.FC<TopSellingProductCardProps> = ({
             <Button
               type="button"
               disabled={!inStock}
-              onClick={onAddToCart}
+              onClick={triggerCartClick}
+              onMouseEnter={() => cartIconRef.current?.startAnimation()}
+              onMouseLeave={() => cartIconRef.current?.stopAnimation()}
               aria-label={
                 inStock ? `Add ${name} to cart` : `${name} is out of stock`
               }
-              className="h-8 w-8 shrink-0 rounded-lg bg-[#D9A404] p-0 font-bold text-[#163B22] shadow-xs transition-colors hover:bg-[#276132] hover:text-white disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 sm:w-9"
+              className="h-8 w-8 shrink-0 rounded-lg bg-[#D9A404] p-0 font-bold text-[#163B22] shadow-xs transition-all hover:bg-[#276132] hover:text-white active:scale-95 active:bg-[#276132] active:text-white disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 sm:w-9"
             >
-              <ShoppingCartIcon size={17} />
+              <span className="pointer-events-none flex items-center justify-center">
+                <ShoppingCartIcon ref={cartIconRef} size={17} />
+              </span>
             </Button>
           ) : actionHref ? (
             <Link
               to={actionHref}
-              className="inline-flex h-8 w-full items-center justify-center rounded-lg border border-[#276132]/25 bg-[#F3F7F2] px-2.5 text-[11px] font-bold text-[#163B22] transition-colors hover:bg-[#163B22] hover:text-white"
+              className="inline-flex h-8 w-full items-center justify-center rounded-lg border border-[#276132]/25 bg-[#F3F7F2] px-2.5 text-[11px] font-bold text-[#163B22] transition-all hover:bg-[#163B22] hover:text-white active:scale-[0.98] active:bg-[#163B22] active:text-white"
             >
               {resolvedActionLabel}
             </Link>

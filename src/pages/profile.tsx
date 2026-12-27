@@ -419,10 +419,11 @@ const Profile = () => {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35, delay: 0.08 + idx * 0.06 }}
                 whileHover={{ y: -3 }}
+                whileTap={{ scale: 0.985 }}
               >
                 <Link
                   to={item.to}
-                  className="group flex h-full items-start gap-3.5 rounded-2xl border border-[#194023]/15 bg-white p-4 shadow-xs transition-shadow hover:border-[#276132]/40 hover:shadow-md"
+                  className="group flex h-full items-start gap-3.5 rounded-2xl border border-[#194023]/15 bg-white p-4 shadow-xs transition-all hover:border-[#276132]/40 hover:shadow-md active:border-[#276132]/40 active:shadow-md"
                 >
                 <div
                   className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${item.accent}`}

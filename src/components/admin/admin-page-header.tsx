@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useRef,
   type ForwardRefExoticComponent,
   type ReactNode,
@@ -31,6 +32,38 @@ export default function AdminPageHeader({
   className = "",
 }: AdminPageHeaderProps) {
   const iconRef = useRef<AnimatedIconHandle>(null)
+  const tapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (tapTimerRef.current) clearTimeout(tapTimerRef.current)
+    }
+  }, [])
+
+  const handleMouseEnter = () => {
+    if (tapTimerRef.current) {
+      clearTimeout(tapTimerRef.current)
+      tapTimerRef.current = null
+    }
+    iconRef.current?.startAnimation()
+  }
+
+  const handleMouseLeave = () => {
+    if (tapTimerRef.current) {
+      clearTimeout(tapTimerRef.current)
+      tapTimerRef.current = null
+    }
+    iconRef.current?.stopAnimation()
+  }
+
+  const handleClick = () => {
+    if (tapTimerRef.current) clearTimeout(tapTimerRef.current)
+    iconRef.current?.startAnimation()
+    tapTimerRef.current = setTimeout(() => {
+      iconRef.current?.stopAnimation()
+      tapTimerRef.current = null
+    }, 750)
+  }
 
   return (
     <div
@@ -38,15 +71,18 @@ export default function AdminPageHeader({
     >
       <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
         {Icon && (
-          <div
-            onMouseEnter={() => iconRef.current?.startAnimation()}
-            onMouseLeave={() => iconRef.current?.stopAnimation()}
-            className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[#276132]/20 bg-[#163B22] text-white shadow-sm transition-all duration-200 hover:bg-[#276132] hover:ring-4 hover:ring-[#D9A404]/25 sm:h-13 sm:w-13"
+          <button
+            type="button"
+            aria-label={title}
+            onClick={handleClick}
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={handleMouseLeave}
+            className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[#276132]/20 bg-[#163B22] text-white shadow-sm transition-all duration-200 hover:bg-[#276132] hover:ring-4 hover:ring-[#D9A404]/25 active:scale-95 active:bg-[#276132] active:ring-4 active:ring-[#D9A404]/25 sm:h-13 sm:w-13"
           >
             <span className="pointer-events-none flex items-center justify-center">
               <Icon ref={iconRef} size={26} strokeWidth={2} />
             </span>
-          </div>
+          </button>
         )}
 
         <div className="min-w-0">
