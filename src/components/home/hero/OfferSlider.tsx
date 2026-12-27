@@ -96,7 +96,7 @@ const OfferSlider: React.FC = () => {
       <div
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
-        className="relative w-full max-w-[380px] overflow-hidden rounded-xl border border-white/15 bg-[#EAF7DD] shadow-[0_14px_34px_rgba(0,0,0,0.28)] sm:max-w-[380px] md:max-w-[420px] lg:w-[340px] lg:shadow-[0_22px_60px_rgba(0,0,0,0.32)] xl:w-[390px]"
+        className="relative w-full max-w-[380px] overflow-hidden rounded-sm border border-white/15 bg-[#EAF7DD] shadow-[0_14px_34px_rgba(0,0,0,0.28)] sm:max-w-[380px] md:max-w-[420px] lg:w-[340px] lg:shadow-[0_22px_60px_rgba(0,0,0,0.32)] xl:w-[390px]"
       >
         <div className="relative h-64 w-full sm:h-[320px] md:h-[370px] lg:h-[510px] xl:h-[550px]">
           <AnimatePresence mode="wait">
