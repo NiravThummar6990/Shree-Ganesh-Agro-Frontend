@@ -264,12 +264,12 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
   return (
     <header
       ref={headerRef}
-      className="relative flex items-center justify-between gap-2 px-2"
+      className="relative flex items-center justify-between gap-1.5 px-0 sm:gap-2 sm:px-2"
     >
       {/* Logo */}
       <Link
         to="/"
-        className="shrink-0"
+        className="min-w-0 shrink"
         aria-label="Shree Ganesh Agro Home"
         onClick={() => {
           setIsMenuOpen(false)
@@ -280,7 +280,7 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
         <img
           src="/image/logo.webp"
           alt="Shree Ganesh Agro"
-          className="h-9 w-auto sm:h-10 md:h-12"
+          className="h-7 w-auto max-w-full sm:h-10 md:h-12"
         />
       </Link>
 
@@ -398,7 +398,7 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
       </div>
 
       {/* Right Side Controls */}
-      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 md:gap-2.5">
+      <div className="flex shrink-0 items-center gap-0.5 sm:gap-2 md:gap-2.5">
         <LanguageSwitcher variant="storefront" className="hidden sm:inline-flex" />
         <LanguageSwitcher variant="compact" className="sm:hidden" />
         {/* Mobile Search Toggle */}
@@ -410,9 +410,9 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
           }}
           aria-label="Toggle search"
           aria-expanded={isSearchOpen}
-          className="rounded-full p-2 text-white transition hover:bg-white/10 lg:hidden"
+          className="rounded-full p-1.5 text-white transition hover:bg-white/10 active:bg-white/15 sm:p-2 lg:hidden"
         >
-          <Search className="h-5 w-5" />
+          <Search className="size-5" />
         </button>
 
         {/* Cart with live item count (hidden for Admin) */}
@@ -425,9 +425,9 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
             }}
             aria-label={`Shopping cart with ${cartCount} items`}
             title={`Cart (${cartCount})`}
-            className="relative rounded-full p-2 text-white transition hover:bg-white/10"
+            className="relative rounded-full p-1.5 text-white transition hover:bg-white/10 active:bg-white/15 sm:p-2"
           >
-            <ShoppingCart className="h-5 w-5 sm:h-[22px] sm:w-[22px]" />
+            <ShoppingCart className="size-5 sm:size-[22px]" />
 
             {cartCount > 0 && (
               <Badge className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#D9A404] px-1 text-[10px] font-bold text-[#163B22]">
@@ -545,11 +545,11 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
                 variant="ghost"
                 size="icon"
                 aria-label="Open menu"
-                className="rounded-full text-white hover:bg-white/10 hover:text-white lg:hidden"
+                className="size-9 shrink-0 rounded-full text-white hover:bg-white/10 hover:text-white active:bg-white/15 lg:hidden"
               />
             }
           >
-            <Menu className="h-6 w-6" />
+            <Menu className="size-6" />
           </SheetTrigger>
 
           <SheetContent

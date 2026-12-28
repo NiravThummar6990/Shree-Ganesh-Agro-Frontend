@@ -11,7 +11,11 @@ export default function Registration() {
       <div className="pointer-events-none absolute -top-32 -right-32 z-0 h-96 w-96 rounded-full bg-[#D9A404] opacity-20 blur-[120px]" />
       <div className="pointer-events-none absolute -bottom-32 -left-32 z-0 h-76 w-96 rounded-full bg-[#B5651D] opacity-20 blur-[120px]" />
 
-      <GravityStarsBackground className="absolute inset-0 z-[1]" />
+      <GravityStarsBackground
+        starsSize={2.5}
+        starsOpacity={0.8}
+        className="absolute inset-0 z-[1] text-white"
+      />
 
       <motion.div
         initial={{ opacity: 0, y: 20, scale: 0.97 }}

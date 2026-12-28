@@ -50,7 +50,7 @@ const MainLayout = () => {
       <div className="overflow-x-clip rounded-md border-2 border-[#BEBEBE] bg-[#276132] p-[3px] sm:p-[5px]">
         {!isAuthPage && (
           <div className="sticky top-0 z-50">
-            <div className="bg-gradient-to-r from-[#031C08] to-[#05340F] px-3 py-2 shadow-lg backdrop-blur sm:px-4 sm:py-3 md:px-5">
+            <div className="bg-gradient-to-r from-[#031C08] to-[#05340F] px-2 py-2 shadow-lg backdrop-blur sm:px-4 sm:py-3 md:px-5">
               <Navigation
                 isLoggedIn={isLoggedIn}
                 user={

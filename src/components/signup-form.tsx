@@ -80,7 +80,9 @@ export function SignupForm({
     if (!file) return
 
     if (!file.type.startsWith("image/")) {
-      const msg = "Please select a valid image."
+      const msg = isGu
+        ? "કૃપા કરીને માન્ય ફોટો ફાઇલ પસંદ કરો."
+        : "Please select a valid image."
       setFormError(msg)
       toast.error(msg)
       event.target.value = ""
@@ -88,7 +90,9 @@ export function SignupForm({
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      const msg = "Image size must be less than 5 MB."
+      const msg = isGu
+        ? "ફોટોની સાઈઝ 5 MB થી ઓછી હોવી જોઈએ."
+        : "Image size must be less than 5 MB."
       setFormError(msg)
       toast.error(msg)
       event.target.value = ""
@@ -108,17 +112,29 @@ export function SignupForm({
     const userPhone = phone.trim()
 
     if (name.length < 2 || name.length > 100) {
-      setFormError("Name must be between 2 and 100 characters.")
+      setFormError(
+        isGu
+          ? "નામ 2 થી 100 અક્ષરોની વચ્ચે હોવું જોઈએ."
+          : "Name must be between 2 and 100 characters."
+      )
       return
     }
 
     if (password.length < 8) {
-      setFormError("Password must be at least 8 characters.")
+      setFormError(
+        isGu
+          ? "પાસવર્ડ ઓછામાં ઓછો 8 અક્ષરનો હોવો જોઈએ."
+          : "Password must be at least 8 characters."
+      )
       return
     }
 
     if (!/^[0-9+()\-\s]{7,20}$/.test(userPhone)) {
-      setFormError("Please enter a valid mobile number.")
+      setFormError(
+        isGu
+          ? "કૃપા કરીને માન્ય મોબાઇલ નંબર દાખલ કરો."
+          : "Please enter a valid mobile number."
+      )
       return
     }
 
@@ -140,7 +156,9 @@ export function SignupForm({
     (registerMutation.isError
       ? getErrorMessage(
           registerMutation.error,
-          "Registration failed. Please try again."
+          isGu
+            ? "રજીસ્ટ્રેશન નિષ્ફળ ગયું. કૃપા કરીને ફરી પ્રયાસ કરો."
+            : "Registration failed. Please try again."
         )
       : "")
 
@@ -239,7 +257,9 @@ export function SignupForm({
                 </div>
 
                 <FieldDescription>
-                  Must be at least 8 characters long.
+                  {isGu
+                    ? "ઓછામાં ઓછા 8 અક્ષરો હોવા જરૂરી છે."
+                    : "Must be at least 8 characters long."}
                 </FieldDescription>
               </Field>
 
@@ -338,23 +358,23 @@ export function SignupForm({
       </Card>
 
       <FieldDescription className="px-6 text-center text-white/75">
-        By clicking continue, you agree to our{" "}
+        {isGu ? "આગળ વધવાથી તમે અમારી " : "By clicking continue, you agree to our "}
         <button
           type="button"
           onClick={() => setLegalDialog("terms")}
           className="text-[#D9A404] underline underline-offset-2 hover:text-white"
         >
-          Terms of Service
+          {isGu ? "સેવાની શરતો" : "Terms of Service"}
         </button>{" "}
-        and{" "}
+        {isGu ? "અને " : "and "}
         <button
           type="button"
           onClick={() => setLegalDialog("privacy")}
           className="text-[#D9A404] underline underline-offset-2 hover:text-white"
         >
-          Privacy Policy
+          {isGu ? "પ્રાઇવસી પોલિસી" : "Privacy Policy"}
         </button>
-        .
+        {isGu ? " સાથે સંમત થાઓ છો." : "."}
       </FieldDescription>
 
       <Dialog
@@ -366,16 +386,28 @@ export function SignupForm({
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="font-heading text-[#163B22]">
-              {legalDialog === "terms" ? "Terms of Service" : "Privacy Policy"}
+              {legalDialog === "terms"
+                ? isGu
+                  ? "સેવાની શરતો"
+                  : "Terms of Service"
+                : isGu
+                  ? "પ્રાઇવસી પોલિસી"
+                  : "Privacy Policy"}
             </DialogTitle>
             <DialogDescription>
-              Shree Ganesh Agro Customer Agreement
+              {isGu
+                ? "શ્રી ગણેશ એગ્રો ગ્રાહક કરાર"
+                : "Shree Ganesh Agro Customer Agreement"}
             </DialogDescription>
           </DialogHeader>
           <p className="text-sm leading-relaxed text-[#3A3229]/80">
             {legalDialog === "terms"
-              ? "Orders placed on Shree Ganesh Agro are fulfilled based on available stock and verified delivery addresses. Prices shown include applicable GST."
-              : "We only use your name, email, phone number, and delivery address to process your orders and provide agricultural support. We never sell your personal information."}
+              ? isGu
+                ? "શ્રી ગણેશ એગ્રો પર મૂકેલા ઓર્ડર ઉપલબ્ધ સ્ટોક અને ચકાસાયેલા ડિલિવરી સરનામાના આધારે પૂરા કરવામાં આવે છે. બતાવેલ કિંમતોમાં લાગુ પડતો GST સામેલ છે."
+                : "Orders placed on Shree Ganesh Agro are fulfilled based on available stock and verified delivery addresses. Prices shown include applicable GST."
+              : isGu
+                ? "અમે તમારા નામ, ઈમેલ, ફોન નંબર અને ડિલિવરી સરનામાનો ઉપયોગ માત્ર તમારા ઓર્ડર પૂરા કરવા અને ખેતી સહાય પૂરી પાડવા માટે જ કરીએ છીએ. અમે તમારી અંગત માહિતી ક્યારેય વેચતા નથી."
+                : "We only use your name, email, phone number, and delivery address to process your orders and provide agricultural support. We never sell your personal information."}
           </p>
         </DialogContent>
       </Dialog>

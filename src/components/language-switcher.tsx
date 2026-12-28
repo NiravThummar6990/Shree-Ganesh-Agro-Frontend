@@ -43,7 +43,8 @@ export function LanguageSwitcher({
         onClick={() => setLanguage("en")}
         aria-pressed={lang === "en"}
         className={cn(
-          "rounded-full px-2 py-1 transition-all sm:px-2.5",
+          "rounded-full transition-all",
+          isCompact ? "px-2 py-0.5 text-[11px]" : "px-2 py-1 sm:px-2.5",
           lang === "en"
             ? isStorefront
               ? "bg-[#D9A404] font-semibold text-[#163B22] shadow-xs"
@@ -53,14 +54,15 @@ export function LanguageSwitcher({
               : "text-[#5C5346] hover:text-[#163B22]"
         )}
       >
-        {isCompact ? "EN" : "EN"}
+        {isCompact ? t("nav.shortEn") : "EN"}
       </button>
       <button
         type="button"
         onClick={() => setLanguage("gu")}
         aria-pressed={lang === "gu"}
         className={cn(
-          "rounded-full px-2 py-1 transition-all sm:px-2.5",
+          "rounded-full transition-all",
+          isCompact ? "px-2 py-0.5 text-[11px]" : "px-2 py-1 sm:px-2.5",
           lang === "gu"
             ? isStorefront
               ? "bg-[#D9A404] font-semibold text-[#163B22] shadow-xs"
@@ -70,7 +72,7 @@ export function LanguageSwitcher({
               : "text-[#5C5346] hover:text-[#163B22]"
         )}
       >
-        {"ગુજરાતી"}
+        {isCompact ? t("nav.shortGu") : "ગુજરાતી"}
       </button>
     </div>
   )

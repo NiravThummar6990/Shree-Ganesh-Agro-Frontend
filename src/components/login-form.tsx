@@ -239,16 +239,28 @@ export function LoginForm({
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="font-heading text-[#163B22]">
-              {legalDialog === "terms" ? "Terms of Service" : "Privacy Policy"}
+              {legalDialog === "terms"
+                ? isGu
+                  ? "સેવાની શરતો"
+                  : "Terms of Service"
+                : isGu
+                  ? "પ્રાઇવસી પોલિસી"
+                  : "Privacy Policy"}
             </DialogTitle>
             <DialogDescription>
-              Shree Ganesh Agro Customer Agreement
+              {isGu
+                ? "શ્રી ગણેશ એગ્રો ગ્રાહક કરાર"
+                : "Shree Ganesh Agro Customer Agreement"}
             </DialogDescription>
           </DialogHeader>
           <p className="text-sm leading-relaxed text-[#3A3229]/80">
             {legalDialog === "terms"
-              ? "Orders placed on Shree Ganesh Agro are fulfilled based on available stock and verified delivery addresses. Prices shown include applicable GST."
-              : "We only use your name, email, phone number, and delivery address to process your orders and provide agricultural support. We never sell your personal information."}
+              ? isGu
+                ? "શ્રી ગણેશ એગ્રો પર મૂકેલા ઓર્ડર ઉપલબ્ધ સ્ટોક અને ચકાસાયેલા ડિલિવરી સરનામાના આધારે પૂરા કરવામાં આવે છે. બતાવેલ કિંમતોમાં લાગુ પડતો GST સામેલ છે."
+                : "Orders placed on Shree Ganesh Agro are fulfilled based on available stock and verified delivery addresses. Prices shown include applicable GST."
+              : isGu
+                ? "અમે તમારા નામ, ઈમેલ, ફોન નંબર અને ડિલિવરી સરનામાનો ઉપયોગ માત્ર તમારા ઓર્ડર પૂરા કરવા અને ખેતી સહાય પૂરી પાડવા માટે જ કરીએ છીએ. અમે તમારી અંગત માહિતી ક્યારેય વેચતા નથી."
+                : "We only use your name, email, phone number, and delivery address to process your orders and provide agricultural support. We never sell your personal information."}
           </p>
         </DialogContent>
       </Dialog>
