@@ -9,11 +9,13 @@ import {
   Truck,
   Leaf,
   CreditCard,
+  Eye,
   Sparkles,
 } from "lucide-react"
 
 import PageContent from "@/components/layout/PageContent"
 import PageHeader from "@/components/layout/PageHeader"
+import ProductQuickViewDialog from "@/components/product-quick-view-dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -76,6 +78,7 @@ export default function Checkout() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("COD")
   const [error, setError] = useState("")
   const [isProcessingPayment, setIsProcessingPayment] = useState(false)
+  const [previewItem, setPreviewItem] = useState<CartItem | null>(null)
 
   const availableDistricts = getDistrictsByState(state)
   const availableTalukas = getTalukasByDistrict(state, district)
@@ -331,6 +334,7 @@ export default function Checkout() {
               subtotal={subtotal}
               deliveryFee={deliveryFee}
               total={total}
+              onSelectProduct={setPreviewItem}
             />
           </div>
 
@@ -669,11 +673,21 @@ export default function Checkout() {
                 error={error}
                 isSubmitting={isSubmitting}
                 paymentMethod={paymentMethod}
+                onSelectProduct={setPreviewItem}
               />
             </FadeIn>
           </form>
         </div>
       </div>
+
+      <ProductQuickViewDialog
+        product={previewItem}
+        open={Boolean(previewItem)}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setPreviewItem(null)
+        }}
+        quantityInCart={previewItem?.quantity}
+      />
     </PageContent>
   )
 }
@@ -741,6 +755,7 @@ type OrderSummaryProps = {
   subtotal: number
   deliveryFee: number
   total: number
+  onSelectProduct: (item: CartItem) => void
 }
 
 function OrderSummaryMobile({
@@ -749,6 +764,7 @@ function OrderSummaryMobile({
   subtotal,
   deliveryFee,
   total,
+  onSelectProduct,
 }: OrderSummaryProps) {
   const { t, localizeText, localizeUnit } = useAppLanguage()
   return (
@@ -763,21 +779,33 @@ function OrderSummaryMobile({
       </div>
       <div className="px-4 py-5 sm:px-7 sm:py-6">
         {/* PRODUCTS */}
-        <div className="space-y-4">
+        <div className="space-y-3">
           {cart.map((item) => {
             const itemName = localizeText(item.name, item.nameGu)
             const itemUnit = localizeUnit(item.unit, item.unitGu)
             return (
-              <div key={item.id} className="flex items-center gap-3">
-                <div className="h-14 w-14 shrink-0 overflow-hidden rounded border border-[#276132]/10 bg-[#FAF3E4]">
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onSelectProduct(item)}
+                aria-label={`${t("products.viewDetails")}: ${itemName}`}
+                className="group flex w-full cursor-pointer items-center gap-3 rounded-xl p-1.5 text-left transition-colors hover:bg-[#F3F7F2] active:bg-[#EAF7DD]"
+              >
+                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded border border-[#276132]/15 bg-[#FAF3E4]">
                   <img
                     src={item.image}
                     alt={itemName}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
+                  <span
+                    className="absolute right-0.5 bottom-0.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-white/90 text-[#163B22] shadow-xs group-hover:bg-[#D9A404]"
+                    aria-hidden="true"
+                  >
+                    <Eye className="h-2.5 w-2.5" />
+                  </span>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h3 className="truncate font-heading text-sm font-bold text-[#163B22]">
+                  <h3 className="truncate font-heading text-sm font-bold text-[#163B22] group-hover:text-[#276132]">
                     {itemName}
                   </h3>
                   <p className="mt-1 text-xs text-[#3A3229]/60">
@@ -791,7 +819,7 @@ function OrderSummaryMobile({
                 <span className="shrink-0 font-mono text-xs font-bold text-[#163B22]">
                   ₹{(item.price * item.quantity).toLocaleString("en-IN")}
                 </span>
-              </div>
+              </button>
             )
           })}
         </div>
@@ -864,6 +892,7 @@ function OrderSummaryDesktop({
   error,
   isSubmitting,
   paymentMethod,
+  onSelectProduct,
 }: OrderSummaryDesktopProps) {
   const { t, localizeText, localizeUnit } = useAppLanguage()
   return (
@@ -879,21 +908,33 @@ function OrderSummaryDesktop({
         </div>
         <div className="px-5 py-6 sm:px-7">
           {/* PRODUCTS */}
-          <div className="space-y-5">
+          <div className="space-y-3">
             {cart.map((item) => {
               const itemName = localizeText(item.name, item.nameGu)
               const itemUnit = localizeUnit(item.unit, item.unitGu)
               return (
-                <div key={item.id} className="flex items-center gap-3">
-                  <div className="h-16 w-16 shrink-0 overflow-hidden rounded border border-[#276132]/10 bg-[#FAF3E4]">
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onSelectProduct(item)}
+                  aria-label={`${t("products.viewDetails")}: ${itemName}`}
+                  className="group flex w-full cursor-pointer items-center gap-3 rounded-xl p-1.5 text-left transition-colors hover:bg-[#F3F7F2] active:bg-[#EAF7DD]"
+                >
+                  <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded border border-[#276132]/15 bg-[#FAF3E4]">
                     <img
                       src={item.image}
                       alt={itemName}
-                      className="h-full w-full object-cover"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
+                    <span
+                      className="absolute right-0.5 bottom-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-white/90 text-[#163B22] shadow-xs group-hover:bg-[#D9A404]"
+                      aria-hidden="true"
+                    >
+                      <Eye className="h-3 w-3" />
+                    </span>
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h3 className="truncate font-heading text-sm font-bold text-[#163B22]">
+                    <h3 className="truncate font-heading text-sm font-bold text-[#163B22] group-hover:text-[#276132]">
                       {itemName}
                     </h3>
                     <p className="mt-1 text-xs text-[#3A3229]/60">
@@ -907,7 +948,7 @@ function OrderSummaryDesktop({
                   <span className="shrink-0 font-mono text-sm font-bold text-[#163B22]">
                     ₹{(item.price * item.quantity).toLocaleString("en-IN")}
                   </span>
-                </div>
+                </button>
               )
             })}
           </div>

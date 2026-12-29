@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { Link } from "react-router-dom"
 import {
   Trash2,
@@ -9,13 +10,15 @@ import {
   Minus,
   Plus,
   Sparkles,
+  Eye,
 } from "lucide-react"
 import { AnimatePresence, motion } from "motion/react"
 
 import PageContent from "@/components/layout/PageContent"
 import PageHeader from "@/components/layout/PageHeader"
+import ProductQuickViewDialog from "@/components/product-quick-view-dialog"
 import { FadeIn } from "@/components/ui/motion-primitives"
-import { useCart } from "@/context/cart-context"
+import { useCart, type CartItem } from "@/context/cart-context"
 import { useAppLanguage } from "@/i18n"
 
 import {
@@ -36,6 +39,7 @@ const DELIVERY_FEE = 49
 export default function Cart() {
   const { cartItems: cart, updateQuantity, removeFromCart } = useCart()
   const { t, isGu, localizeText, localizeUnit } = useAppLanguage()
+  const [previewItem, setPreviewItem] = useState<CartItem | null>(null)
 
   const handleQuantityChange = (id: string, qty: number) => {
     updateQuantity(id, qty)
@@ -191,19 +195,31 @@ export default function Cart() {
                             className="group relative flex items-start gap-3 border-b border-[#194023]/10 py-4 last:border-b-0 sm:items-center sm:gap-5 sm:py-6"
                           >
                             {/* PRODUCT IMAGE */}
-                            <div className="relative h-20 w-20 shrink-0 sm:h-32 sm:w-32 md:h-36 md:w-36">
-                              <div className="h-full w-full overflow-hidden rounded border border-[#276132]/10 bg-[#FAF3E4]">
+                            <button
+                              type="button"
+                              onClick={() => setPreviewItem(item)}
+                              aria-label={`${t("products.viewDetails")}: ${itemName}`}
+                              className="group/photo relative h-20 w-20 shrink-0 cursor-pointer rounded focus-visible:ring-2 focus-visible:ring-[#276132] focus-visible:outline-none sm:h-32 sm:w-32 md:h-36 md:w-36"
+                            >
+                              <div className="h-full w-full overflow-hidden rounded border border-[#276132]/15 bg-[#FAF3E4] transition group-hover/photo:border-[#276132]/50">
                                 <img
                                   src={item.image}
                                   alt={itemName}
-                                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 group-hover/photo:scale-105"
                                 />
                               </div>
 
                               <span className="absolute -top-2 -right-2 flex h-7 min-w-7 items-center justify-center rounded-full border-2 border-white bg-[#276132] px-1.5 text-[11px] font-bold text-white shadow-md">
                                 {item.quantity}
                               </span>
-                            </div>
+
+                              <span
+                                className="absolute right-1.5 bottom-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-[#163B22] shadow-sm transition group-hover/photo:bg-[#D9A404]"
+                                aria-hidden="true"
+                              >
+                                <Eye className="h-3.5 w-3.5" />
+                              </span>
+                            </button>
 
                             {/* PRODUCT DETAILS */}
                             <div className="min-w-0 flex-1">
@@ -213,8 +229,14 @@ export default function Cart() {
                                     {localizeText(item.category, item.categoryGu)}
                                   </p>
 
-                                  <h3 className="truncate font-heading text-base leading-tight font-bold text-[#163B22] sm:text-xl">
-                                    {itemName}
+                                  <h3 className="font-heading text-base leading-tight font-bold text-[#163B22] sm:text-xl">
+                                    <button
+                                      type="button"
+                                      onClick={() => setPreviewItem(item)}
+                                      className="max-w-full cursor-pointer truncate text-left transition-colors hover:text-[#276132] hover:underline"
+                                    >
+                                      {itemName}
+                                    </button>
                                   </h3>
 
                                   <p className="mt-1.5 font-mono text-[#276132]">
@@ -469,6 +491,15 @@ export default function Cart() {
           )}
         </div>
       </div>
+
+      <ProductQuickViewDialog
+        product={previewItem}
+        open={Boolean(previewItem)}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setPreviewItem(null)
+        }}
+        quantityInCart={previewItem?.quantity}
+      />
     </PageContent>
   )
 }
