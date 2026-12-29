@@ -4,6 +4,7 @@ import type {
   ProductList,
   ProductListResponse,
 } from "./product.types"
+import { optimizeCloudinaryUrl } from "@/lib/format"
 
 const PLACEHOLDER_IMAGE = `data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="100%" height="100%" fill="#F3F7F2"/></svg>'
@@ -26,10 +27,11 @@ export const toProduct = (product: ApiProduct): Product => {
     ? roundMoney(basePrice * (1 - discountPercentage / 100))
     : basePrice
 
-  const images =
+  const rawImages =
     product.Images.length > 0
       ? product.Images.map((img) => img.url)
       : [PLACEHOLDER_IMAGE]
+  const images = rawImages.map((url) => optimizeCloudinaryUrl(url, 1000))
 
   const stock = Math.max(0, product.Stock ?? 0)
 
@@ -40,7 +42,7 @@ export const toProduct = (product: ApiProduct): Product => {
     nameGu: product.Name_gu ?? "",
     description: product.Description ?? "",
     descriptionGu: product.Description_gu ?? "",
-    image: images[0],
+    image: optimizeCloudinaryUrl(rawImages[0], 600),
     images,
     price: effectivePrice,
     ...(discountPercentage && basePrice > effectivePrice

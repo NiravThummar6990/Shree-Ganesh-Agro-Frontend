@@ -264,7 +264,7 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
   return (
     <header
       ref={headerRef}
-      className="relative flex items-center justify-between gap-1.5 px-0 sm:gap-2 sm:px-2"
+      className="relative flex min-h-[36px] items-center justify-between gap-1.5 px-0 sm:min-h-[44px] sm:gap-2 sm:px-2 md:min-h-[48px]"
     >
       {/* Logo */}
       <Link
@@ -280,6 +280,9 @@ const Navigation: FC<NavigationProps> = ({ isLoggedIn = false, user }) => {
         <img
           src="/image/logo.webp"
           alt="Shree Ganesh Agro"
+          width={126}
+          height={48}
+          decoding="async"
           className="h-7 w-auto max-w-full sm:h-10 md:h-12"
         />
       </Link>

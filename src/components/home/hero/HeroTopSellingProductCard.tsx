@@ -1,11 +1,9 @@
-import React, { useEffect, useRef } from "react"
+import React from "react"
 import { Link } from "react-router-dom"
-import { Star } from "lucide-react"
+import { ShoppingCart, Star } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import ShoppingCartIcon from "@/components/ui/shopping-cart-icon"
-import type { AnimatedIconHandle } from "@/components/ui/types"
 
 import { useAppLanguage } from "@/i18n"
 
@@ -43,24 +41,6 @@ const HeroTopSellingProductCard: React.FC<TopSellingProductCardProps> = ({
   actionLabel,
 }) => {
   const { t, isGu } = useAppLanguage()
-  const cartIconRef = useRef<AnimatedIconHandle>(null)
-  const tapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(() => {
-    return () => {
-      if (tapTimerRef.current) clearTimeout(tapTimerRef.current)
-    }
-  }, [])
-
-  const triggerCartClick = () => {
-    if (tapTimerRef.current) clearTimeout(tapTimerRef.current)
-    cartIconRef.current?.startAnimation()
-    tapTimerRef.current = setTimeout(() => {
-      cartIconRef.current?.stopAnimation()
-      tapTimerRef.current = null
-    }, 650)
-    onAddToCart?.()
-  }
   const resolvedActionLabel = actionLabel ?? t("products.viewDetails")
   const computedDiscount =
     originalPrice && originalPrice > price
@@ -75,7 +55,10 @@ const HeroTopSellingProductCard: React.FC<TopSellingProductCardProps> = ({
       <img
         src={img}
         alt={name}
+        width={320}
+        height={240}
         loading="lazy"
+        decoding="async"
         className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 group-active:scale-105 ${
           inStock ? "" : "opacity-60 grayscale-[30%]"
         }`}
@@ -177,17 +160,16 @@ const HeroTopSellingProductCard: React.FC<TopSellingProductCardProps> = ({
             <Button
               type="button"
               disabled={!inStock}
-              onClick={triggerCartClick}
-              onMouseEnter={() => cartIconRef.current?.startAnimation()}
-              onMouseLeave={() => cartIconRef.current?.stopAnimation()}
+              onClick={onAddToCart}
               aria-label={
                 inStock ? `Add ${name} to cart` : `${name} is out of stock`
               }
-              className="h-8 w-8 shrink-0 rounded-lg bg-[#D9A404] p-0 font-bold text-[#163B22] shadow-xs transition-all hover:bg-[#276132] hover:text-white active:scale-95 active:bg-[#276132] active:text-white disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 sm:w-9"
+              className="group/btn h-8 w-8 shrink-0 rounded-lg bg-[#D9A404] p-0 font-bold text-[#163B22] shadow-xs transition-all hover:bg-[#276132] hover:text-white active:scale-95 active:bg-[#276132] active:text-white disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 sm:w-9"
             >
-              <span className="pointer-events-none flex items-center justify-center">
-                <ShoppingCartIcon ref={cartIconRef} size={17} />
-              </span>
+              <ShoppingCart
+                className="h-4 w-4 transition-transform duration-200 group-hover/btn:scale-110"
+                aria-hidden
+              />
             </Button>
           ) : actionHref ? (
             <Link

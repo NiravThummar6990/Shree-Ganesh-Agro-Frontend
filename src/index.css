@@ -1,9 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/noto-sans";
 
-/* Brand typography (self-hosted, no external Google Fonts requests) */
+/* Brand typography (self-hosted, only required Latin + Gujarati subsets) */
 @import "@fontsource/inter/latin-400.css";
 @import "@fontsource/inter/latin-500.css";
 @import "@fontsource/inter/latin-600.css";
@@ -15,16 +14,16 @@
 @import "@fontsource/jetbrains-mono/latin-500.css";
 @import "@fontsource/jetbrains-mono/latin-600.css";
 @import "@fontsource/jetbrains-mono/latin-700.css";
-@import "@fontsource/noto-sans-gujarati/400.css";
-@import "@fontsource/noto-sans-gujarati/500.css";
-@import "@fontsource/noto-sans-gujarati/600.css";
-@import "@fontsource/noto-sans-gujarati/700.css";
+@import "@fontsource/noto-sans-gujarati/gujarati-400.css";
+@import "@fontsource/noto-sans-gujarati/gujarati-500.css";
+@import "@fontsource/noto-sans-gujarati/gujarati-600.css";
+@import "@fontsource/noto-sans-gujarati/gujarati-700.css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --font-heading: "Fraunces", "Noto Sans Gujarati", serif;
-  --font-sans: "Inter", "Noto Sans Gujarati", "Noto Sans Variable", sans-serif;
+  --font-sans: "Inter", "Noto Sans Gujarati", sans-serif;
   --font-mono: "JetBrains Mono", "Noto Sans Gujarati", monospace;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);

@@ -5,10 +5,9 @@ import MainLayout from "@/components/layout/MainLayout"
 import AdminRoute from "@/components/admin/admin-route"
 import CustomerOnlyRoute from "@/components/CustomerOnlyRoute"
 import ProtectedRoute from "@/components/ProtectedRoute"
+import Home from "@/pages/home"
 
-// Every page is loaded only when someone visits it, so the first visit
-// downloads far less JavaScript.
-const Home = lazy(() => import("@/pages/home"))
+// Non-landing routes load on demand so the initial visit stays lean.
 const AboutUs = lazy(() => import("@/pages/about-us"))
 const Products = lazy(() => import("@/pages/products"))
 const ProductDetails = lazy(() => import("@/pages/product-details"))

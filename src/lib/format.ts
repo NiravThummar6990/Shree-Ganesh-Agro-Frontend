@@ -45,3 +45,20 @@ export const getExpiryMeta = (
   if (daysDiff <= windowDays) return { status: "soon", daysDiff }
   return { status: "ok", daysDiff }
 }
+
+/**
+ * Appends Cloudinary auto-format (`f_auto`), auto-quality (`q_auto`), and responsive
+ * width (`w_<px>,c_limit`) transforms to Cloudinary upload URLs.
+ */
+export function optimizeCloudinaryUrl(url: string, width = 600): string {
+  if (!url || !url.includes("res.cloudinary.com") || !url.includes("/upload/")) {
+    return url
+  }
+  const marker = "/upload/"
+  const idx = url.indexOf(marker)
+  const afterUpload = url.slice(idx + marker.length)
+  if (afterUpload.startsWith("f_auto") || afterUpload.includes("f_auto,")) {
+    return url
+  }
+  return `${url.slice(0, idx + marker.length)}f_auto,q_auto,w_${width},c_limit/${afterUpload}`
+}

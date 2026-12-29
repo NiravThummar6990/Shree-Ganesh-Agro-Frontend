@@ -38,6 +38,9 @@ const HeroProductCard: React.FC<HeroProductCardProps> = ({
         <img
           src={img}
           alt={name}
+          width={320}
+          height={180}
+          decoding="async"
           className="h-24 w-full object-cover transition-transform duration-300 group-hover:scale-105 group-active:scale-105 sm:h-28 md:h-32"
         />
         {badge && (
@@ -54,7 +57,7 @@ const HeroProductCard: React.FC<HeroProductCardProps> = ({
           <h3 className="mb-1 line-clamp-1 font-heading text-xs font-bold text-[#163B22] sm:text-sm">
             {name}
           </h3>
-          <p className="mb-2 line-clamp-2 text-[10px] leading-snug text-[#3A3229]/70 sm:text-xs">
+          <p className="mb-2 line-clamp-2 min-h-[28px] text-[10px] leading-snug text-[#3A3229]/70 sm:min-h-[34px] sm:text-xs">
             {description}
           </p>
         </div>

@@ -14,4 +14,28 @@ export default defineConfig({
   server: {
     allowedHosts: ["vat-southeast-enter-accomplished.trycloudflare.com"],
   },
+  build: {
+    modulePreload: {
+      polyfill: false,
+      resolveDependencies: () => [],
+    },
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          const normalizedId = id.replace(/\\/g, "/")
+          if (normalizedId.includes("/node_modules/@tanstack/")) {
+            return "query-vendor"
+          }
+          if (
+            normalizedId.includes("/node_modules/react/") ||
+            normalizedId.includes("/node_modules/react-dom/") ||
+            normalizedId.includes("/node_modules/scheduler/") ||
+            normalizedId.includes("/node_modules/react-router")
+          ) {
+            return "react-vendor"
+          }
+        },
+      },
+    },
+  },
 })

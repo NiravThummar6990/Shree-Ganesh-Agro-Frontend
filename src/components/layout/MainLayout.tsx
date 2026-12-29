@@ -2,7 +2,6 @@ import { Suspense } from "react"
 import { Link, Outlet, useLocation } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import { Mail, MapPin, Phone } from "lucide-react"
-import { MotionConfig } from "motion/react"
 
 import Navigation from "@/components/home/Navigation"
 import { BrandLoader } from "@/components/ui/page-loader"
@@ -45,8 +44,7 @@ const MainLayout = () => {
   const isAdmin = isLoggedIn && currentUser?.Role === "Admin"
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#0a180d] p-1.5 sm:p-4 md:p-6">
+    <div className="min-h-screen bg-[#0a180d] p-1.5 sm:p-4 md:p-6">
       <div className="overflow-x-clip rounded-md border-2 border-[#BEBEBE] bg-[#276132] p-[3px] sm:p-[5px]">
         {!isAuthPage && (
           <div className="sticky top-0 z-50">
@@ -79,6 +77,10 @@ const MainLayout = () => {
               <img
                 src="/image/logo.webp"
                 alt="Shree Ganesh Agro"
+                width={126}
+                height={48}
+                loading="lazy"
+                decoding="async"
                 className="mb-3 h-10 w-auto"
               />
               <p className="text-xs leading-relaxed text-white/70">
@@ -220,7 +222,6 @@ const MainLayout = () => {
         {!isAuthPage && !isAdmin && <WhatsAppFloatingButton />}
       </div>
     </div>
-    </MotionConfig>
   )
 }
 
