@@ -387,7 +387,7 @@ const AboutUs = () => {
                         {item.desc}
                       </p>
                       <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#276132]">
-                        {t("home.explore")}
+                        {t("home.exploreProducts")}
                         <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                       </span>
                     </div>
