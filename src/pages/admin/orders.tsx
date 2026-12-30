@@ -85,6 +85,10 @@ export default function AdminOrders() {
   const [orderToDeliver, setOrderToDeliver] = useState<AdminOrder | null>(null)
   const [deliveryOtp, setDeliveryOtp] = useState("")
   const [skipOtp, setSkipOtp] = useState(false)
+  const [pendingStatusChange, setPendingStatusChange] = useState<{
+    order: AdminOrder
+    nextStatus: OrderStatus
+  } | null>(null)
   const [pdfPreviewOrder, setPdfPreviewOrder] = useState<AdminOrder | null>(
     null
   )
@@ -157,7 +161,12 @@ export default function AdminOrders() {
       return
     }
 
-    executeStatusChange(order, nextStatus)
+    if (nextStatus === "Cancelled") {
+      executeStatusChange(order, nextStatus)
+      return
+    }
+
+    setPendingStatusChange({ order, nextStatus })
   }
 
   return (
@@ -821,6 +830,51 @@ export default function AdminOrders() {
               className="bg-[#C1440E] text-white hover:bg-[#a53311]"
             >
               {t("orders.confirmCancel")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={Boolean(pendingStatusChange)}
+        onOpenChange={(open) => {
+          if (!open && !mutation.isPending) setPendingStatusChange(null)
+        }}
+      >
+        <AlertDialogContent className="border-[#276132]/20 bg-white sm:rounded-xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-heading text-xl text-[#163B22]">
+              {isGu ? "ઓર્ડર સ્ટેટસ બદલવાની પુષ્ટિ કરો" : "Confirm Order Status Update"}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-sm leading-relaxed text-[#3A3229]/80">
+              {pendingStatusChange &&
+                (isGu
+                  ? `શું તમે ઓર્ડર ${pendingStatusChange.order.orderNumber} નું સ્ટેટસ "${t(`orders.statuses.${pendingStatusChange.order.status}`)}" થી "${t(`orders.statuses.${pendingStatusChange.nextStatus}`)}" કરવા માંગો છો?`
+                  : `Are you sure you want to update order ${pendingStatusChange.order.orderNumber} from "${t(`orders.statuses.${pendingStatusChange.order.status}`)}" to "${t(`orders.statuses.${pendingStatusChange.nextStatus}`)}"?`)}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel
+              disabled={mutation.isPending}
+              className="border-[#276132]/30 hover:bg-[#EAF7DD] hover:text-[#163B22]"
+            >
+              {t("common.cancel")}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={mutation.isPending}
+              onClick={() => {
+                if (pendingStatusChange) {
+                  executeStatusChange(
+                    pendingStatusChange.order,
+                    pendingStatusChange.nextStatus,
+                    undefined,
+                    () => setPendingStatusChange(null)
+                  )
+                }
+              }}
+              className="bg-[#163B22] font-semibold text-white hover:bg-[#276132]"
+            >
+              {isGu ? "પુષ્ટિ કરો" : "Confirm"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
