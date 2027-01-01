@@ -39,14 +39,25 @@ function AlertDialogOverlay({
 function AlertDialogContent({
   className,
   size = "default",
+  initialFocus,
   ...props
 }: AlertDialogPrimitive.Popup.Props & {
   size?: "default" | "sm"
 }) {
+  const popupRef = React.useRef<HTMLDivElement | null>(null)
+  const resolvedInitialFocus =
+    initialFocus ??
+    (() =>
+      popupRef.current?.querySelector<HTMLElement>(
+        '[data-slot="alert-dialog-action"]:not([disabled])'
+      ) ?? true)
+
   return (
     <AlertDialogPortal>
       <AlertDialogOverlay />
       <AlertDialogPrimitive.Popup
+        ref={popupRef}
+        initialFocus={resolvedInitialFocus}
         data-slot="alert-dialog-content"
         data-size={size}
         className={cn(
