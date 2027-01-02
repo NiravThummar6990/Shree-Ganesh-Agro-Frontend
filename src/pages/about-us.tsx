@@ -42,28 +42,36 @@ const AboutUs = () => {
       value: t("about.stats.coverageValue"),
       label: t("about.stats.coverageLabel"),
       icon: MapPin,
-      iconBg: "bg-[#EAF7DD] text-[#276132]",
+      iconBg: "bg-gradient-to-br from-[#276132] to-[#163B22] text-white shadow-sm",
+      accentBar: "from-[#276132] via-[#3d8b4b] to-[#D9A404]",
+      pillClass: "border-[#276132]/20 bg-[#EAF7DD] text-[#163B22]",
       badgeText: isGu ? "ગુજરાત" : "Gujarat",
     },
     {
       value: t("about.stats.qualityValue"),
       label: t("about.stats.qualityLabel"),
       icon: ShieldCheck,
-      iconBg: "bg-[#FAF3E4] text-[#B88600]",
+      iconBg: "bg-gradient-to-br from-[#D9A404] to-[#B5651D] text-white shadow-sm",
+      accentBar: "from-[#D9A404] via-[#e5b822] to-[#B5651D]",
+      pillClass: "border-[#D9A404]/30 bg-[#FAF3E4] text-[#8A5A00]",
       badgeText: isGu ? "ચકાસાયેલ" : "Verified",
     },
     {
       value: t("about.stats.packValue"),
       label: t("about.stats.packLabel"),
       icon: PackageCheck,
-      iconBg: "bg-[#FAF3E4] text-[#B5651D]",
+      iconBg: "bg-gradient-to-br from-[#B5651D] to-[#8C4810] text-white shadow-sm",
+      accentBar: "from-[#B5651D] via-[#D9A404] to-[#276132]",
+      pillClass: "border-[#B5651D]/25 bg-[#FAF3E4] text-[#B5651D]",
       badgeText: isGu ? "પેકિંગ" : "Packaging",
     },
     {
       value: t("about.stats.hoursValue"),
       label: t("about.stats.hoursLabel"),
       icon: Clock,
-      iconBg: "bg-[#DCFCE7] text-[#15803D]",
+      iconBg: "bg-gradient-to-br from-[#15803D] to-[#163B22] text-white shadow-sm",
+      accentBar: "from-[#15803D] via-[#276132] to-[#D9A404]",
+      pillClass: "border-[#15803D]/20 bg-[#DCFCE7] text-[#15803D]",
       badgeText: isGu ? "સહાય" : "Support",
     },
   ]
@@ -193,7 +201,7 @@ const AboutUs = () => {
           </FadeIn>
 
           {/* 2. Key Highlights / Trust Stats */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {stats.map((item, idx) => {
               const Icon = item.icon
               return (
@@ -203,26 +211,40 @@ const AboutUs = () => {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.2 }}
                   transition={{ duration: 0.3, delay: idx * 0.05 }}
-                  className="group flex h-full flex-col justify-between rounded-2xl border border-[#276132]/15 bg-white p-5 shadow-[0_8px_24px_rgba(22,59,34,0.06)] transition-all duration-300 hover:-translate-y-1 hover:border-[#276132]/35 hover:shadow-[0_14px_32px_rgba(22,59,34,0.12)] active:scale-[0.985] active:shadow-[0_14px_32px_rgba(22,59,34,0.12)]"
+                  className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-[#276132]/15 bg-white shadow-[0_8px_24px_rgba(22,59,34,0.06)] transition-all duration-300 hover:-translate-y-1 hover:border-[#276132]/35 hover:shadow-[0_16px_36px_rgba(22,59,34,0.12)] active:scale-[0.985]"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div
-                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ring-1 ring-[#276132]/10 ${item.iconBg}`}
-                    >
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <span className="rounded-full bg-[#F3F7F2] px-2.5 py-1 text-[10px] font-bold tracking-wider text-[#276132] uppercase">
-                      {item.badgeText}
-                    </span>
-                  </div>
+                  <div
+                    className={`h-1 w-full bg-gradient-to-r ${item.accentBar}`}
+                  />
 
-                  <div className="mt-4">
-                    <p className="font-heading text-xl font-bold text-[#163B22] sm:text-2xl">
-                      {item.value}
-                    </p>
-                    <p className="mt-1 text-xs leading-relaxed text-[#3A3229]/75">
-                      {item.label}
-                    </p>
+                  <Icon
+                    className="pointer-events-none absolute -right-3 -bottom-3 h-20 w-20 text-[#163B22]/[0.04] transition-transform duration-500 group-hover:scale-110 group-hover:text-[#276132]/[0.08]"
+                    aria-hidden
+                  />
+
+                  <div className="relative flex flex-1 flex-col justify-between p-4 sm:p-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-transform duration-300 group-hover:scale-105 sm:h-11 sm:w-11 ${item.iconBg}`}
+                      >
+                        <Icon className="h-5 w-5" aria-hidden />
+                      </div>
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[9px] font-bold tracking-wider uppercase sm:px-2.5 sm:text-[10px] ${item.pillClass}`}
+                      >
+                        {item.badgeText}
+                      </span>
+                    </div>
+
+                    <div className="mt-4">
+                      <p className="font-heading text-lg font-extrabold tracking-tight text-[#163B22] sm:text-2xl">
+                        {item.value}
+                      </p>
+                      <div className="my-2 h-px w-10 bg-gradient-to-r from-[#D9A404] to-transparent transition-all duration-300 group-hover:w-16" />
+                      <p className="text-[11px] leading-relaxed text-[#3A3229]/75 sm:text-xs">
+                        {item.label}
+                      </p>
+                    </div>
                   </div>
                 </motion.div>
               )
