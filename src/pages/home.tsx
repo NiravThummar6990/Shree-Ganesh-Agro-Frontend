@@ -228,7 +228,7 @@ const Home = () => {
               Array.from({ length: BEST_SELLER_COUNT }, (_, index) => (
                 <div
                   key={index}
-                  className="flex flex-col overflow-hidden rounded-xl border border-[#276132]/10 bg-white shadow-xs"
+                  className="flex flex-col overflow-hidden rounded-sm border border-[#276132]/10 bg-white shadow-xs"
                   aria-hidden="true"
                 >
                   <Skeleton className="h-28 w-full rounded-none bg-[#EAF2E7] sm:h-32 md:h-36" />

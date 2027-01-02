@@ -107,7 +107,7 @@ const HeroTopSellingProductCard: React.FC<TopSellingProductCardProps> = ({
   )
 
   return (
-    <article className="group flex h-full w-full flex-col overflow-hidden rounded-xl border border-[#276132]/12 bg-white shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-[#276132]/30 hover:shadow-[0_10px_24px_rgba(22,59,34,0.12)] active:scale-[0.985] active:border-[#276132]/30 active:shadow-[0_10px_24px_rgba(22,59,34,0.12)]">
+    <article className="group flex h-full w-full flex-col overflow-hidden rounded-sm border border-[#276132]/12 bg-white shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-[#276132]/30 hover:shadow-[0_10px_24px_rgba(22,59,34,0.12)] active:scale-[0.985] active:border-[#276132]/30 active:shadow-[0_10px_24px_rgba(22,59,34,0.12)]">
       {detailHref ? (
         <Link to={detailHref} aria-label={`View ${name}`} className="block">
           {imageContent}

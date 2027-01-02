@@ -108,7 +108,7 @@ const isSort = (value: string | null): value is ProductSort =>
 
 const ProductCardSkeleton = () => (
   <div
-    className="animate-pulse overflow-hidden rounded-xl border border-[#276132]/10 bg-white shadow-xs"
+    className="animate-pulse overflow-hidden rounded-sm border border-[#276132]/10 bg-white shadow-xs"
     aria-hidden="true"
   >
     <div className="h-28 w-full bg-[#EAF2E7] sm:h-32 md:h-36" />
@@ -916,7 +916,7 @@ const Products = () => {
                   }}
                   whileHover={{ y: -3 }}
                   whileTap={{ scale: 0.985 }}
-                  className="group relative flex flex-col overflow-hidden rounded-xl border border-[#276132]/12 bg-white shadow-xs transition-all duration-300 hover:border-[#276132]/30 hover:shadow-[0_10px_24px_rgba(22,59,34,0.12)] active:border-[#276132]/30 active:shadow-[0_10px_24px_rgba(22,59,34,0.12)]"
+                  className="group relative flex flex-col overflow-hidden rounded-sm border border-[#276132]/12 bg-white shadow-xs transition-all duration-300 hover:border-[#276132]/30 hover:shadow-[0_10px_24px_rgba(22,59,34,0.12)] active:border-[#276132]/30 active:shadow-[0_10px_24px_rgba(22,59,34,0.12)]"
                 >
                   {/* Product Image */}
                   <div className="relative h-28 w-full shrink-0 overflow-hidden bg-[#FAF3E4] sm:h-32 md:h-36">
