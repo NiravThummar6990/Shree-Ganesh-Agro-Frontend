@@ -42,6 +42,8 @@ type CopyField = "email" | "phone" | "whatsapp" | "address" | null
 
 type ContactChannelCardProps = {
   icon: ReactNode
+  watermarkIcon: ReactNode
+  accentBarClass: string
   title: string
   value: string
   actionLabel: string
@@ -57,6 +59,8 @@ type ContactChannelCardProps = {
 
 function ContactChannelCard({
   icon,
+  watermarkIcon,
+  accentBarClass,
   title,
   value,
   actionLabel,
@@ -70,59 +74,74 @@ function ContactChannelCard({
   copyAriaLabel,
 }: ContactChannelCardProps) {
   return (
-    <div className="group flex h-full flex-col justify-between rounded-2xl border border-[#276132]/15 bg-white p-5 shadow-[0_8px_24px_rgba(22,59,34,0.06)] transition-all duration-300 hover:-translate-y-1 hover:border-[#276132]/35 hover:shadow-[0_14px_32px_rgba(22,59,34,0.12)] active:scale-[0.985] active:shadow-[0_14px_32px_rgba(22,59,34,0.12)]">
-      <div>
-        <div className="flex items-start justify-between gap-2">
-          <div
-            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ring-1 ring-[#276132]/10 ${iconBgClass}`}
-          >
-            {icon}
-          </div>
+    <div className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-[#276132]/15 bg-white shadow-[0_8px_24px_rgba(22,59,34,0.06)] transition-all duration-300 hover:-translate-y-1 hover:border-[#276132]/35 hover:shadow-[0_16px_36px_rgba(22,59,34,0.12)] active:scale-[0.985]">
+      <div className={`h-1 w-full bg-gradient-to-r ${accentBarClass}`} />
 
-          <button
-            type="button"
-            onClick={onCopy}
-            title={copyAriaLabel}
-            aria-label={copyAriaLabel}
-            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors active:scale-95 ${
-              copied
-                ? "border-[#276132]/30 bg-[#EAF7DD] text-[#163B22]"
-                : "border-[#276132]/15 bg-[#F7FAF6] text-[#3A3229]/70 hover:border-[#276132]/30 hover:bg-[#EAF7DD] hover:text-[#163B22]"
-            }`}
-          >
-            {copied ? (
-              <Check className="h-3 w-3 text-[#276132]" />
-            ) : (
-              <Copy className="h-3 w-3" />
-            )}
-            <span>{copied ? copiedLabel : copyLabel}</span>
-          </button>
-        </div>
-
-        <div className="mt-4 min-w-0">
-          <p className="text-[11px] font-bold tracking-[0.14em] text-[#B5651D] uppercase">
-            {title}
-          </p>
-          <p className="mt-1.5 break-words text-sm font-bold leading-snug text-[#163B22] sm:text-[15px]">
-            {value}
-          </p>
-        </div>
+      <div
+        className="pointer-events-none absolute -right-3 -bottom-3 text-[#163B22]/[0.04] transition-transform duration-500 group-hover:scale-110 group-hover:text-[#276132]/[0.08]"
+        aria-hidden
+      >
+        {watermarkIcon}
       </div>
 
-      <a
-        href={href}
-        {...(external
-          ? { target: "_blank", rel: "noopener noreferrer" }
-          : {})}
-        className="mt-5 inline-flex w-full items-center justify-between gap-2 rounded-xl bg-[#F3F7F2] px-3.5 py-2.5 text-xs font-semibold text-[#163B22] transition-colors group-hover:bg-[#163B22] group-hover:text-white active:scale-[0.98] active:bg-[#163B22] active:text-white"
-      >
-        <span className="truncate">{actionLabel}</span>
-        {external ? (
-          <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        ) : (
-          <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden />
-        )}
-      </a>
+      <div className="relative flex flex-1 flex-col justify-between p-5">
+        <div>
+          <div className="flex items-start justify-between gap-2">
+            <div
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-transform duration-300 group-hover:scale-105 ${iconBgClass}`}
+            >
+              {icon}
+            </div>
+
+            <button
+              type="button"
+              onClick={onCopy}
+              title={copyAriaLabel}
+              aria-label={copyAriaLabel}
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors active:scale-95 ${
+                copied
+                  ? "border-[#276132]/30 bg-[#EAF7DD] text-[#163B22]"
+                  : "border-[#276132]/15 bg-[#F7FAF6] text-[#3A3229]/70 hover:border-[#276132]/30 hover:bg-[#EAF7DD] hover:text-[#163B22]"
+              }`}
+            >
+              {copied ? (
+                <Check className="h-3 w-3 text-[#276132]" />
+              ) : (
+                <Copy className="h-3 w-3" />
+              )}
+              <span>{copied ? copiedLabel : copyLabel}</span>
+            </button>
+          </div>
+
+          <div className="mt-4 min-w-0">
+            <p className="text-[11px] font-bold tracking-[0.14em] text-[#B5651D] uppercase">
+              {title}
+            </p>
+            <div className="my-2 h-px w-10 bg-gradient-to-r from-[#D9A404] to-transparent transition-all duration-300 group-hover:w-16" />
+            <p className="break-words text-sm font-bold leading-snug text-[#163B22] sm:text-[15px]">
+              {value}
+            </p>
+          </div>
+        </div>
+
+        <a
+          href={href}
+          {...(external
+            ? { target: "_blank", rel: "noopener noreferrer" }
+            : {})}
+          className="mt-5 inline-flex w-full items-center justify-between gap-2 rounded-lg border border-[#276132]/15 bg-[#F3F7F2] px-3.5 py-2.5 text-xs font-semibold text-[#163B22] transition-all duration-200 group-hover:border-[#163B22] group-hover:bg-[#163B22] group-hover:text-white active:scale-[0.98]"
+        >
+          <span className="truncate">{actionLabel}</span>
+          {external ? (
+            <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          ) : (
+            <ArrowRight
+              className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5"
+              aria-hidden
+            />
+          )}
+        </a>
+      </div>
     </div>
   )
 }
@@ -222,6 +241,8 @@ const Contact = () => {
   const channels: Array<{
     key: Exclude<CopyField, null>
     icon: ReactNode
+    watermarkIcon: ReactNode
+    accentBarClass: string
     title: string
     value: string
     actionLabel: string
@@ -232,40 +253,48 @@ const Contact = () => {
     {
       key: "phone",
       icon: <Phone className="h-5 w-5" />,
+      watermarkIcon: <Phone className="h-20 w-20" />,
+      accentBarClass: "from-[#276132] via-[#3d8b4b] to-[#D9A404]",
       title: t("contact.phoneLabel"),
       value: STORE_PHONE_DISPLAY,
       actionLabel: t("contact.callNow"),
       href: STORE_PHONE_HREF,
-      iconBgClass: "bg-[#EAF7DD] text-[#276132]",
+      iconBgClass: "bg-gradient-to-br from-[#276132] to-[#163B22] text-white shadow-sm",
     },
     {
       key: "whatsapp",
       icon: <WhatsAppIcon className="h-5 w-5" />,
+      watermarkIcon: <WhatsAppIcon className="h-20 w-20" />,
+      accentBarClass: "from-[#25D366] via-[#128C7E] to-[#163B22]",
       title: t("contact.whatsappBtn"),
       value: WHATSAPP_DISPLAY,
       actionLabel: isGu ? "સીધો મેસેજ કરો" : "Start WhatsApp Chat",
       href: whatsappHref || WHATSAPP_URL,
       external: true,
-      iconBgClass: "bg-[#DCFCE7] text-[#15803D]",
+      iconBgClass: "bg-gradient-to-br from-[#25D366] to-[#128C7E] text-white shadow-sm",
     },
     {
       key: "email",
       icon: <Mail className="h-5 w-5" />,
+      watermarkIcon: <Mail className="h-20 w-20" />,
+      accentBarClass: "from-[#D9A404] via-[#e5b822] to-[#B5651D]",
       title: t("contact.emailLabel"),
       value: STORE_EMAIL,
       actionLabel: isGu ? "ઈમેલ મોકલો" : "Send Email",
       href: `mailto:${STORE_EMAIL}`,
-      iconBgClass: "bg-[#FAF3E4] text-[#B88600]",
+      iconBgClass: "bg-gradient-to-br from-[#D9A404] to-[#B5651D] text-white shadow-sm",
     },
     {
       key: "address",
       icon: <MapPin className="h-5 w-5" />,
+      watermarkIcon: <MapPin className="h-20 w-20" />,
+      accentBarClass: "from-[#B5651D] via-[#D9A404] to-[#276132]",
       title: t("contact.addressLabel"),
       value: isGu ? t("brand.address") : STORE_ADDRESS_TEXT,
       actionLabel: t("contact.openMaps"),
       href: STORE_MAP_URL,
       external: true,
-      iconBgClass: "bg-[#FAF3E4] text-[#B5651D]",
+      iconBgClass: "bg-gradient-to-br from-[#B5651D] to-[#8C4810] text-white shadow-sm",
     },
   ]
 
@@ -292,6 +321,8 @@ const Contact = () => {
               <ContactChannelCard
                 key={ch.key}
                 icon={ch.icon}
+                watermarkIcon={ch.watermarkIcon}
+                accentBarClass={ch.accentBarClass}
                 title={ch.title}
                 value={ch.value}
                 actionLabel={ch.actionLabel}
