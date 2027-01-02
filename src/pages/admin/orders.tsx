@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useSearchParams } from "react-router-dom"
-import { Download, Eye, FileText, Printer, Search, XCircle } from "lucide-react"
+import { Download, Eye, FileText, Link2, Printer, Search, Share2, XCircle } from "lucide-react"
 import { toast } from "sonner"
 
 import AdminPageHeader from "@/components/admin/admin-page-header"
@@ -112,6 +112,40 @@ export default function AdminOrders() {
   const mutation = useUpdateOrderStatus()
 
   const orders = data?.data ?? []
+
+  const copyDriverDeliveryLink = (order: AdminOrder) => {
+    if (!order.driverToken) return
+    const url = `${window.location.origin}/deliver/${order.driverToken}`
+    navigator.clipboard.writeText(url)
+    toast.success(
+      isGu
+        ? `ડ્રાઇવર OTP લિંક કોપી થઈ (${order.orderNumber})`
+        : `Driver OTP link copied for ${order.orderNumber}`
+    )
+  }
+
+  const getDriverWhatsAppUrl = (order: AdminOrder) => {
+    if (!order.driverToken) return "#"
+    const url = `${window.location.origin}/deliver/${order.driverToken}`
+    const addr = order.shippingAddress
+    const addressStr = [addr.addressLine, addr.city, addr.taluka, addr.district, addr.pincode]
+      .filter(Boolean)
+      .join(", ")
+    const paymentNote =
+      order.paymentMethod === "COD" && order.paymentStatus !== "Paid"
+        ? `Collect Cash (COD): ₹${order.totalAmount.toLocaleString("en-IN")}`
+        : `Paid Online ✓`
+    const text = [
+      `Shree Ganesh Agro Delivery`,
+      `Order: ${order.orderNumber}`,
+      `Customer: ${addr.fullName} (${addr.phone})`,
+      `Address: ${addressStr}`,
+      paymentNote,
+      `Verify Customer 4-Digit OTP here before handing over parcel:`,
+      url,
+    ].join("\n")
+    return `https://wa.me/?text=${encodeURIComponent(text)}`
+  }
 
   const selectStatus = (next: string) => {
     const nextParams = new URLSearchParams(searchParams)
@@ -345,6 +379,24 @@ export default function AdminOrders() {
                                   className="bg-[#D9A404] font-semibold text-[#163B22] hover:bg-[#276132] hover:text-white"
                                 >
                                   {t(`orders.statuses.${nextForward}`)}
+                                </Button>
+                              )}
+
+                              {order.status === "Shipped" && order.driverToken && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  title={
+                                    isGu
+                                      ? "ડ્રાઇવર OTP લિંક કોપી કરો"
+                                      : "Copy Driver OTP Link"
+                                  }
+                                  onClick={() => copyDriverDeliveryLink(order)}
+                                  className="border-[#276132]/30 bg-[#EAF7DD]/70 text-[#163B22] hover:bg-[#276132] hover:text-white"
+                                >
+                                  <Link2 className="mr-1 h-3.5 w-3.5" />
+                                  {isGu ? "ડ્રાઇવર લિંક" : "Driver Link"}
                                 </Button>
                               )}
 
@@ -597,6 +649,29 @@ export default function AdminOrders() {
                       <Download className="mr-2 h-4 w-4" />
                       {t("common.downloadPdf")}
                     </Button>
+                    {selectedOrder.status === "Shipped" &&
+                      selectedOrder.driverToken && (
+                        <>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => copyDriverDeliveryLink(selectedOrder)}
+                            className="border-[#276132]/30 bg-[#EAF7DD] text-[#163B22] hover:bg-[#276132] hover:text-white"
+                          >
+                            <Link2 className="mr-2 h-4 w-4" />
+                            {isGu ? "ડ્રાઇવર OTP લિંક કોપી" : "Copy Driver Link"}
+                          </Button>
+                          <a
+                            href={getDriverWhatsAppUrl(selectedOrder)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#128C7E]/30 bg-[#DCFCE7] px-3 text-xs font-semibold text-[#163B22] transition hover:bg-[#128C7E] hover:text-white"
+                          >
+                            <Share2 className="h-3.5 w-3.5" />
+                            {isGu ? "ડ્રાઇવરને WhatsApp કરો" : "WhatsApp Driver"}
+                          </a>
+                        </>
+                      )}
                   </div>
 
                   <div className="flex flex-wrap gap-2">
@@ -741,8 +816,8 @@ export default function AdminOrders() {
               />
               <span>
                 {isGu
-                  ? "OTP વગર સીધું પૂર્ણ કરો (દુકાનેથી પિકઅપ)"
-                  : "Complete directly without OTP (shop pickup)"}
+                  ? "OTP વગર સીધું પૂર્ણ કરો (દુકાનેથી પિકઅપ / કન્ફર્મ ડિલિવરી)"
+                  : "Complete directly without OTP (shop pickup / confirmed delivery)"}
               </span>
             </label>
           </div>

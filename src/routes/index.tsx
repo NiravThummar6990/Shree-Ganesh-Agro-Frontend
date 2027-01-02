@@ -1,4 +1,4 @@
-import { lazy } from "react"
+import { lazy, Suspense } from "react"
 import { Route, Routes } from "react-router-dom"
 
 import MainLayout from "@/components/layout/MainLayout"
@@ -23,6 +23,7 @@ const ResetPassword = lazy(() => import("@/pages/reset-password"))
 const Profile = lazy(() => import("@/pages/profile"))
 const Chat = lazy(() => import("@/pages/chat"))
 const NotFound = lazy(() => import("@/pages/not-found"))
+const DeliverOrder = lazy(() => import("@/pages/deliver-order"))
 
 const AdminLayout = lazy(() => import("@/components/admin/admin-layout"))
 const AdminDashboard = lazy(() => import("@/pages/admin/dashboard"))
@@ -40,6 +41,16 @@ const AdminAssistant = lazy(() => import("@/pages/admin/assistant"))
 const Index = () => {
   return (
     <Routes>
+      {/* Public login-free Driver Delivery OTP verification page */}
+      <Route
+        path="/deliver/:token"
+        element={
+          <Suspense fallback={null}>
+            <DeliverOrder />
+          </Suspense>
+        }
+      />
+
       {/* Dedicated shadcn sidebar-07 Admin Panel */}
       <Route element={<AdminRoute />}>
         <Route path="/admin" element={<AdminLayout />}>

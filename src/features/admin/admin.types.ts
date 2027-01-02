@@ -10,6 +10,7 @@ import type {
 
 export type AdminOrder = Order & {
   nextStatuses: OrderStatus[]
+  driverToken?: string
   customer?: {
     id: string
     fullName: string

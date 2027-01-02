@@ -89,6 +89,30 @@ export type OrderResponse = {
   razorpay?: RazorpayOrderPayload
 }
 
+export type DriverOrderView = {
+  orderNumber: string
+  status: OrderStatus
+  paymentMethod: PaymentMethod
+  paymentStatus: PaymentStatus
+  totalAmount: number
+  courierName: string
+  trackingNumber: string
+  shippedAt: string | null
+  deliveredAt: string | null
+  requiresOtp: boolean
+  shippingAddress: ShippingAddress
+  items: Array<{
+    id: string
+    name: string
+    nameGu?: string
+    image: string
+    unit: string
+    unitGu?: string
+    quantity: number
+    subTotal: number
+  }>
+}
+
 export type OrderListResponse = {
   success: boolean
   count: number

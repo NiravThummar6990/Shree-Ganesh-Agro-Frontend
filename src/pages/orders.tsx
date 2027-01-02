@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import {
+  AlertTriangle,
   Check,
   CheckCircle2,
   Copy,
@@ -39,8 +40,20 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Textarea } from "@/components/ui/textarea"
+import { submitContactInquiry } from "@/features/auth/auth.api"
+import { useCurrentUser } from "@/features/auth/useCurrentUser"
 import { ORDER_STATUSES } from "@/features/orders/order-status"
 import type { Order, OrderStatus } from "@/features/orders/order.types"
 import {
@@ -65,8 +78,12 @@ type OrderCardProps = {
 
 const OrderCard = ({ order }: OrderCardProps) => {
   const { t, isGu, localizeText, localizeUnit } = useAppLanguage()
+  const { data: currentUserData } = useCurrentUser()
   const [isConfirmOpen, setIsConfirmOpen] = useState(false)
   const [isDeliveryDialogOpen, setIsDeliveryDialogOpen] = useState(false)
+  const [isIssueDialogOpen, setIsIssueDialogOpen] = useState(false)
+  const [issueMessage, setIssueMessage] = useState("")
+  const [isSubmittingIssue, setIsSubmittingIssue] = useState(false)
   const [copiedOrderNo, setCopiedOrderNo] = useState(false)
   const [invoiceViewMode, setInvoiceViewMode] = useState<
     "invoice" | "pdf" | null
@@ -80,6 +97,8 @@ const OrderCard = ({ order }: OrderCardProps) => {
 
   const canCancel = CANCELLABLE_STATUSES.includes(order.status)
   const canConfirmDelivery = order.status === "Shipped"
+  const canReportIssue =
+    order.status === "Shipped" || order.status === "Delivered"
   const isDelivered = order.status === "Delivered"
   const showDeliveryOtpBanner =
     order.status !== "Delivered" &&
@@ -114,6 +133,53 @@ const OrderCard = ({ order }: OrderCardProps) => {
         toast.error(getErrorMessage(err, t("common.somethingWrong"))),
       onSettled: () => setIsDeliveryDialogOpen(false),
     })
+  }
+
+  const issuePresets = isGu
+    ? [
+        "ઓર્ડર ડિલિવર્ડ બતાવે છે પણ મને સામાન મળ્યો નથી.",
+        "લાગે છે કે પાર્સલ બીજા કોઈ વ્યક્તિને આપી દેવાયું છે.",
+        "પાર્સલમાં વસ્તુ ખોટી અથવા તૂટેલી આવી છે.",
+      ]
+    : [
+        "Order shows delivered, but I have not received my parcel.",
+        "Parcel seems to have been handed to someone else.",
+        "Received wrong or damaged items in the parcel.",
+      ]
+
+  const handleReportIssue = async () => {
+    const trimmed = issueMessage.trim()
+    if (trimmed.length < 5) {
+      toast.error(
+        isGu
+          ? "કૃપા કરીને ઓછામાં ઓછા 5 અક્ષરમાં સમસ્યા લખો."
+          : "Please describe the issue in at least 5 characters."
+      )
+      return
+    }
+    const senderName =
+      currentUserData?.user?.fullName || shippingAddress.fullName || "Customer"
+    const senderEmail =
+      currentUserData?.user?.Email || "customer-order@shreeganeshagro.com"
+    try {
+      setIsSubmittingIssue(true)
+      await submitContactInquiry({
+        name: senderName,
+        email: senderEmail,
+        message: `[Order Issue: ${order.orderNumber} | Phone: ${shippingAddress.phone}] ${trimmed}`,
+      })
+      toast.success(
+        isGu
+          ? "તમારી ફરિયાદ એડમિન સુધી પહોંચી ગઈ છે. અમારી ટીમ ટૂંક સમયમાં સંપર્ક કરશે."
+          : "Delivery issue reported. Our store team will contact you shortly."
+      )
+      setIssueMessage("")
+      setIsIssueDialogOpen(false)
+    } catch (err) {
+      toast.error(getErrorMessage(err, t("common.somethingWrong")))
+    } finally {
+      setIsSubmittingIssue(false)
+    }
   }
 
   return (
@@ -411,6 +477,22 @@ const OrderCard = ({ order }: OrderCardProps) => {
               {t("orders.cancelOrder")}
             </Button>
           )}
+
+          {canReportIssue && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setIssueMessage(issuePresets[0])
+                setIsIssueDialogOpen(true)
+              }}
+              className="gap-1.5 border-[#B5651D]/30 text-[#B5651D] hover:bg-[#FAF3E4]"
+            >
+              <AlertTriangle className="h-3.5 w-3.5" />
+              {isGu ? "સામાન મળ્યો નથી?" : "Report Issue"}
+            </Button>
+          )}
         </div>
       </footer>
 
@@ -491,6 +573,81 @@ const OrderCard = ({ order }: OrderCardProps) => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <Dialog open={isIssueDialogOpen} onOpenChange={setIsIssueDialogOpen}>
+        <DialogContent className="border-[#276132]/20 bg-white sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 font-heading text-lg text-[#163B22]">
+              <AlertTriangle className="h-5 w-5 text-[#B5651D]" />
+              {isGu
+                ? `ઓર્ડર સમસ્યા જણાવો — ${order.orderNumber}`
+                : `Report Delivery Issue — ${order.orderNumber}`}
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              {isGu
+                ? "જો સામાન ન મળ્યો હોય કે ખોટા વ્યક્તિને અપાયો હોય તો અમને જણાવો. મેસેજ સીધો એડમિન પેનલમાં જશે."
+                : "Let us know if the parcel was not received or delivered to someone else. This goes directly to store admin."}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3">
+            <div className="flex flex-wrap gap-1.5">
+              {issuePresets.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setIssueMessage(preset)}
+                  className="rounded-full border border-[#276132]/20 bg-[#F3F7F2] px-2.5 py-1 text-[11px] font-medium text-[#163B22] transition hover:bg-[#EAF7DD]"
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
+
+            <div>
+              <Label htmlFor={`issue-${order.id}`} className="text-xs font-semibold text-[#163B22]">
+                {isGu ? "વિગત લખો" : "Issue Details"}
+              </Label>
+              <Textarea
+                id={`issue-${order.id}`}
+                rows={3}
+                value={issueMessage}
+                onChange={(e) => setIssueMessage(e.target.value)}
+                maxLength={1500}
+                placeholder={
+                  isGu
+                    ? "તમારી સમસ્યા અહીં લખો..."
+                    : "Describe what happened with this delivery..."
+                }
+                className="mt-1.5 border-[#276132]/25"
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsIssueDialogOpen(false)}
+              disabled={isSubmittingIssue}
+            >
+              {t("common.cancel")}
+            </Button>
+            <Button
+              type="button"
+              disabled={isSubmittingIssue}
+              onClick={() => void handleReportIssue()}
+              className="bg-[#B5651D] font-semibold text-white hover:bg-[#934f12]"
+            >
+              {isSubmittingIssue
+                ? t("common.saving")
+                : isGu
+                  ? "ફરિયાદ મોકલો"
+                  : "Submit Report"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </article>
   )
 }

@@ -2,6 +2,7 @@ import api from "@/lib/api"
 
 import type {
   CreateOrderInput,
+  DriverOrderView,
   Order,
   OrderListParams,
   OrderListResponse,
@@ -85,4 +86,34 @@ export const confirmOrderDelivery = async (id: string): Promise<Order> => {
   )
 
   return response.data.data
+}
+
+export const getDriverOrder = async (
+  token: string,
+  signal?: AbortSignal
+): Promise<DriverOrderView> => {
+  const response = await api.get<{
+    success: boolean
+    data: DriverOrderView
+  }>(`/orders/driver/${encodeURIComponent(token)}`, { signal })
+
+  return response.data.data
+}
+
+export const verifyDriverDelivery = async (
+  token: string,
+  deliveryOtp: string
+): Promise<{ message: string; data: DriverOrderView }> => {
+  const response = await api.post<{
+    success: boolean
+    message: string
+    data: DriverOrderView
+  }>(`/orders/driver/${encodeURIComponent(token)}/deliver`, {
+    deliveryOtp: deliveryOtp.trim(),
+  })
+
+  return {
+    message: response.data.message,
+    data: response.data.data,
+  }
 }
