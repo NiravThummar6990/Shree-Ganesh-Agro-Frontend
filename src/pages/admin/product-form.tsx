@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
-import { ArrowLeft, ExternalLink } from "lucide-react"
+import { ArrowLeft, ExternalLink, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 
 import AdminPageHeader from "@/components/admin/admin-page-header"
@@ -640,6 +640,7 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
             removedIds={removedIds}
             newFiles={newFiles}
             error={errors.images}
+            isUploading={isSaving}
             onToggleRemove={handleToggleRemove}
             onAddFiles={handleAddFiles}
             onRemoveNew={(index) =>
@@ -726,6 +727,25 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
         </p>
       )}
 
+      {isSaving && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-center gap-2.5 rounded-lg border border-[#276132]/25 bg-[#EAF7DD] px-4 py-3 text-sm font-semibold text-[#163B22]"
+        >
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#276132]" />
+          <span>
+            {newFiles.length > 0
+              ? isGu
+                ? "ફોટા અપલોડ અને પ્રોડક્ટ સેવ થઈ રહ્યું છે... કૃપા કરીને પેજ બંધ ન કરશો."
+                : "Uploading photos & saving product... Please wait."
+              : isGu
+                ? "પ્રોડક્ટ સેવ થઈ રહ્યું છે... કૃપા કરીને રાહ જુઓ."
+                : "Saving product... Please wait."}
+          </span>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center gap-3">
         <Button
           type="submit"
@@ -733,6 +753,7 @@ function ProductForm({ product, subcategories, offers }: ProductFormProps) {
           aria-busy={isSaving}
           className="h-11 rounded-full bg-[#D9A404] px-8 font-bold text-[#163B22] hover:bg-[#276132] hover:text-white"
         >
+          {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           {isSaving
             ? newFiles.length > 0
               ? isGu
