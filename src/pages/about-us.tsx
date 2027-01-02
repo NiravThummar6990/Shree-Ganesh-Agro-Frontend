@@ -97,24 +97,36 @@ const AboutUs = () => {
 
   const pillars = [
     {
+      num: "01",
+      tag: isGu ? "અનાજ" : "Grains",
+      icon: PackageCheck,
       title: t("about.pillars.grainTitle"),
       desc: t("about.pillars.grainDesc"),
       image: "/image/basmati.jpg",
       to: "/products?category=grain",
     },
     {
+      num: "02",
+      tag: isGu ? "બિયારણ" : "Seeds",
+      icon: Sprout,
       title: t("about.pillars.seedTitle"),
       desc: t("about.pillars.seedDesc"),
       image: "/image/Ground-nuts.jpg",
       to: "/products?category=seed",
     },
     {
+      num: "03",
+      tag: isGu ? "કઠોળ" : "Pulses",
+      icon: Award,
       title: t("about.pillars.pulseTitle"),
       desc: t("about.pillars.pulseDesc"),
       image: "/image/soyabeen.jpg",
       to: "/products?category=pulse",
     },
     {
+      num: "04",
+      tag: isGu ? "ઓર્ગેનિક" : "Crop Care",
+      icon: Sparkles,
       title: t("about.pillars.fertilizerTitle"),
       desc: t("about.pillars.fertilizerDesc"),
       image: "/image/organic-fertilizer.jpg",
@@ -343,57 +355,96 @@ const AboutUs = () => {
           </div>
 
           {/* 5. What We Supply (Core Catalogue Categories) */}
-          <section className="space-y-5 sm:space-y-6">
+          <section className="space-y-6 sm:space-y-8">
             <div className="mx-auto max-w-2xl text-center">
-              <span className="text-xs font-semibold tracking-[0.2em] text-[#B5651D] uppercase">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B5651D]/25 bg-[#FAF3E4] px-3.5 py-1 text-[11px] font-semibold tracking-[0.2em] text-[#B5651D] uppercase">
+                <Sprout className="h-3.5 w-3.5" aria-hidden />
                 {t("about.offerBadge")}
               </span>
-              <h2 className="mt-1 font-heading text-2xl font-semibold text-[#163B22] sm:text-3xl">
+              <h2 className="mt-3 font-heading text-2xl font-bold text-[#163B22] sm:text-3xl lg:text-4xl">
                 {t("about.offerTitle")}
               </h2>
-              <p className="mt-2 text-sm text-[#3A3229]/75">
+              <div
+                className="mx-auto my-3 flex items-center justify-center gap-2"
+                aria-hidden="true"
+              >
+                <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
+                <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
+                <span className="h-5 w-5 rounded-full border border-dashed border-[#276132]" />
+                <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
+                <span className="h-1 w-1 rounded-full bg-[#D9A404]" />
+              </div>
+              <p className="text-sm leading-relaxed text-[#3A3229]/75 sm:text-base">
                 {t("about.offerSubtitle")}
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4">
-              {pillars.map((item, idx) => (
-                <motion.div
-                  key={item.to}
-                  initial={{ opacity: 0, y: 14 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{ duration: 0.3, delay: idx * 0.05 }}
-                  whileHover={{ y: -3 }}
-                  whileTap={{ scale: 0.985 }}
-                  className="h-full"
-                >
-                  <Link
-                    to={item.to}
-                    className="group flex h-full flex-col overflow-hidden rounded-xl border border-[#276132]/15 bg-white shadow-sm transition-shadow hover:shadow-md active:shadow-md"
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+              {pillars.map((item, idx) => {
+                const Icon = item.icon
+                return (
+                  <motion.div
+                    key={item.to}
+                    initial={{ opacity: 0, y: 16 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{ duration: 0.35, delay: idx * 0.06 }}
+                    whileHover={{ y: -4 }}
+                    whileTap={{ scale: 0.985 }}
+                    className="h-full"
                   >
-                    <div className="aspect-[4/3] w-full overflow-hidden bg-[#FAF3E4]">
-                      <img
-                        src={item.image}
-                        alt={item.title}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 group-active:scale-105"
-                      />
-                    </div>
-                    <div className="flex flex-1 flex-col p-3.5 sm:p-4">
-                      <h3 className="font-heading text-base font-semibold text-[#163B22] group-hover:text-[#276132] sm:text-lg">
-                        {item.title}
-                      </h3>
-                      <p className="mt-1.5 flex-1 text-xs leading-relaxed text-[#3A3229]/75">
-                        {item.desc}
-                      </p>
-                      <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#276132]">
-                        {t("home.exploreProducts")}
-                        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                      </span>
-                    </div>
-                  </Link>
-                </motion.div>
-              ))}
+                    <Link
+                      to={item.to}
+                      className="group flex h-full flex-col overflow-hidden rounded-lg border border-[#276132]/15 bg-white shadow-[0_8px_24px_rgba(22,59,34,0.07)] transition-all duration-300 hover:border-[#276132]/35 hover:shadow-[0_16px_36px_rgba(22,59,34,0.14)] active:shadow-lg"
+                    >
+                      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#163B22]">
+                        <img
+                          src={item.image}
+                          alt={item.title}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-108 group-active:scale-105"
+                        />
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0d2614]/85 via-[#0d2614]/20 to-black/15" />
+
+                        {/* Top Corner Pills */}
+                        <div className="absolute inset-x-2 top-2 flex items-center justify-between gap-1.5 sm:inset-x-3 sm:top-3 sm:gap-2">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-[#163B22]/85 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-[11px]">
+                            <Icon className="h-2.5 w-2.5 text-[#D9A404] sm:h-3 sm:w-3" aria-hidden />
+                            {item.tag}
+                          </span>
+                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-[#163B22] shadow-sm transition-all duration-300 group-hover:bg-[#D9A404] group-hover:rotate-[-12deg] sm:h-7 sm:w-7">
+                            <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden />
+                          </span>
+                        </div>
+
+                        {/* Bottom Image Title Anchor */}
+                        <div className="absolute inset-x-2.5 bottom-2 flex items-end justify-between gap-1.5 sm:inset-x-3.5 sm:bottom-3 sm:gap-2">
+                          <h3 className="font-heading text-sm leading-snug font-bold text-white drop-shadow-sm sm:text-lg">
+                            {item.title}
+                          </h3>
+                          <span className="hidden font-mono text-xs font-bold text-[#D9A404]/95 sm:inline">
+                            {item.num}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="h-1 w-full bg-gradient-to-r from-[#276132] via-[#D9A404] to-[#276132]" />
+
+                      <div className="flex flex-1 flex-col justify-between gap-3 p-3 sm:gap-4 sm:p-5">
+                        <p className="text-[11px] leading-relaxed text-[#3A3229]/80 sm:text-sm">
+                          {item.desc}
+                        </p>
+
+                        <span className="inline-flex w-full items-center justify-between gap-1 rounded-md border border-[#276132]/20 bg-[#F3F7F2] px-2.5 py-1.5 text-[11px] font-semibold text-[#163B22] transition-all duration-200 group-hover:border-[#163B22] group-hover:bg-[#163B22] group-hover:text-white sm:px-3.5 sm:py-2 sm:text-xs">
+                          <span className="truncate">{t("home.exploreProducts")}</span>
+                          <ArrowRight className="h-3 w-3 shrink-0 transition-transform duration-200 group-hover:translate-x-1 sm:h-3.5 sm:w-3.5" />
+                        </span>
+                      </div>
+                    </Link>
+                  </motion.div>
+                )
+              })}
             </div>
           </section>
 
