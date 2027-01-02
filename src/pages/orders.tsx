@@ -1,16 +1,21 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import {
+  Check,
   CheckCircle2,
+  Copy,
+  CreditCard,
   Download,
   Eye,
   FileText,
+  KeyRound,
   MapPin,
   PackageCheck,
   PackageOpen,
   Printer,
   Search,
   Star,
+  Truck,
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -32,8 +37,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { ORDER_STATUSES } from "@/features/orders/order-status"
 import type { Order, OrderStatus } from "@/features/orders/order.types"
 import {
   useCancelOrder,
@@ -59,6 +67,7 @@ const OrderCard = ({ order }: OrderCardProps) => {
   const { t, isGu, localizeText, localizeUnit } = useAppLanguage()
   const [isConfirmOpen, setIsConfirmOpen] = useState(false)
   const [isDeliveryDialogOpen, setIsDeliveryDialogOpen] = useState(false)
+  const [copiedOrderNo, setCopiedOrderNo] = useState(false)
   const [invoiceViewMode, setInvoiceViewMode] = useState<
     "invoice" | "pdf" | null
   >(null)
@@ -72,7 +81,19 @@ const OrderCard = ({ order }: OrderCardProps) => {
   const canCancel = CANCELLABLE_STATUSES.includes(order.status)
   const canConfirmDelivery = order.status === "Shipped"
   const isDelivered = order.status === "Delivered"
+  const showDeliveryOtpBanner =
+    order.status !== "Delivered" &&
+    order.status !== "Cancelled" &&
+    Boolean(order.deliveryOtp || order.courierName || order.trackingNumber)
   const { shippingAddress } = order
+  const totalQty = order.items.reduce((sum, item) => sum + item.quantity, 0)
+
+  const handleCopyOrderNumber = () => {
+    navigator.clipboard.writeText(order.orderNumber)
+    setCopiedOrderNo(true)
+    toast.success(isGu ? "ઓર્ડર નંબર કોપી થયો!" : "Order number copied")
+    setTimeout(() => setCopiedOrderNo(false), 1500)
+  }
 
   const handleCancel = () => {
     cancelMutation.mutate(order.id, {
@@ -96,36 +117,123 @@ const OrderCard = ({ order }: OrderCardProps) => {
   }
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-[#276132]/15 bg-white shadow-[0_8px_24px_rgba(22,59,34,0.06)]">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-dashed border-[#276132]/20 bg-[#F3F7F2] px-4 py-4 sm:px-6">
+    <article className="overflow-hidden rounded-xl border border-[#276132]/15 bg-white shadow-[0_8px_24px_rgba(22,59,34,0.06)] transition-shadow duration-300 hover:shadow-[0_14px_32px_rgba(22,59,34,0.1)]">
+      <div className="h-1 w-full bg-gradient-to-r from-[#276132] via-[#D9A404] to-[#276132]" />
+
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-dashed border-[#276132]/20 bg-[#F3F7F2]/80 px-4 py-4 sm:items-center sm:px-6">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold tracking-[0.18em] text-[#B5651D] uppercase">
-            {t("admin.orders.orderCol")}
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[10px] font-bold tracking-[0.18em] text-[#B5651D] uppercase">
+              {t("admin.orders.orderCol")}
+            </span>
+            <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[#163B22] ring-1 ring-[#276132]/15">
+              {totalQty} {isGu ? "વસ્તુ" : totalQty === 1 ? "item" : "items"}
+            </span>
+          </div>
 
-          <h2 className="font-heading text-base font-bold break-all text-[#163B22] sm:text-lg">
-            {order.orderNumber}
-          </h2>
+          <div className="mt-0.5 flex flex-wrap items-center gap-2">
+            <h2 className="font-heading text-base font-bold break-all text-[#163B22] sm:text-lg">
+              {order.orderNumber}
+            </h2>
+            <button
+              type="button"
+              onClick={handleCopyOrderNumber}
+              aria-label={isGu ? "ઓર્ડર નંબર કોપી કરો" : "Copy order number"}
+              className="inline-flex items-center gap-1 rounded-full border border-[#276132]/15 bg-white px-2 py-0.5 text-[10px] font-medium text-[#3A3229]/75 transition hover:border-[#276132]/35 hover:bg-[#EAF7DD] hover:text-[#163B22]"
+            >
+              {copiedOrderNo ? (
+                <Check className="h-3 w-3 text-[#276132]" />
+              ) : (
+                <Copy className="h-3 w-3" />
+              )}
+              <span>{copiedOrderNo ? (isGu ? "કોપી થયું" : "Copied") : (isGu ? "કોપી" : "Copy")}</span>
+            </button>
+          </div>
 
-          <p className="mt-0.5 text-xs text-[#3A3229]/60">
+          <p className="mt-1 text-xs text-[#3A3229]/65">
             {t("orders.placedOn", { date: formatDate(order.orderDate) })}
           </p>
         </div>
 
-        <OrderStatusBadge status={order.status} />
+        <div className="flex flex-col items-start gap-1.5 sm:items-end">
+          <OrderStatusBadge status={order.status} />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge
+              variant="outline"
+              className="border-[#276132]/20 bg-white text-[10px] font-medium text-[#163B22]"
+            >
+              <CreditCard className="mr-1 h-2.5 w-2.5 text-[#276132]" />
+              {t(`orders.paymentLabels.${order.paymentMethod}`)}
+            </Badge>
+            <Badge
+              variant="outline"
+              className={`text-[10px] font-semibold ${
+                order.paymentStatus === "Paid"
+                  ? "border-[#276132]/25 bg-[#EAF7DD] text-[#163B22]"
+                  : order.paymentStatus === "Failed"
+                    ? "border-red-200 bg-red-50 text-red-700"
+                    : "border-[#D9A404]/40 bg-[#FAF3E4] text-[#8A5A00]"
+              }`}
+            >
+              {t(`orders.paymentStatuses.${order.paymentStatus}`)}
+            </Badge>
+          </div>
+        </div>
       </header>
 
-      <div className="border-b border-[#276132]/10 px-4 py-3.5 sm:px-6">
+      <div className="border-b border-[#276132]/10 bg-white px-4 py-3.5 sm:px-6">
         <OrderTimeline order={order} viewer="customer" />
       </div>
 
-      <div className="space-y-3 px-4 py-4 sm:px-6">
+      {showDeliveryOtpBanner && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D9A404]/25 bg-[#FAF3E4]/75 px-4 py-2.5 text-xs sm:px-6">
+          {order.deliveryOtp && (
+            <div className="flex items-center gap-2">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#D9A404]/25 text-[#163B22]">
+                <KeyRound className="h-3.5 w-3.5" aria-hidden />
+              </span>
+              <div>
+                <span className="font-semibold text-[#163B22]">
+                  {isGu ? "ડિલિવરી OTP:" : "Delivery OTP:"}{" "}
+                </span>
+                <span className="rounded bg-white px-2 py-0.5 font-mono text-sm font-bold tracking-[0.2em] text-[#B5651D] ring-1 ring-[#D9A404]/40">
+                  {order.deliveryOtp}
+                </span>
+                <span className="ml-2 hidden text-[11px] text-[#3A3229]/70 sm:inline">
+                  {isGu
+                    ? "(ડિલિવરી સમયે આપવો)"
+                    : "(Share at delivery)"}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {(order.courierName || order.trackingNumber) && (
+            <div className="flex flex-wrap items-center gap-2 text-[#163B22]">
+              <Truck className="h-3.5 w-3.5 text-[#276132]" aria-hidden />
+              {order.courierName && (
+                <span className="font-medium">{order.courierName}</span>
+              )}
+              {order.trackingNumber && (
+                <span className="rounded bg-white px-2 py-0.5 font-mono text-[11px] font-semibold ring-1 ring-[#276132]/15">
+                  #{order.trackingNumber}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="divide-y divide-[#276132]/10 px-4 sm:px-6">
         {order.items.map((item) => {
           const itemName = localizeText(item.name, item.nameGu)
           const itemUnit = localizeUnit(item.unit, item.unitGu)
           return (
-            <div key={item.id} className="flex items-center gap-3">
-              <div className="h-14 w-14 shrink-0 overflow-hidden rounded border border-[#276132]/10 bg-[#FAF3E4]">
+            <div
+              key={item.id}
+              className="flex items-center gap-3 py-3.5 sm:gap-4"
+            >
+              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-md border border-[#276132]/15 bg-[#FAF3E4] sm:h-16 sm:w-16">
                 <img
                   src={item.image}
                   alt={itemName}
@@ -135,17 +243,18 @@ const OrderCard = ({ order }: OrderCardProps) => {
               </div>
 
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-[#163B22]">
+                <p className="truncate font-heading text-sm font-bold text-[#163B22] sm:text-base">
                   {itemName}
                 </p>
 
-                <p className="text-xs text-[#3A3229]/60">
-                  {item.quantity} × {formatPrice(item.price)} ({itemUnit})
+                <p className="mt-0.5 text-xs text-[#3A3229]/70">
+                  {item.quantity} × {formatPrice(item.price)}{" "}
+                  <span className="text-[#3A3229]/50">/ {itemUnit}</span>
                 </p>
               </div>
 
               <div className="flex shrink-0 flex-col items-end gap-1.5">
-                <p className="text-sm font-semibold text-[#276132]">
+                <p className="font-mono text-sm font-bold text-[#163B22] sm:text-base">
                   {formatPrice(item.subTotal)}
                 </p>
                 {isDelivered && (
@@ -171,11 +280,11 @@ const OrderCard = ({ order }: OrderCardProps) => {
         })}
       </div>
 
-      <div className="grid gap-4 border-t border-[#276132]/10 px-4 py-4 sm:grid-cols-2 sm:px-6">
-        <div className="flex items-start gap-2">
+      <div className="grid gap-3 border-t border-[#276132]/10 bg-[#F9FBF8] px-4 py-4 sm:grid-cols-2 sm:gap-4 sm:px-6">
+        <div className="flex items-start gap-2.5 rounded-lg border border-[#276132]/10 bg-white p-3">
           <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#276132]" />
 
-          <div className="min-w-0 text-xs leading-5 text-[#3A3229]/70">
+          <div className="min-w-0 text-xs leading-5 text-[#3A3229]/75">
             <p className="font-semibold text-[#163B22]">
               {shippingAddress.fullName}
             </p>
@@ -193,38 +302,41 @@ const OrderCard = ({ order }: OrderCardProps) => {
                 .join(", ")}{" "}
               - {shippingAddress.pincode}
             </p>
-            <p>{shippingAddress.phone}</p>
+            <p className="mt-0.5 font-mono font-medium text-[#163B22]">
+              {shippingAddress.phone}
+            </p>
           </div>
         </div>
 
-        <dl className="space-y-1.5 text-sm">
-          <div className="flex justify-between text-[#3A3229]/70">
+        <dl className="flex flex-col justify-center space-y-1.5 rounded-lg border border-[#276132]/10 bg-white p-3 text-sm">
+          <div className="flex justify-between text-xs text-[#3A3229]/75">
             <dt>{t("common.subtotal")}</dt>
-            <dd>{formatPrice(order.subtotal)}</dd>
+            <dd className="font-mono">{formatPrice(order.subtotal)}</dd>
           </div>
 
-          <div className="flex justify-between text-[#3A3229]/70">
+          <div className="flex justify-between text-xs text-[#3A3229]/75">
             <dt>{t("common.deliveryFee")}</dt>
-            <dd>
-              {order.deliveryFee === 0
-                ? t("common.free")
-                : formatPrice(order.deliveryFee)}
+            <dd className="font-mono">
+              {order.deliveryFee === 0 ? (
+                <span className="font-sans font-semibold text-[#276132]">
+                  {t("common.free")}
+                </span>
+              ) : (
+                formatPrice(order.deliveryFee)
+              )}
             </dd>
           </div>
 
-          <div className="flex justify-between border-t border-[#276132]/10 pt-2 font-bold text-[#163B22]">
+          <div className="flex justify-between border-t border-dashed border-[#276132]/15 pt-2 text-base font-bold text-[#163B22]">
             <dt>{t("common.total")}</dt>
-            <dd>{formatPrice(order.totalAmount)}</dd>
-          </div>
-
-          <div className="flex justify-between text-xs text-[#3A3229]/60">
-            <dt>{t(`orders.paymentLabels.${order.paymentMethod}`)}</dt>
-            <dd>{t(`orders.paymentStatuses.${order.paymentStatus}`)}</dd>
+            <dd className="font-mono text-[#B5651D]">
+              {formatPrice(order.totalAmount)}
+            </dd>
           </div>
         </dl>
       </div>
 
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#276132]/10 px-4 py-3 sm:px-6">
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#276132]/10 bg-white px-4 py-3 sm:px-6">
         {cancelMutation.isError ? (
           <p role="alert" className="text-xs text-red-700">
             {getErrorMessage(cancelMutation.error, t("common.somethingWrong"))}
@@ -393,16 +505,19 @@ const OrderCardSkeleton = () => (
 const Orders = () => {
   const { t, isGu } = useAppLanguage()
   const [page, setPage] = useState(1)
+  const [statusFilter, setStatusFilter] = useState<OrderStatus | "ALL">("ALL")
   const [searchText, setSearchText] = useState("")
   const search = useDebouncedValue(searchText.trim(), 300)
 
   const { data, isPending, isError, isPlaceholderData, refetch } = useMyOrders({
     page,
     limit: ORDERS_PER_PAGE,
+    status: statusFilter === "ALL" ? undefined : statusFilter,
     q: search || undefined,
   })
 
   const orders = data?.data ?? []
+  const totalOrders = data?.total ?? 0
   const pages = data?.pages ?? 0
 
   const goToPage = (nextPage: number) => {
@@ -419,11 +534,50 @@ const Orders = () => {
             eyebrowIcon={<PackageCheck className="h-3.5 w-3.5" aria-hidden />}
             title={t("orders.title")}
             subtitle={t("orders.subtitle")}
-            className="mb-8"
+            className="mb-6"
+            actions={
+              <Link
+                to="/products"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#D9A404] px-5 py-2.5 text-xs font-bold text-[#163B22] shadow-xs transition hover:bg-[#276132] hover:text-white sm:text-sm"
+              >
+                {t("orders.shopNow")}
+              </Link>
+            }
           />
 
-          <div className="mb-6 flex justify-end">
-            <div className="relative w-full sm:w-80">
+          {/* Status Filter Tabs & Search Bar */}
+          <div className="mb-6 flex flex-col gap-3 rounded-xl border border-[#276132]/15 bg-white p-3 shadow-xs lg:flex-row lg:items-center lg:justify-between">
+            <Tabs
+              value={statusFilter}
+              onValueChange={(next) => {
+                setStatusFilter(next as OrderStatus | "ALL")
+                setPage(1)
+              }}
+              className="w-full overflow-x-auto pb-1 lg:w-auto lg:pb-0"
+            >
+              <TabsList className="inline-flex h-auto w-max flex-nowrap items-center justify-start gap-1 whitespace-nowrap bg-[#F3F7F2] p-1">
+                <TabsTrigger
+                  value="ALL"
+                  className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs font-semibold"
+                >
+                  {isGu ? "બધા" : "All"}
+                  {statusFilter === "ALL" && totalOrders > 0 && (
+                    <span className="ml-1 opacity-70">({totalOrders})</span>
+                  )}
+                </TabsTrigger>
+                {ORDER_STATUSES.map((st) => (
+                  <TabsTrigger
+                    key={st}
+                    value={st}
+                    className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs font-semibold"
+                  >
+                    {t(`orders.statuses.${st}`)}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+
+            <div className="relative w-full shrink-0 lg:w-72">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#3A3229]/50" />
               <Input
                 type="search"
@@ -434,15 +588,15 @@ const Orders = () => {
                 }}
                 placeholder={
                   isGu
-                    ? "ઓર્ડર ID, નામ કે મોબાઇલ નંબર શોધો..."
-                    : "Search by Order ID, name, or mobile..."
+                    ? "ઓર્ડર ID, નામ કે મોબાઇલ શોધો..."
+                    : "Search Order ID, name, or mobile..."
                 }
                 aria-label={
                   isGu
                     ? "ઓર્ડર ID, નામ કે મોબાઇલ નંબરથી શોધો"
                     : "Search orders by Order ID, name, or mobile number"
                 }
-                className="bg-white pl-9"
+                className="border-[#276132]/20 bg-[#F3F7F2]/60 pl-9 focus-visible:bg-white"
               />
             </div>
           </div>
@@ -479,11 +633,11 @@ const Orders = () => {
             )}
 
             {!isPending && !isError && orders.length === 0 && (
-              <div className="rounded-lg border border-dashed border-[#276132]/25 bg-white px-6 py-14 text-center">
+              <div className="rounded-xl border border-dashed border-[#276132]/25 bg-white px-6 py-14 text-center shadow-xs">
                 <PackageOpen className="mx-auto h-10 w-10 text-[#276132]" />
 
                 <h2 className="mt-4 font-heading text-xl font-bold text-[#163B22]">
-                  {search
+                  {search || statusFilter !== "ALL"
                     ? isGu
                       ? "કોઈ મેળ ખાતો ઓર્ડર મળ્યો નથી"
                       : "No matching orders found"
@@ -491,23 +645,24 @@ const Orders = () => {
                 </h2>
 
                 <p className="mt-2 text-sm text-gray-600">
-                  {search
+                  {search || statusFilter !== "ALL"
                     ? isGu
-                      ? "અલગ ઓર્ડર ID, નામ અથવા મોબાઇલ નંબર વડે ફરી પ્રયાસ કરો."
-                      : "Try a different Order ID, customer name, or mobile number."
+                      ? "અલગ સ્ટેટસ, ઓર્ડર ID, નામ અથવા મોબાઇલ નંબર વડે ફરી પ્રયાસ કરો."
+                      : "Try clearing filters or searching a different Order ID, name, or mobile number."
                     : t("orders.emptySubtitle")}
                 </p>
 
-                {search ? (
+                {search || statusFilter !== "ALL" ? (
                   <Button
                     type="button"
                     onClick={() => {
                       setSearchText("")
+                      setStatusFilter("ALL")
                       setPage(1)
                     }}
                     className="mt-6 rounded-full bg-[#D9A404] px-6 py-3 text-sm font-bold text-[#163B22] transition-colors hover:bg-[#276132] hover:text-white"
                   >
-                    {t("common.clear")}
+                    {t("common.clearAll")}
                   </Button>
                 ) : (
                   <Link
